@@ -1622,7 +1622,7 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
 .amFabs{gap:.5rem}.amFabs .fab{width:2.9rem;height:2.9rem;min-width:2.9rem;border-radius:8px}.amFabs .fab.txt{font-weight:900;font-size:.9rem;color:var(--text)}
 .amMapBox.full{position:fixed!important;inset:0;height:auto!important;z-index:70;border-radius:0!important;margin:0!important;border:0!important}
 body.amFullOn #tabbar{display:none}
-body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bottom))}
+body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bottom))}
 /* 地點頁的消費紀錄：記帳、日常點餐、以前的分帳 */
 .prSecH{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.9rem 0 .45rem;padding-bottom:.3rem;border-bottom:1px solid var(--border-soft)}.prSecH b{font-size:.95rem}.prSecH span{color:var(--muted);font-size:.8rem;font-weight:700}
 .prMeal{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.7rem .8rem;margin-bottom:.5rem;color:var(--text)}.prMeal small{display:block;color:var(--muted);font-size:.76rem}.prMeal>b{flex:none;color:#a8472f}
@@ -1653,3 +1653,13 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bott
 .meal.card:has(.mlAccB){overflow:hidden}
 .prIn input,.prIn input:focus{border:0!important;box-shadow:none!important;background:transparent!important}
 .asGrp{margin-top:1.3rem}.asGH{margin-bottom:.6rem}
+/* 發票品項：選取刪除 */
+.ihBtns{display:flex;gap:.4rem}
+.ihT.selM .ihTr{grid-template-columns:1.6rem 1fr 3rem 4.6rem;align-items:center}
+.ihTr.on{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.ihCk{width:1.25rem;height:1.25rem;border:2px solid var(--border);border-radius:5px;display:inline-grid;place-items:center;background:var(--surface);flex:none}
+.ihCk.on{background:var(--accent);border-color:var(--accent)}.ihCk.on::after{content:'✓';color:#fff;font-size:.8rem;font-weight:900}
+.ihCk.part{border-color:var(--accent)}.ihCk.part::after{content:'';width:.6rem;height:2px;background:var(--accent)}
+.ihSelBar{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;margin-bottom:.5rem;position:sticky;top:0;z-index:2}
+.ihAll{display:flex;align-items:center;gap:.4rem;border:0;background:none;font-weight:800;color:var(--text);font-size:.88rem;padding:0}
+.ihT.selM .ihTr span:nth-child(2){text-align:left}.ihT.selM .ihTr span:nth-child(3),.ihT.selM .ihTr span:nth-child(4){text-align:right}

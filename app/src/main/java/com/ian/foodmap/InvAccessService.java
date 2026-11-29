@@ -53,7 +53,7 @@ import java.util.regex.Pattern;
  */
 public class InvAccessService extends AccessibilityService {
     static InvAccessService me;
-    static final Pattern NO = Pattern.compile("([A-Z]{2})-?(\\d{8})");
+    static final Pattern NO = Pattern.compile("(?<![A-Za-z0-9])([A-Z]{2})-?(\\d{8})(?!\\d)");
     WindowManager wm;
     FabView fab;
     WindowManager.LayoutParams fabLp;

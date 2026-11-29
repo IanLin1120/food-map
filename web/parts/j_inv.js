@@ -56,7 +56,14 @@ function invCard(v) {
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
     <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) || b ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
-function initInv() {
+/* v3.43：舊版協助工具把品名裡的「VKSP46868574…」誤認成發票號碼，多出一張假發票 → 品項併回真正那張（同一天、同金額）後刪掉 */
+function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
+  invList().forEach(v => { if (!(v.items || []).some(x => String(x.n || '').replace(/-/g, '').includes(v.no) && String(x.n).replace(/-/g, '') !== v.no)) return;
+    const real = invList().find(x => x !== v && x.date === v.date && +x.total === +v.total); if (!real) return;
+    if (!(real.items || []).length) real.items = v.items; if (!real.seller || v.seller && v.seller.length > real.seller.length) real.seller = v.seller || real.seller; if (!real.time && v.time) real.time = v.time;
+    delete DB.invs[v.no]; n++; });
+  DB.scfg.invFix43 = 1; saveScfg(); if (n) saveInvs(); }
+function initInv() { try { invFixBogus(); } catch (e) {}
   const box = $('#invBody');
   $('#invScan').onclick = () => openInvScan(); $('#invShot').onclick = () => $('#invShotPick').click(); $('#invAcc').onclick = () => openInvAcc();
   $('#invToday').onclick = () => { buzz(10); const d = new Date(); Inv.ym = [d.getFullYear(), d.getMonth()]; Inv.day = ymd(d); renderInv(); const c = $('#invBody .invCal'); c && c.scrollIntoView({block: 'start', behavior: 'smooth'}); };
@@ -294,7 +301,7 @@ function invFromWeb(j) {
 function openInvDetail(no) {
   let v = DB.invs[no]; if (!v) return;
   const sh = sheet({title: '🧾 發票明細', full: true, foot: '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button><button class="btn pri" data-a="split"></button>'});
-  invIds(v);
+  invIds(v); let sel = null;
   const draw = () => { discSync(v); const b = invBill(v), its = v.items || [], ds = v.disc || [], od = v.odisc || [], fe = v.fees || [], sum = its.reduce((s, x) => s + (+x.amt || 0), 0) - ds.reduce((s, d) => s + (+d.amt || 0), 0) - od.reduce((s, d) => s + (+d.amt || 0), 0) + fe.reduce((s, d) => s + (+d.amt || 0), 0);
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .5rem">點任何一個欄位或品項就可以修改</div>
       <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
@@ -304,8 +311,8 @@ function openInvDetail(no) {
       <div class="ihWay">${wayBox(v.way)}</div>
       <button class="btn block" data-a="qr" style="margin-top:.5rem">🔳 發票證明聯・QR Code・存成圖片</button>
       <button class="ihAmt card" data-a="total"><span>💲 消費金額</span><b>${money(v.total)} <i class="ed">✎</i></b></button>
-      <div class="lbl ihLbl" style="margin-top:.8rem"><span>🛍️ 消費品項</span><button class="btn sm" data-a="addIt">＋ 品項</button></div>
-      ${its.length ? `<div class="ihT card"><div class="ihTr h"><span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
+      <div class="lbl ihLbl" style="margin-top:.8rem"><span>🛍️ 消費品項${its.length ? `<small class="muted"> ${its.length} 項</small>` : ''}</span><span class="ihBtns">${its.length > 1 ? `<button class="btn sm ${sel ? 'pri' : ''}" data-a="selM">${sel ? '完成' : '☑ 選取刪除'}</button>` : ''}${sel ? '' : '<button class="btn sm" data-a="addIt">＋ 品項</button>'}</span></div>
+      ${its.length ? `${sel ? `<div class="ihSelBar card"><button class="ihAll" data-a="selAll"><span class="ihCk ${sel.size === its.length ? 'on' : sel.size ? 'part' : ''}"></span>全選</button><button class="btn sm" data-a="sel0">選 $0 的</button><span class="grow small muted">已選 ${sel.size} 項</span><button class="btn sm danger" data-a="selDel" ${sel.size ? '' : 'disabled'}>🗑 刪除</button></div>` : ''}<div class="ihT card ${sel ? 'selM' : ''}"><div class="ihTr h">${sel ? '<span></span>' : ''}<span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => sel ? `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''} ${sel.has(i) ? 'on' : ''}" data-si="${i}"><span class="ihCk ${sel.has(i) ? 'on' : ''}"></span><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>` : `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🏷️ 折扣</span><button class="btn sm" data-a="addDs">＋ 折扣</button></div>
         ${ds.length ? `<div class="ihT card">${ds.map((d, k) => { const nm = (d.items || []).map(id => (its.find(x => x.id === id) || {}).n).filter(Boolean); return `<button class="ihD" data-dk="${k}"><span class="grow"><b>${esc(d.n)}${discLabel(d) ? `<span class="chip" style="margin-left:.35rem">${discLabel(d)}</span>` : ''}</b><small>${nm.length ? '套用：' + esc(nm.join('、')) : '<span class="warnT">還沒勾選品項</span>'}</small></span><b class="neg">-${money(d.amt)}</b></button>`; }).join('')}</div>` : '<div class="small muted" style="margin:-.1rem 0 .2rem">例如「鮮食促 -21」：填折扣名稱和金額，再勾選上面套用的品項</div>'}
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🎟️ 整單折扣・優惠券</span><button class="btn sm" data-a="addOd">＋ 整單折扣</button></div>
@@ -319,7 +326,15 @@ function openInvDetail(no) {
     $('[data-a="split"]', sh.foot).textContent = invAccRec(v) ? '📒 打開記帳' : '📒 記成一筆帳'; };
   draw();
   const save = () => { invChanged(); draw(); };
-  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
+  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-si],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
+    /* 選取刪除：勾選多個品項一次刪掉 */
+    if (t.dataset.si != null) { const i = +t.dataset.si; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); return; }
+    if (a === 'selM') { sel = sel ? null : new Set(); draw(); return; }
+    if (a === 'selAll') { const n = (v.items || []).length; sel = sel.size === n ? new Set() : new Set(v.items.map((x, i) => i)); draw(); return; }
+    if (a === 'sel0') { sel = new Set(); (v.items || []).forEach((x, i) => { if (!+x.amt) sel.add(i); }); if (!sel.size) toast('沒有 $0 的品項'); draw(); return; }
+    if (a === 'selDel') { if (!sel.size) return; if (!await ask(`刪除選取的 ${sel.size} 個品項？`, '刪除', true)) return; buzz(30);
+      const gone = new Set([...sel].map(i => v.items[i] && v.items[i].id)); v.items = v.items.filter((x, i) => !sel.has(i));
+      (v.disc || []).forEach(d => { if (d.items) d.items = d.items.filter(id => !gone.has(id)); }); const n = sel.size; sel = v.items.length > 1 ? new Set() : null; save(); toast(`🗑 已刪除 ${n} 個品項`); return; }
     if (t.dataset.i != null && !a) { await invItemEdit(v, +t.dataset.i); save(); return; }
     if (t.dataset.dk != null) { await invDiscEdit(v, +t.dataset.dk); save(); return; }
     if (a === 'addDs') { await invDiscEdit(v, -1); save(); return; }
@@ -610,11 +625,11 @@ function invPullAcc() {
 /* 把一頁畫面文字（每行用 tab 分欄）解析成發票：明細頁或列表頁 */
 function invParseLines(lines) {
   /* 支援：發票大師、發票存摺、發票載具…（各家 App 的畫面排法不同，盡量用通用的規則讀） */
-  const L = (lines || []).map(l => String(l)), noRe = /([A-Z]{2})-?(\d{8})/, out = [], cells = l => l.split(/\s*\t\s*/).map(x => x.trim()).filter(Boolean);
+  const L = (lines || []).map(l => String(l)), noRe = /(?<![A-Za-z0-9])([A-Z]{2})-?(\d{8})(?!\d)/, out = [], cells = l => l.split(/\s*\t\s*/).map(x => x.trim()).filter(Boolean);
   const money1 = s => { const m = String(s).replace(/,/g, '').match(/(-)?\s*\$\s*(-)?(\d+(\.\d+)?)/); return m ? (m[1] || m[2] ? -1 : 1) * parseFloat(m[3]) : NaN; };
   const yuan = s => { const m = String(s).replace(/,/g, '').match(/(-?\d+(\.\d+)?)\s*元/); return m ? parseFloat(m[1]) : NaN; };
   const num = s => { const m = String(s).replace(/,/g, '').trim().match(/^(-?\d+(\.\d+)?)$/); return m ? parseFloat(m[1]) : NaN; };
-  const nos = new Set(); L.forEach(l => { const m = l.match(/[A-Z]{2}-?\d{8}/g); (m || []).forEach(x => nos.add(x.replace('-', ''))); });
+  const nos = new Set(); L.forEach(l => { const m = l.match(/(?<![A-Za-z0-9])[A-Z]{2}-?\d{8}(?!\d)/g); (m || []).forEach(x => nos.add(x.replace('-', ''))); });   /* 品名裡的「VKSP46868574…」「KFC2611…」不算發票號碼 */
   const all = L.join('\n'), KW = /發票日期|消費店家|店家統編|賣方統編|賣方名稱|消費品項|購買品項|總金額|品名/;
   const isDetail = (nos.size <= 2 && KW.test(all)) || (nos.size === 1 && !/我的發票|尚未開獎|對獎專區|開獎倒數/.test(all));
   if (isDetail) { const m = all.match(noRe); if (!m) return out; const v = {no: m[1] + m[2], items: [], src: 'acc'};
@@ -642,6 +657,7 @@ function invParseLines(lines) {
       /* 沒有 $ 的表格：名稱｜數量｜金額 */
       if (c.length >= 3 && !isNaN(num(c[c.length - 1])) && /^[x×*]?\s*\d+(\.\d+)?$/.test(c[c.length - 2]) && /[一-鿿A-Za-z]/.test(name) && !KW.test(name)) { const q = parseFloat(c[c.length - 2].replace(/[x×*]/, '')) || 1, a = num(c[c.length - 1]); v.items.push({n: name.replace(/\s*\$\s*-?[\d,.]+$/, ''), q, p: Math.round(a / q * 100) / 100, amt: a}); }
     }
+    v.items = v.items.filter(x => !(+x.amt === 0 && (/^[-=*~_.\s]+(\*?0)?$|={3}|^-{4,}/.test(x.n))));   /* 分隔線、「===以下為備註===」這種 $0 的行不算品項 */
     out.push(v); return out; }
   /* 列表頁：每張發票的日期／店家／金額可能在號碼前面（發票大師）或後面（發票載具），兩種都試，取讀得比較完整的 */
   const ym = all.match(/(\d{3})\s*年\s*(\d{1,2})/), baseY = ym ? +ym[1] + 1911 : new Date().getFullYear();

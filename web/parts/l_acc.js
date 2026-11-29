@@ -495,7 +495,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="lbl">商家／對象</div><button class="acPayee" data-a="payee">${r.payee ? `<b>${esc(r.payee)}</b>` : '<span class="muted">選擇店名，或自訂名稱（例如：台灣電力公司）</span>'}<i>›</i></button>${r.payee && !isPcatPayee(r.payee) && r.type !== 'tr' ? (storeLoc(r.payee) ? `<div class="pyLocT on">📍 已連結地圖${storeLoc(r.payee).addr ? '・' + esc(storeLoc(r.payee).addr) : ''}</div>` : '<button class="pyLocT" data-a="pinP">📌 這個地點還沒有地圖位置，點這裡釘選</button>') : ''}
         <div class="lbl">${r.type === 'in' ? '收進哪個帳戶' : '付款帳戶'}</div>${r.type === 'out' && payer !== me && sp.length ? `<div class="acOther">👤 這筆是 <b>${esc(aWho(payer).name)}</b> 先付的，<b>不會從你的帳戶扣錢</b>，也不用選付款帳戶。<small>之後要還錢時按「🤝 對帳」，再選從哪個帳戶、用什麼方式付（例如行動支付轉帳）。</small></div>` : acctPickerHtml(r.acct, 'acct', r.fund)}`}
         ${r0 && Object.keys(r.settled || {}).length ? `<div class="acSetl">${Object.keys(r.settled).map(p => `<div class="row" style="gap:.5rem"><span class="grow">✓ 已和 ${esc(aWho(p).name)} 結清</span><button class="btn sm" data-unst="${p}">改回未結清</button></div>`).join('')}</div>` : ''}
-        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? '<button class="btn" data-a="fromBill">📥 從以前的分帳帶入</button>' : '<button class="btn" data-a="upBill">📷 上傳明細照片</button>'}</div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
+        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button>${r.bill && (r.bill.items || []).length ? '<button class="btn" data-a="accExp">📤 匯出</button>' : '<button class="btn" data-a="upBill">📷 上傳明細照片</button>'}</div>${S.accOldBill && Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? '<button class="btn block" data-a="fromBill" style="margin-bottom:.5rem">📥 從以前的分帳帶入</button>' : ''}`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
         ${tr ? '' : accInvHtml(r)}
         <div class="lbl">圖片</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入圖片</small></button></div>
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
@@ -539,6 +539,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addImg') { const fs = await pickImages(true); if (!fs.length) return; busy('加入圖片…'); try { for (const f of fs) r.imgs.push(await imgStore(f, 2000)); } finally { busy(false); } draw(); }
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
+      else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; accExport(r); }
       else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
         const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
         r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
@@ -694,6 +695,30 @@ function accNoteFromBill(b) {
   if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
   (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}`); });
   (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
+}
+/* 記帳的分帳明細 → 匯出（和日常點餐的匯出一樣：三種模板、加上金額、複製文字、Excel） */
+function accBillMeal(r) { const b = r.bill || {}, its = b.items || [], ids = sortIds([...new Set(its.flatMap(x => x.ppl || []))]);
+  const items = its.map(x => { const q = +x.q || 1, P = x.ppl && x.ppl.length ? x.ppl : ids, it = {id: x.id, n: x.n, q, p: Math.round((+x.amt || 0) / q * 100) / 100};
+    if (P.length > 1) { it.who = SHARE; it.share = sortIds(P); } else it.who = P[0] || '_'; return it; });
+  return {id: 'acc_' + r.id, type: '__acc', place: b.place || '', pname: r.payee || b.pname || '', items, t: b.time || r.t || ''}; }
+function accExport(r) {
+  const m = accBillMeal(r), b = r.bill, k = r.d || ymd(new Date()); let amt = false, tpl = [1, 2, 3].includes(S.exTpl) ? S.exTpl : 1;
+  const sh = sheet({title: '📤 匯出明細', full: true, foot: '<button class="btn" data-a="xlsx">📊 匯出 Excel</button><button class="btn pri" data-a="copy">📋 複製文字</button>'});
+  const C = billCalc(b), extra = C.sumDisc || C.sumOd || C.sumFee || C.rdiff, nm = r.payee || storeName(m) || '消費明細';
+  const text = () => { const fm = tpl === 1 ? money : ntd, out = [dayLabel(k) + (m.t ? ' ' + m.t : ''), nm];
+    out.push(...(tpl === 3 ? itemTotals(m, amt, fm) : tpl === 2 ? personBlock(m, amt) : personLines(m, amt, fm)));
+    if (amt) { if (extra) { const L = []; if (C.sumDisc || C.sumOd) L.push(`折扣 -${fm(C.sumDisc + C.sumOd)}`); if (C.sumFee) L.push(`費用 +${fm(C.sumFee)}`); out.push('', (L.length ? L.join('、') + '，' : '') + '每人實付：', ...Object.keys(C.per).sort((x, y) => DB.mcfg.people.findIndex(u => u.id === x) - DB.mcfg.people.findIndex(u => u.id === y)).map(id => `${mWho(id).name}：${fm(C.per[id])}`)); }
+      out.push(`合計：${fm(r.amt != null && r.amt !== '' ? +r.amt : C.computed)}`); }
+    return out.join('\n').replace(/（/g, '(').replace(/）/g, ')'); };
+  const draw = () => { sh.body.innerHTML = `<div class="lbl">格式</div><div class="tplRow">${[['模板一', '一人一行'], ['模板二', '逐項含價格'], ['模板三', '品項總數']].map(([a, c], i) => `<button data-tpl="${i + 1}" class="${tpl === i + 1 ? 'on' : ''}"><b>${a}</b><small>${c}</small></button>`).join('')}</div>
+      <label class="chk"><input type="checkbox" id="exAmt" ${amt ? 'checked' : ''}> 加上金額（每人小計、合計${extra ? '、折扣後實付' : ''}）</label>
+      <div class="lbl" style="margin-top:.7rem">統整文字（可以直接複製貼到 LINE）</div><textarea id="exT" class="exT" rows="12">${esc(text())}</textarea>`;
+    $('#exAmt', sh.body).onchange = e => { buzz(8); amt = e.target.checked; draw(); }; };
+  draw();
+  sh.body.addEventListener('click', e => { const t = e.target.closest('[data-tpl]'); if (!t) return; buzz(10); tpl = +t.dataset.tpl; S.exTpl = tpl; saveS(); draw(); });
+  sh.foot.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(12);
+    if (t.dataset.a === 'copy') copyText($('#exT', sh.body).value);
+    else { try { const f = `明細_${k.replace(/-/g, '')}_${String(nm).replace(/[\\/:*?"<>|\s]+/g, '').slice(0, 20)}.xlsx`; const p = await saveFile(f, mealXlsx(k, [m])); toast(IS_APP ? '已匯出到「下載」資料夾：' + p : '已下載 ' + f, 4000); } catch (er) { toast('❌ 匯出失敗：' + er.message, 4000); } } });
 }
 function billToAccRec(b, k) {
   const c = billCalc(b), me = accMe(), tot = r2(c.total != null ? c.total : c.computed), per = c.per, ids = pOrder(Object.keys(per));
@@ -1127,7 +1152,7 @@ function renderAccCfg() {
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
       <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button>
-      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button></div></div>
+      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? `<button class="setR" data-a="oldBillBtn" style="width:100%;text-align:left"><span class="gRi">📥</span><div class="t"><b>從以前的分帳帶入</b><small>記一筆的備註區多一顆「從以前的分帳帶入」按鈕，可以把合併前建立的分帳明細帶進這筆記帳</small></div><span class="sw2 ${S.accOldBill ? 'on' : ''}"></span></button>` : ''}</div></div>
     <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
@@ -1153,6 +1178,7 @@ async function accCfgClick(e) {
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
   if (a === 'billCfg') { openShopSettings(); return; }
+  if (a === 'oldBillBtn') { S.accOldBill = !S.accOldBill; saveS(); buzz(15); const w = t.querySelector('.sw2'); if (w) w.classList.toggle('on', !!S.accOldBill); toast(S.accOldBill ? '已顯示「從以前的分帳帶入」按鈕' : '已隱藏「從以前的分帳帶入」按鈕'); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
   if (a === 'link') { if (await accLinkAsk()) renderAccCfg(); return; }
   if (a === 'guard') { if (!NB.guardOn()) { Guard.asked = 1; NB.guardEnable(); return; }

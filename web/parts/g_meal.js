@@ -16,9 +16,9 @@ async function loadMeal() {
   DB.mcfg = await IDB.get('kv', 'mcfg').catch(() => null) || {types: MEAL_DEF_TYPES.map(([name, icon], i) => ({id: 't' + i + uid(), name, icon})), people: [{id: 'u' + uid(), name: '我', icon: '🙂'}], custom: []};
   DB.mcfg.custom = DB.mcfg.custom || []; DB.days = await IDB.get('kv', 'days').catch(() => null) || {}; DB.lists = await IDB.get('kv', 'lists').catch(() => null) || {};
 }
-const mType = id => DB.mcfg.types.find(t => t.id === id) || {id, name: '（已刪除的餐別）', icon: '🍴'};
+const mType = id => DB.mcfg.types.find(t => t.id === id) || (id === '__acc' ? {id, name: '明細', icon: '🧾'} : {id, name: '（已刪除的餐別）', icon: '🍴'});
 const FP = () => DB.side ? DB.side.food.places : DB.places;
-const mWho = id => DB.mcfg.people.find(u => u.id === id) || {id, name: '（已刪除）', icon: '👤'};
+const mWho = id => DB.mcfg.people.find(u => u.id === id) || (id === '_' ? {id, name: '未指定', icon: '👤'} : {id, name: '（已刪除）', icon: '👤'});
 /* 一起吃：x.who = '*'、x.share = [人id…]，金額平均分攤 */
 const SHARE = '*';
 const isShare = x => x.who === SHARE && Array.isArray(x.share) && x.share.length > 1;
@@ -198,8 +198,12 @@ function menuChoices(p, rg) {
   out.forEach(o => { const L = labs[o.rc]; if (!L) return; const all = Object.keys(L), empty = all.filter(z => !L[z]); if (!empty.length || empty.length === all.length) return;
     const pv = o.v.filter(v => v.p !== '' && v.p != null); if (!pv.length) return; o.v = [{s: '', p: pv[0].p}]; o.og = o.og.concat([{label: '選擇', tag: '選一', L: all.map(n => ({n, p: ''}))}]); });
   /* 品名裡的「(辣/原)」→ 點餐時選口味 */
-  out.forEach(o => { if (o.t !== 'item') return; const m = o.n.match(/\s*[（(]([^()（）]+[\/／][^()（）]+)[)）]\s*$/); if (!m) return; const base = o.n.slice(0, m.index).trim();
-    o.full = fullName(o.rc, base); o.og = o.og.concat([{label: '口味', tag: '選一', L: m[1].split(/[\/／]/).map(n => ({n: n.trim(), p: ''})).filter(x => x.n)}]); });
+  /* 「水餃（高麗菜・韭菜）」「酸辣湯餃(高麗菜、韭菜)」這種用「・、」隔開的短名稱也一樣（「附湯・飲料」「含蛋」這種不算） */
+  out.forEach(o => { if (o.t !== 'item') return; let fromSz = false; if (o.v.length === 1 && o.v[0].s && /[\/／・·‧、，,]/.test(o.v[0].s) && !/[（(]/.test(o.n)) { o.n = o.n + ' (' + o.v[0].s + ')'; fromSz = true; }   /* 括號被當成尺寸讀進來了 → 先接回品名 */
+    let m = o.n.match(/\s*[（(]([^()（）]+[\/／][^()（）]+)[)）]\s*$/), L = m ? m[1].split(/[\/／]/) : null;
+    if (!m) { m = o.n.match(/\s*[（(]([^()（）]+[・·‧、，,][^()（）]+)[)）]\s*$/); if (m) { L = m[1].split(/[・·‧、，,]/).map(x => x.trim()); if (/^(附|含|加|送|內用|外帶|限|需|不)/.test(m[1]) || L.some(x => !x || x.length > 5 || /\d|元|\$/.test(x)) || L.length > 6) { m = null; L = null; } } }
+    if (!m) { if (fromSz) o.n = o.n.replace(/\s*\([^()]*\)$/, ''); return; } const base = o.n.slice(0, m.index).trim(); if (fromSz) { o.n = base; o.v[0].s = ''; } if (o.og.some(g => /口味|餡|內餡/.test(g.label))) return;
+    o.full = fullName(o.rc, base); o.og = o.og.concat([{label: /餃|包|餛飩|抄手/.test(base) ? '內餡' : '口味', tag: '選一', L: L.map(n => ({n: n.trim(), p: ''})).filter(x => x.n)}]); });
   /* 沒有歸屬到系列、但有價格的選項，當成一般品項 */
   ogs.filter(g => !owned.has(g.c)).forEach(g => g.L.forEach(r => { if (r.p) out.push({t: 'opt', rc: g.c, c: '🧩 ' + (g.owner ? g.owner + '・' + g.label : g.label), n: r.n, full: r.n, v: [{s: '', p: r.p}], og: [], temps: new Set()}); }));
   const csz = {}; out.forEach(o => o.v.forEach(v => { if (v.s && isCol(o.rc, v.s)) (csz[o.rc] = csz[o.rc] || new Set()).add(v.s); }));
