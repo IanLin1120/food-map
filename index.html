@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.40.2'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.41.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1125,8 +1125,6 @@ h1,h2,h3,.gTitle,.wlSub{text-wrap:balance}
 .accCard2{background:linear-gradient(135deg,color-mix(in srgb,#6f7d3c 16%,var(--surface)),var(--surface) 75%)}.accCard2 .rcI{border-color:color-mix(in srgb,#6f7d3c 40%,transparent)}
 
 /* ---------- 記帳區：獨立功能區的底部分頁 ---------- */
-body:not(.mAcc) #tabbar .accT{display:none}
-body.mAcc #tabbar button:not(.accT){display:none}
 .acType.three{grid-template-columns:repeat(3,1fr)}.acType button[data-ty="tr"].on{color:#5d7f86}
 .acAmt.tr{background:color-mix(in srgb,#5d7f86 10%,var(--surface));border-color:color-mix(in srgb,#5d7f86 30%,transparent)}.acAmt.tr b{color:#4a6b72}
 .acRow2{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:.8rem}.acRow2 .btn{justify-content:center;padding:.6rem .3rem;font-size:.9rem;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:6px}
@@ -1651,11 +1649,30 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
 .acR>.acM>.acMeta{grid-column:2/4;grid-row:2}
 .acR>.acM>.acNoteL{grid-column:2/4}
 .acR>.acLns{grid-column:1/-1}
+/* 月曆金額：位數多時字變小，萬位數、十萬位數也能完整顯示 */
+.acCal .cd .acN.n7{font-size:.54rem;letter-spacing:-.03em}.acCal .cd .acN.n8{font-size:.48rem;letter-spacing:-.04em}.acCal .cd .acN.n10{font-size:.41rem;letter-spacing:-.05em}
+.acCal .cd{padding-left:1px;padding-right:1px}
+/* 記帳頁上方：記帳／日常／分析切換 */
+.accHd .accVw{display:grid!important;grid-template-columns:repeat(3,1fr);margin:.1rem 0 .5rem}.accHd .accVw button{padding:.55rem .2rem!important;font-size:.9rem!important;font-weight:800;white-space:nowrap}
+.accHd .pgTools.one{display:grid;grid-template-columns:1fr}.accHd .pgTools.one .btn{justify-content:center}
+.accHd .pgTools.four .btn{font-size:.84rem;white-space:nowrap;padding-left:.2rem;padding-right:.2rem;justify-content:center}
+.optCards{display:flex;flex-direction:column;gap:.6rem}
+.optCard{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.85rem .9rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.optCard:active{transform:scale(.98)}.optCard .ocI{font-size:1.7rem;flex:none;width:2.6rem;text-align:center}.optCard .ocT{flex:1;min-width:0}.optCard b{display:block;font-size:1.02rem}.optCard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45;margin-top:.15rem}
+/* 地點地圖：高一點、六顆按鈕左右對稱、可以滿版 */
+.amMapBox{height:min(64vh,560px)!important}
+.amFabs{gap:.5rem}.amFabs .fab{width:2.9rem;height:2.9rem;min-width:2.9rem;border-radius:8px}.amFabs .fab.txt{font-weight:900;font-size:.9rem;color:var(--text)}
+.amMapBox.full{position:fixed!important;inset:0;height:auto!important;z-index:70;border-radius:0!important;margin:0!important;border:0!important}
+body.amFullOn #tabbar{display:none}
+body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bottom))}
+/* 地點頁的消費紀錄：記帳、日常點餐、以前的分帳 */
+.prSecH{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.9rem 0 .45rem;padding-bottom:.3rem;border-bottom:1px solid var(--border-soft)}.prSecH b{font-size:.95rem}.prSecH span{color:var(--muted);font-size:.8rem;font-weight:700}
+.prMeal{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.7rem .8rem;margin-bottom:.5rem;color:var(--text)}.prMeal small{display:block;color:var(--muted);font-size:.76rem}.prMeal>b{flex:none;color:#a8472f}
 </style>
 </head>
 <body>
 <div id="app">
-  <section class="page on" id="pgMap">
+  <section class="page" id="pgMap">
     <div id="map"></div>
     <div class="mapTop">
       <div class="mTopRow"><div id="mSearch" class="glass">
@@ -1681,7 +1698,7 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
   </section>
 
   <section class="page" id="pgFav">
-    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div><div class="phBtns"><button class="btn sm foldAll" id="favFold">全部收合</button><button class="btn sm" id="favCats">管理分類</button></div></div>
+    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地點地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div><div class="phBtns"><button class="btn sm foldAll" id="favFold">全部收合</button><button class="btn sm" id="favCats">管理分類</button></div></div>
     <div class="pgBody"><div class="pgInner">
       <div class="searchBox" style="margin-bottom:.9rem"><input id="favQ" type="search" placeholder="搜尋名稱、地址、菜單品項…"></div>
       <div id="favList" class="noSel"></div>
@@ -1694,12 +1711,12 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
   </section>
 
   <section class="page" id="pgShop">
-    <div class="pgHead two"><div class="phRow"><h1>購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
+    <div class="pgHead two"><div class="phRow"><button class="favBack" id="shopBack" aria-label="回設定"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>以前的購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
     <div class="pgBody"><div class="pgInner" id="shopBody"></div></div>
   </section>
 
   <section class="page" id="pgMeal">
-    <div class="pgHead two"><div class="phRow"><h1>今天的安排</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" id="mealAddBtn">🍱 記一餐</button><button class="btn" id="listAddBtn">🛒 購物清單</button></div><div class="pgTools"><button class="btn" id="mealFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealSet" aria-label="設定">⚙️ 設定</button></div></div>
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealExp">📤 匯出</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
     <div class="pgBody"><div class="pgInner" id="mealBody"></div></div>
   </section>
 
@@ -1711,12 +1728,12 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
     </div></div>
   </section>
 
-  <section class="page" id="pgAcc">
-    <div class="pgHead two"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSub"></div></div><div class="shopAdd top"><button class="btn pri" id="accNew">＋ 記一筆</button><button class="btn" id="accImp">📥 從分帳匯入</button></div><div class="pgTools four"><button class="btn" id="accFind">🔍 搜尋</button><button class="btn" id="accToday">📅 今天</button><button class="btn" id="accTr">🔄 轉帳</button><button class="btn" id="accSettle">🤝 對帳</button></div></div>
+  <section class="page on" id="pgAcc">
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="on">📒 記帳</button><button data-v="Meal" class="">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="accFind">🔍 搜尋</button><button class="btn" id="accToday">📅 今天</button><button class="btn" id="accTr">🔄 轉帳</button><button class="btn" id="accSettle">🤝 對帳</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accBody"></div></div>
   </section>
   <section class="page" id="pgAccM">
-    <div class="pgHead"><div class="grow"><h1>地點地圖</h1><div class="sub" id="accMSub"></div></div></div>
+    <div class="pgHead"><div class="grow"><h1>地點地圖</h1><div class="sub" id="accMSub"></div></div><div class="phBtns"><button class="btn sm" id="amCats">🗂️ 管理分類</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accMBody"><div class="amMapBox card"><div id="accMap"></div></div><div id="accMList"></div></div></div>
   </section>
   <section class="page" id="pgAccA">
@@ -1724,30 +1741,21 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
     <div class="pgBody"><div class="pgInner" id="accABody"></div></div>
   </section>
   <section class="page" id="pgAccS">
-    <div class="pgHead"><div class="grow"><h1>消費分析</h1><div class="sub" id="accSSub"></div></div><button class="btn sm" id="accSExp" onclick="accReportAsk()">📤 匯出報告</button></div>
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="">🍱 日常</button><button data-v="AccS" class="on">📊 分析</button></div><div class="pgTools one"><button class="btn" id="accSExp" onclick="accReportAsk()">📤 匯出分析報告（PDF・圖片・Excel）</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accSBody"></div></div>
-  </section>
-  <section class="page" id="pgAccC">
-    <div class="pgHead"><div class="grow"><h1>記帳設定</h1><div class="sub">分類、帳戶、匯出、雲端備份</div></div></div>
-    <div class="pgBody"><div class="pgInner" id="accCBody"></div></div>
   </section>
 
   <section class="page" id="pgSet">
-    <div class="pgHead"><div class="grow"><h1>設定</h1><div class="sub">日日帳本 · 美食、日常、購物分帳與發票</div></div></div>
+    <div class="pgHead"><div class="grow"><h1>設定</h1><div class="sub">日日帳本 · 記帳、日常、地圖、發票</div></div></div>
     <div class="pgBody"><div class="pgInner" id="setBody"></div></div>
   </section>
 
   <nav id="tabbar">
-    <button data-tab="Map" class="on"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
-    <button data-tab="Meal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14.5l2.4 2.3L16 12.5"/></svg>日常</button>
-    <button data-tab="Shop"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>分帳</button>
+    <button data-tab="AccM"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
+    <button data-tab="AccA"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20h17"/></svg>資產</button>
+    <button data-tab="Acc" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 3.5v17M11.5 8h5M11.5 12h5"/></svg>記帳</button>
     <button data-tab="Inv"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><path d="M8 15h2M12 15h1M15 15h1M8 17.5h1M11 17.5h2M15 17.5h1"/></svg>發票</button>
     <button data-tab="Set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
-  <button data-tab="AccM" class="accT"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
-  <button data-tab="Acc" class="accT"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 3.5v17M11.5 8h5M11.5 12h5"/></svg>記帳</button>
-    <button data-tab="AccA" class="accT"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20h17"/></svg>資產</button>
-    <button data-tab="AccS" class="accT"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>分析</button>
-    <button data-tab="AccC" class="accT"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
 
   </nav>
 </div>
@@ -4126,7 +4134,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.40.2';
+const APP_VERSION = '3.41.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -4330,6 +4338,8 @@ window.__back = function () {
   if ($('#viewer').classList.contains('on')) { Viewer.close(); return true; }
   if (sheets.length) { sheets[sheets.length - 1].close(); return true; }
   /* 記帳區：返回只在記帳區裡面切換，不會跑到地圖 */
+  if (document.body.classList.contains('amFullOn')) { amFull(false); return true; }
+  if (curTab === 'Fav') { showTab('AccM'); return true; } if (curTab === 'Rec' || curTab === 'Shop') { showTab('Set'); return true; } if (curTab === 'Meal' || curTab === 'AccS') { showTab('Acc'); return true; }
   if (document.body.classList.contains('mAcc')) { if (curTab !== 'Acc') { showTab('Acc'); return true; } return false; }
   if (typeof mapBack === 'function' && mapBack()) return true;
   if (curTab !== 'Map') { showTab('Map'); return true; }
@@ -4613,7 +4623,7 @@ function hideCard() { $('#mCard').classList.remove('on'); $$('.mapFabs').forEach
 function clearSel() { M.sel = null; M.draft = null; if (M.temp) { M.temp.remove(); M.temp = null; } hideCard(); syncMarkers(); if (S.area && !Area.hideList) Area.card(); }
 function mapBack() { if (curTab !== 'Map') return false; if (!$('#mResults').classList.contains('hide')) { hideResults(); return true; } if (M.sel || M.draft) { clearSel(); return true; } if (S.area) { Area.set(null); return true; } return false; }
 function selectPlace(id, fly) {
-  const p = DB.places.find(x => x.id === id); if (!p) return; if (curTab !== 'Map') showTab('Map');
+  const p = DB.places.find(x => x.id === id); if (!p) return; if (typeof accMapFocus === 'function') { accMapFocus(p.name); return; }   /* 合併後：改到記帳的地點地圖標出這個地點 */
   if (M.filter !== 'all' && (DB.cats.some(c => c.id === p.cat) ? p.cat : '') !== M.filter) { M.filter = 'all'; renderChips(); }
   M.draft = null; if (M.temp) { M.temp.remove(); M.temp = null; } M.sel = id; syncMarkers(); buzz(10); if (fly) flyTo(p.lat, p.lon, 16);
   const c = catOf(p.cat), n = (p.menu || []).length, ni = imgCount(p);
@@ -5592,8 +5602,19 @@ function openPlace(id, toMenu) {
   const p = DB.places.find(x => x.id === id); if (!p) return; let editT = false, mq = '', mc = '';
   /* 店家頁下面分兩個分頁：📋 菜單（美食）／🧾 消費紀錄（分帳），互不干擾 */
   const nBills = () => Object.values(DB.bills || {}).reduce((t, L) => t + L.filter(b => b.place === p.id).length, 0);
+  /* 消費紀錄＝記帳（同名商家）＋日常點餐＋以前的分帳，全部集中在這裡 */
+  const accR = () => (DB.acc && DB.acc.recs || []).filter(r => (r.payee || '').trim() === p.name && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || '')));
+  const mealR = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id) L.push({k, m}); })); return L; };
+  const nRecs = () => accR().length + mealR().length + nBills();
+  const recsHtml = () => { const A = accR(), ML = mealR(), mine = A.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
+    return `<div class="h3 pTabH"><span class="grow">🧾 消費紀錄 <span class="muted small" style="font-weight:600">${nRecs() ? nRecs() + ' 筆' : ''}</span></span></div>
+      ${!nRecs() ? '<div class="empty">這裡還沒有消費紀錄<br><span class="small">記帳時「商家」選這個地點，或在日常記一餐選這間店，都會出現在這裡</span></div>' : ''}
+      ${A.length ? `<div class="prSecH"><b>📒 記帳</b><span>${A.length} 筆・我的消費 ${money(mine)}</span></div>${A.map(accCard).join('')}` : ''}
+      ${ML.length ? `<div class="prSecH"><b>🍱 日常點餐</b><span>${ML.length} 餐</span></div>${ML.map(({k, m}) => { const ty = (DB.mcfg.types || []).find(t => t.id === m.type) || {}, n = (m.items || []).reduce((t, x) => t + (x.q || 1), 0);
+        return `<button class="prMeal card" data-meal="${k}|${m.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))} ${esc((ty.icon || '') + ' ' + (ty.name || '一餐'))}</b><small>${n} 份・${esc([...new Set((m.items || []).map(x => (DB.mcfg.people.find(u => u.id === x.who) || {}).name).filter(Boolean))].join('、'))}</small></span><b>${money(mealTotal(m))}</b></button>`; }).join('')}` : ''}
+      ${nBills() ? `<div class="prSecH"><b>🧾 以前的分帳</b></div>${shopPlaceHtml(p).replace(/^<div class="h3 pTabH">[\s\S]*?<\/div>/, '')}` : ''}`; };
   const HM = () => hasMenu(p);
-  let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nBills() ? 'menu' : 'recs');
+  let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nRecs() ? 'menu' : 'recs');
   /* 區域：目前選的區域＋不分區的列 */
   if ((p.menu || []).some(r => r.g)) { const f = fixRegions(p.menu); if (f !== p.menu) { p.menu = f; savePlace(p); } }
   const regsOf = () => { const r = []; (p.menu || []).forEach(x => { if (x.g && !r.includes(x.g)) r.push(x.g); }); return rgSorted(r); };
@@ -5697,8 +5718,8 @@ function openPlace(id, toMenu) {
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
-      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs ${HM() ? '' : 'hide'}" id="${HM() ? 'menuTop' : 'menuTop2'}"><button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單<em>${(p.menu || []).length || ''}</em></button><button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄<em>${nBills() || ''}</em></button></div>
-      ${ptab === 'recs' ? shopPlaceHtml(p) : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
+      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs ${HM() ? '' : 'hide'}" id="${HM() ? 'menuTop' : 'menuTop2'}"><button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單<em>${(p.menu || []).length || ''}</em></button><button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄<em>${nRecs() || ''}</em></button></div>
+      ${ptab === 'recs' ? recsHtml() : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
       ${job ? `<div class="jobBar"><span class="spin"></span><span class="grow">${esc(job.msg || 'AI 處理中…')}<small>在背景執行中，完成後會自動帶入，可以先離開這個畫面</small></span></div>` : ''}
       <div class="mBtns"><button class="btn pri" data-a="imgs" ${ni ? '' : 'disabled'}>🖼️ 打開菜單圖檔${ni ? `（${nv > 1 ? nv + ' 個版本・' : ''}${ni} 張）` : ''}</button><button class="btn" data-a="albums">🗂️ ${ni ? '管理圖檔' : '加入菜單圖片'}</button>
         <button class="btn olive" data-a="ai" ${job ? 'disabled' : ''}>✨ Gemini 辨識</button><button class="btn olive" data-a="claude" ${job ? 'disabled' : ''}>🤖 Claude 辨識</button><button class="btn olive mWide" data-a="webm" ${job ? 'disabled' : ''}>🌐 上網找菜單</button></div>${S.aikey && aiLeftText() ? `<div class="small muted" style="margin:-.3rem 0 .7rem">${esc(aiLeftText())}（每天 ${AIQ.resetAt()} 重置）</div>` : ''}
@@ -5708,7 +5729,9 @@ function openPlace(id, toMenu) {
   sh.body.addEventListener('input', e => { const t = e.target; if (t.id === 'mq') { mq = t.value; $('#mBody', sh.body).innerHTML = rowsHtml(); return; }
     if (t.dataset.k) { p.menu[+t.dataset.i][t.dataset.k] = t.value; save(); } });
   sh.body.addEventListener('change', e => { const t = e.target; if (t.dataset.k === 't') { p.menu[+t.dataset.i].t = t.value; save(); } });
-  sh.body.addEventListener('click', async e => { const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
+  sh.body.addEventListener('click', async e => { const rc = e.target.closest('.acR[data-r]'); if (rc) { buzz(8); const r = DB.acc.recs.find(x => x.id === rc.dataset.r); if (r) { await accEdit(r); render(); } return; }
+    const ml = e.target.closest('[data-meal]'); if (ml) { buzz(8); const [k, id] = ml.dataset.meal.split('|'), m = (DB.days[k] || []).find(x => x.id === id); if (m) { Meal.sel = k; const d = ymdDate(k); Meal.ym = [d.getFullYear(), d.getMonth()]; openOrder(m); } return; }
+    const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
     if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'web') openUrl(p.web);
     else if (a === 'show') { while (sheets.length) sheets[sheets.length - 1].close(); selectPlace(p.id, true); }
     else if (a === 'sbNew') { while (sheets.length) sheets[sheets.length - 1].close(); newBill(p); }
@@ -5822,7 +5845,7 @@ function initFav() {
     const idx = []; DB.places.forEach((p, i) => { if (ids.includes(p.id)) idx.push(i); }); const by = new Map(DB.places.map(p => [p.id, p])); idx.forEach((i, k) => { DB.places[i] = by.get(ids[k]); });
     DB.places.forEach((p, i) => { if (p.ord !== i) { p.ord = i; savePlace(p); } }); renderFav(); }});
 }
-function updCounts() { const fb = $('#favBadge'); if (fb) fb.textContent = DB.places.length ? (DB.places.length > 99 ? '99+' : DB.places.length) : ''; $('#favSub').textContent = `共 ${DB.places.length} 間收藏 · ${DB.cats.length} 個分類`; $('#recSub').textContent = `共 ${DB.recipes.length} 道食譜`; }
+function updCounts() { const fb = $('#favBadge'); if (fb) fb.textContent = DB.places.length ? (DB.places.length > 99 ? '99+' : DB.places.length) : ''; $('#favSub').textContent = `共 ${DB.places.length} 個地點 · ${DB.cats.length} 個分類`; $('#recSub').textContent = `共 ${DB.recipes.length} 道食譜`; }
 
 /* ============================================================
    食譜、設定、金鑰圖文教學、備份、啟動
@@ -5831,8 +5854,8 @@ let curTab = 'Map';
 /* 美食・日常和購物分帳已經合併成一個介面（底部：地圖、日常、分帳、發票、設定；食譜在設定裡） */
 function modeUI() { document.body.classList.remove('mShop'); $('#favTitle') && ($('#favTitle').textContent = '收藏分類'); $('#mQ') && ($('#mQ').placeholder = '搜尋地點、店名、地址…'); }
 function setMode() { }
-function showTab(t) { if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (t === 'Fav' ? 'Map' : t === 'Rec' ? 'Set' : t))); document.body.classList.toggle('onFav', t === 'Fav');
-  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Shop') renderShop(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') renderAccCfg(); else renderSet(); updCounts(); }
+function showTab(t) { if (t === 'Map') t = 'AccM';   /* 合併後只保留記帳的地點地圖 */ if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); const TB = {Fav: 'AccM', Map: 'AccM', Rec: 'Set', Shop: 'Set', Meal: 'Acc', AccS: 'Acc', AccC: 'Set'}; $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (TB[t] || t))); document.body.classList.toggle('onFav', t === 'Fav');
+  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Shop') renderShop(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') { showTab('Set'); return; } else renderSet(); updCounts(); }
 
 /* ---------- 全部展開／收合（收藏、食譜共用） ---------- */
 const FOLD = {fav: ['#favList', '#favFold', 'fold'], rec: ['#recList', '#recFold', 'rfold']};
@@ -5987,15 +6010,15 @@ function renderSet() {
   const sw = (id, on) => `<button class="sw2 ${on ? 'on' : ''}" data-sw="${id}" role="switch" aria-checked="${!!on}"></button>`;
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
   $('#setBody').innerHTML = `
-  <div class="setG"><h3>記帳</h3><div class="setC"><button class="recCard accCard2" data-a="acc"><span class="rcI">📒</span><span class="rcT"><b>記帳・對帳</b><small>${(() => { if (typeof AccLock !== 'undefined' && !AccLock.open()) return '🔒 已上鎖・'; const d = DB.acc ? accDebts() : {}, v = Object.values(d).reduce((s, x) => s + (x > 0 ? x : 0), 0); return v ? '別人還欠我 ' + money(v) + '・' : ''; })()}收入支出、分帳欠款，不定期跟朋友對帳</small></span><span class="rcGo">進入記帳 ›</span></button>
-    <div class="accLkRow"><button class="lkBtn ${typeof AccLock !== 'undefined' && AccLock.has() && !AccLock.open() ? 'on' : ''}" data-lk data-a="accLock">${typeof AccLock !== 'undefined' ? AccLock.label() : ''}</button><small>${typeof AccLock !== 'undefined' && AccLock.has() ? '螢幕關閉或關掉 App 會自動上鎖' : '可以設定密碼或指紋保護記帳資料'}</small></div></div></div>
-  <div class="setG"><h3>食譜</h3><div class="setC"><button class="recCard" data-a="rec"><span class="rcI">📖</span><span class="rcT"><b>我的食譜</b><small>${(DB.recipes || []).length ? '共 ' + DB.recipes.length + ' 道・' : ''}記錄做法和食材，可以用圖片 AI 匯入</small></span><span class="rcGo">進入食譜 ›</span></button></div></div>
   <div class="setG"><h3>使用說明</h3><div class="setC">
-    <button class="setR" data-a="guideFood" style="width:100%;text-align:left"><span class="gRi">🍽️</span><div class="t"><b>地圖・日常・食譜 圖解說明</b><small>找店收藏、AI 菜單表格、記一餐分帳、購物清單、食譜</small></div><span class="muted">›</span></button>
-    <button class="setR" data-a="guideShop" style="width:100%;text-align:left"><span class="gRi">🛒</span><div class="t"><b>購物分帳 圖解說明</b><small>上傳明細、購物方式、選誰付、折扣與費用、驗算匯出</small></div><span class="muted">›</span></button>
-    <button class="setR" data-a="guideAcc" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>記帳 圖解說明</b><small>記一筆、常用、欠款對帳、資產、分析、備份換機</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guideInv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>發票 圖解說明</b><small>手機條碼、掃 QR、截圖、協助工具、折扣、拿去分帳</small></div><span class="muted">›</span></button>
+    <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析 圖解說明</b><small>記一筆、上傳明細分帳、常用、對帳、記一餐點餐、購物清單、分析報告</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單 圖解說明</b><small>找地點、管理分類、滿版與 3D、菜單辨識、地點的消費紀錄</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票 圖解說明</b><small>帳戶餘額、手機條碼、掃 QR、截圖、記成一筆帳</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份 圖解說明</b><small>上鎖、防誤刪、備份換機、金鑰、食譜分享、小工具</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="welcome" style="width:100%;text-align:left"><span class="gRi">👋</span><div class="t"><b>歡迎畫面與金鑰教學</b><small>第一次打開時看到的介紹</small></div><span class="muted">›</span></button></div></div>
+  <div id="accCBody"></div>
+  <div class="setG"><h3>日常點餐</h3><div class="setC"><button class="setR" data-a="mealSet" style="width:100%;text-align:left"><span class="gRi">🍱</span><div class="t"><b>點餐設定</b><small>餐別（早餐、午餐…）、點餐的人、預設份量</small></div><span class="chev">›</span></button></div></div>
+  <div class="setG"><h3>食譜</h3><div class="setC"><button class="recCard" data-a="rec"><span class="rcI">📖</span><span class="rcT"><b>我的食譜</b><small>${(DB.recipes || []).length ? '共 ' + DB.recipes.length + ' 道・' : ''}記錄做法和食材，可以用圖片 AI 匯入</small></span><span class="rcGo">進入食譜 ›</span></button></div></div>
   <div class="setG"><h3>外觀</h3><div class="setC">
     <div class="setR"><div class="t"><b>主題</b></div>${seg('theme', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']], S.theme)}</div>
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
@@ -6017,21 +6040,20 @@ function renderSet() {
     <div class="setR"><div class="t"><b>辨識模型</b><small>自動＝先用 Flash-Lite（快、每天約 500 次），額度用完自動換 Flash（較準、每天約 20 次）</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
     ${aiUsageCard()}
     <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>看哪些菜單已經用 Claude 建立、一間一間補齊；或用 Gemini 找出可能辨識錯的店家一次重新辨識（顯示今天剩餘免費次數）</small></div><span class="muted">›</span></button></div>
-  <div class="setG"><h3>分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>自訂名稱、圖示、旗子顏色與排序（共 ${DB.cats.length} 個）</small></div><span class="muted">›</span></button>
+  <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>自訂名稱、圖示、旗子顏色與排序（共 ${DB.cats.length} 個）</small></div><span class="muted">›</span></button>
     <button class="setR" data-a="rcats" style="width:100%;text-align:left"><div class="t"><b>管理食譜分類</b><small>煎、炒、電鍋、湯…自訂名稱、圖示與排序（共 ${DB.rcats.length} 個）</small></div><span class="muted">›</span></button></div></div>
-  <div class="setG"><h3>資料備份</h3><div class="setC">
-    <div class="setR col"><div class="t"><small id="dbInfo">共 ${DB.places.length} 間收藏、${DB.recipes.length} 道食譜。資料只存在這台裝置裡，換手機或重灌前請先匯出備份。</small></div>
-      <div class="row wrap"><button class="btn sm pri" data-a="exp">匯出備份檔</button><button class="btn sm" data-a="imp">匯入備份檔</button><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div></div>
+  ${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? `<div class="setG"><h3>以前的購物分帳</h3><div class="setC"><button class="setR" data-a="oldShop" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>以前的購物分帳明細</b><small>合併前在「分帳」頁建立的明細（共 ${Object.values(DB.bills).reduce((t, L) => t + L.length, 0)} 筆），可以查看、匯出或記成一筆帳</small></div><span class="chev">›</span></button></div></div>` : ''}
   <div class="setG"><h3>版本與更新</h3><div class="setC" id="updCard">${Upd.card()}</div></div>
   <div class="setG"><h3>關於</h3><div class="setC">
-    <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''} · 地圖資料 © OpenFreeMap、© OpenStreetMap 貢獻者</small></div></div></div></div>`;
+    <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''} · 地圖資料 © OpenFreeMap、© OpenStreetMap 貢獻者</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除這台手機上的所有收藏、菜單、食譜、記帳和設定。清除前請先備份（上面的「備份與換機」）。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
+  renderAccCfg();
 }
 function initSet() {
   const box = $('#setBody');
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sNav') { S.navApp = t.value; saveS(); } else if (t.id === 'sM') { S.aimodel = t.value; saveS(); }
     else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
   box.addEventListener('input', e => { const t = e.target; if (t.id === 'sG') { S.gkey = t.value.trim(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
-  box.addEventListener('click', async e => {
+  box.addEventListener('click', async e => { if (e.target.closest('#accCBody')) { accCfgClick(e); return; }
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = k === 'scale' || k === 'hapLv' ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); mapResize(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
     const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw; S[k] = !S[k]; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]);
@@ -6043,7 +6065,7 @@ function initSet() {
     else if (a === 'testG') { $('#outG').innerHTML = '測試中…'; $('#outG').innerHTML = await testG(); } else if (a === 'testA') { $('#outA').innerHTML = '測試中…'; $('#outA').innerHTML = await testA(); renderSetKeep(); }
     else if (a === 'updChk') Upd.check(true); else if (a === 'updApk') Upd.releases(); else if (a === 'updBack') Upd.restore(); else if (a === 'updShare') Upd.share(); else if (a === 'updWeb') openUrl(GH.pages);
     else if (a === 'aiStudio') openUrl('https://aistudio.google.com/rate-limit?timeRange=last-28-days'); else if (a === 'aiLog') { const o = $('#aiLogBox'); o.classList.toggle('hide'); b.textContent = o.classList.contains('hide') ? '查看最近 AI 紀錄' : '收起紀錄'; }
-    else if (a === 'mcheck') openMenuCheck();
+    else if (a === 'mcheck') openMenuCheck(); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings(); else if (a === 'oldShop') { buzz(12); showTab('Shop'); }
     else if (a === 'rec') { buzz(15); showTab('Rec'); } else if (a === 'acc') { buzz(15); enterAcc(); } else if (a === 'accLock') { buzz(10); await AccLock.toggle(); renderSetKeep(); } else if (a === 'guideFood') openGuide('food'); else if (a === 'guideAcc') openGuide('acc'); else if (a === 'guideShop') openGuide('shop'); else if (a === 'guideInv') openGuide('inv');
     else if (a === 'cats') openCats('place'); else if (a === 'rcats') openCats('recipe'); else if (a.indexOf('off') === 0) Off.act(a); else if (a === 'exp') exportBackup(); else if (a === 'imp') importBackup(); else if (a === 'welcome') welcome();
     else if (a === 'wipe') { if (await ask('確定要清除「所有」收藏、菜單、食譜與設定嗎？\n這個動作無法復原，建議先匯出備份。', '全部清除', true) && await ask('再確認一次：真的要全部清除嗎？', '清除', true)) { for (const s of ['kv', 'places', 'recipes', 'imgs']) await IDB.clear(s).catch(() => {}); try { localStorage.clear(); } catch (er) {} location.reload(); } } });
@@ -6109,11 +6131,12 @@ function openTutorial(kind) {
 }
 function welcome() {
   const sh = sheet({title: '歡迎使用 日日帳本', full: true, foot: '<button class="btn pri" data-a="go">開始使用</button>', onClose() { if (!S.onboard) { S.onboard = true; saveS(); } }});
-  sh.body.innerHTML = `<div class="gHero" style="margin-top:.2rem"><div class="gIcon">${APP_ICON}</div><h2 style="font-size:1.35rem;font-weight:800;margin:.2rem 0 0">日日帳本</h2><span class="muted small">吃什麼、買什麼、誰付多少，每天都記在這一本</span></div>
+  sh.body.innerHTML = `<div class="gHero" style="margin-top:.2rem"><div class="gIcon">${APP_ICON}</div><h2 style="font-size:1.35rem;font-weight:800;margin:.2rem 0 0">日日帳本</h2><span class="muted small">花了多少、吃了什麼、誰付多少，每天都記在這一本</span></div>
     <div class="h3">📘 圖解使用說明（第一次用請先看）</div>
-    <div class="gPick"><button data-g="food"><i>🍽️</i><b>地圖・日常・食譜</b><small>找店收藏、AI 菜單表格、記一餐誰付多少、購物清單、食譜</small><span>看說明 ›</span></button>
-      <button data-g="shop"><i>🛒</i><b>購物分帳</b><small>全聯、超商、Foodpanda 明細拍照，AI 讀出品項折扣，自動分帳</small><span>看說明 ›</span></button>
-      <button data-g="inv" class="wide"><i>🎫</i><b>發票</b><small>手機條碼、掃發票 QR Code、匯入發票大師、協助工具讀取，一鍵拿去分帳</small><span>看說明 ›</span></button></div>
+    <div class="gPick"><button data-g="acc"><i>📒</i><b>記帳・日常・分析</b><small>記一筆、上傳明細分帳、記一餐點餐、購物清單、消費分析</small><span>看說明 ›</span></button>
+      <button data-g="map"><i>🗺️</i><b>地圖・收藏・菜單</b><small>找地點、收藏分類、AI 菜單表格、每個地點的消費紀錄</small><span>看說明 ›</span></button>
+      <button data-g="inv"><i>🎫</i><b>資產・發票</b><small>每個帳戶剩多少、手機條碼、掃發票、記成一筆帳</small><span>看說明 ›</span></button>
+      <button data-g="set"><i>⚙️</i><b>設定・備份</b><small>上鎖、防誤刪、備份換機、金鑰、食譜分享</small><span>看說明 ›</span></button></div>
     <div class="h3">🔑 建議先完成的設定</div>
     <div class="row wrap" style="gap:.5rem"><button class="btn olive grow" data-t="ai">AI 辨識金鑰教學</button><button class="btn grow" data-t="maps">Google 搜尋金鑰教學</button></div>
     <div class="small muted" style="margin-top:.6rem">不設定也可以先使用；之後隨時能到「設定」頁完成，或在「設定 → 使用說明」再看一次。</div>`;
@@ -6581,7 +6604,7 @@ function initMeal() {
   const box = $('#mealBody');
   $('#mealToday').onclick = () => { const d = new Date(); Meal.sel = ymd(d); Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); };
   $('#mealSet').onclick = () => openMealSettings(); $('#mealFind').onclick = () => openMealSearch();
-  $('#mealAddBtn').onclick = () => { buzz(15); box.dispatchEvent(new CustomEvent('fm:addMeal')); }; $('#listAddBtn').onclick = () => { buzz(15); newList(); };
+  $('#mealExp').onclick = () => { buzz(12); openExport(Meal.sel); };
   box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
     const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm, {dropEmpty: true}); });
   initLists();
@@ -7079,6 +7102,7 @@ function initShop() {
   const box = $('#shopBody');
   $('#shopToday').onclick = () => { const d = new Date(); Shop.sel = ymd(d); Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); };
   document.addEventListener('fm:shop', renderJobs); $('#shopJobs').onclick = e => { const t = e.target.closest('.sjR'); if (!t) return; buzz(10); gotoBill(t.dataset.k, t.dataset.id); };
+  $('#shopBack').onclick = () => { buzz(10); showTab('Set'); };
   $('#shopNewImg').onclick = () => newBillImg(); $('#shopNewMan').onclick = () => newBillManual();
   $('#shopSet').onclick = () => openShopSettings(); $('#shopFind').onclick = () => openShopSearch();
   box.addEventListener('change', e => { if (e.target.id === 'sCalY') Shop.ym[0] = +e.target.value; else if (e.target.id === 'sCalM') Shop.ym[1] = +e.target.value; else return;
@@ -7529,7 +7553,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = '043a999718', GUIDE_META = {"f_home":[{"i":"f_home_0","t":[90.4,78]}],"f_search":[{"i":"f_search_0","t":[37.7,4.7]},{"i":"f_search_1","t":[50,13.3]},{"i":"f_search_2","t":null}],"f_card":[{"i":"f_card_0","t":[20.5,84.3]},{"i":"f_card_1","t":null}],"f_cat":[{"i":"f_cat_0","t":[62.1,62.3]}],"f_menu":[{"i":"f_menu_0","t":[26.9,30.6]},{"i":"f_menu_1","t":[73.1,30.6]}],"f_claude":[{"i":"f_claude_0","t":[55.6,49.5]},{"i":"f_claude_1","t":[50,95.2]}],"f_meal":[{"i":"f_meal_0","t":[26.7,10.4]},{"i":"f_meal_1","t":[50,56.8]},{"i":"f_meal_2","t":[50,46.9]}],"f_order":[{"i":"f_order_0","t":[87.8,53.2]}],"f_export":[{"i":"f_export_0","t":[69.8,87.4]},{"i":"f_export_1","t":null}],"f_list":[{"i":"f_list_0","t":[11.5,92.3]},{"i":"f_list_1","t":null}],"f_rec":[{"i":"f_rec_0","t":[50,69.2]},{"i":"f_rec_1","t":null}],"f_set":[{"i":"f_set_0","t":null},{"i":"f_set_1","t":[28.8,24.5]}],"f_keys":[{"i":"f_keys_0","t":null}],"s_home":[{"i":"s_home_0","t":[26.7,10.4]}],"s_bill":[{"i":"s_bill_0","t":[85.6,88.3]},{"i":"s_bill_1","t":[24.4,53.3]},{"i":"s_bill_2","t":null}],"s_who":[{"i":"s_who_0","t":null}],"s_disc":[{"i":"s_disc_0","t":null}],"s_exp":[{"i":"s_exp_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_shot":[{"i":"i_shot_0","t":[50,10.2]}],"i_acc":[{"i":"i_acc_0","t":[81,10.2]}],"i_cal":[{"i":"i_cal_0","t":null}],"i_edit":[{"i":"i_edit_0","t":null}],"i_bill":[{"i":"i_bill_0","t":[60.1,95.2]}],"a_home":[{"i":"a_home_0","t":[26.7,10.4]}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_split":[{"i":"a_split_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,26.2]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,63.1]},{"i":"a_owe_1","t":null}],"a_asset":[{"i":"a_asset_0","t":null}],"a_stat":[{"i":"a_stat_0","t":null},{"i":"a_stat_1","t":[82,6.9]},{"i":"a_stat_2","t":null}],"a_map":[{"i":"a_map_0","t":[34.6,60.7]}],"a_store":[{"i":"a_store_0","t":null}],"a_ppl":[{"i":"a_ppl_0","t":null}],"a_cfg":[{"i":"a_cfg_0","t":null}]};
+const GUIDE_V = 'e0e76db919', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,90.9]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,79.2]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,96.3]},{"i":"a_list_1","t":null}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,70.4]},{"i":"m_home_1","t":[9.1,94.6]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,15.4]}],"m_place":[{"i":"m_place_0","t":[46.9,43]},{"i":"m_place_1","t":[72.4,99.8]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58.1]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82,6.9]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -7559,51 +7583,43 @@ const GKEYS = `<div class="gKeys"><div><i>🔑</i><b>AI 辨識金鑰（建議）
   <div><i>🗺️</i><b>Google 搜尋金鑰（選用）</b><small>搜尋店家、停車場、加油站最齊全，自動帶入地址電話。</small><button class="btn sm" data-tut="maps">📘 看教學</button></div></div>`;
 const gHeroH = (t, L) => `<div class="gHero"><div class="gIcon">${APP_ICON}</div><b>${t}</b></div><div class="gGrid">${L.map(([i, b, s]) => `<div><i>${i}</i><b>${b}</b>${s}</div>`).join('')}</div>`;
 const GUIDE = {
-  food: {title: '🍽️ 地圖・日常・食譜 使用說明', steps: [
-    {t: '歡迎使用日日帳本', h: () => gHeroH('收藏地點・菜單・點餐・分帳・記帳', [['🗺️', '地圖', '定位、找地點、收藏'], ['📋', '菜單', '照片 AI 變表格'], ['📒', '日常', '記一餐、點餐'], ['🧾', '分帳', '誰付多少'], ['🎫', '發票', '條碼、掃描'], ['💰', '記帳', '收支、資產、對帳']])},
-    {t: '① 打開就定位', h: () => GS('f_home') + gCap('一打開就飛到<b>你的位置</b>、轉回朝北', '按 <b>◎</b> 重新定位，自動選好所在的鄉鎮', '下面列出這一區的收藏，依分類排好')},
-    {t: '② 搜尋地點', h: () => GS('f_search') + gCap('打<b>名稱</b>，或打「停車場、加油站」這類關鍵字', '結果都標在地圖上，點一下就看得到')},
-    {t: '③ 地點卡片', h: () => GS('f_card') + gCap('點地圖上的旗子 → 下方出現卡片', '<b>詳細資料</b>：營業時間、電話、導航、菜單')},
-    {t: '④ 一個地點放多個分類', h: () => GS('f_cat') + gCap('<b>主要分類</b>決定旗子的顏色', '<b>也放在這些分類</b>可以複選（午餐、晚餐都會去）', '每個分類都找得到它，「全部」只算一次')},
-    {t: '⑤ 菜單變成表格', h: () => GS('f_menu') + gCap('先「加入菜單圖片」', '<b>✨ Gemini 辨識</b>：免費金鑰，App 自動完成', '<b>🤖 Claude 辨識</b>：用 Claude 月租方案')},
-    {t: '⑥ 用 Claude 月租辨識', h: () => GS('f_claude') + gCap('照片和指令一起<b>傳到 Claude App</b>，按送出', '複製 Claude 的回覆，回來會<b>自動貼上</b>', '按「帶入表格」')},
-    {t: '⑦ 記一餐', h: () => GS('f_meal') + gCap('<b>日常 → 🍱 記一餐</b>', '選餐別 → 選店家（依分類收合）')},
-    {t: '⑧ 點餐：誰吃了什麼？', h: () => GS('f_order') + gCap('上方先選<b>誰</b>，再點品項', '大小、口味直接按價格按鈕', '下方即時算出每個人的金額')},
-    {t: '⑨ 匯出，貼到 LINE', h: () => GS('f_export') + gCap('選整天或單一餐、選格式', '<b>複製文字</b>貼 LINE，或存成 <b>Excel</b>')},
-    {t: '⑩ 購物清單', h: () => GS('f_list') + gCap('<b>🛒 購物清單</b>：選店家、寫要買的東西', '勾一下＝買到了，移到「已買」')},
-    {t: '⑪ 食譜', h: () => GS('f_rec') + gCap('在<b>設定 → 我的食譜</b>', '照片匯入可以用 AI 讀出食材和步驟', '<b>📤 分享</b>：圖片、QR Code、連結，朋友掃描就能加入')},
-    {t: '⑫ 備份與更新', h: () => GS('f_set') + gCap('<b>匯出備份</b>：全部資料、圖片、金鑰一起', '雲端、QR 換機在 <b>記帳 → 設定</b>', '有新版本會自動提醒')},
-    {t: '⑬ 先設定金鑰（只要一次）', h: () => GS('f_keys') + GKEYS}]},
-  shop: {title: '🧾 分帳 使用說明', steps: [
-    {t: '分帳是什麼？', h: () => GS('s_disc') + gCap('一張明細，每一項是誰的', '折扣、福利扣點、運費自動平均分', '最後算出<b>每個人要付多少</b>')},
-    {t: '① 上傳明細', h: () => GS('s_home') + gCap('<b>📷 上傳明細</b>：拍收據或外送截圖，AI 讀出品項', '<b>✏️ 手動輸入</b>：自己一項一項加')},
-    {t: '② 修改品項', h: () => GS('s_bill') + gCap('點品項可以改名稱、單價、數量', '下面選<b>誰付</b>，選好幾個人＝平分')},
-    {t: '③ 每一項是誰的？', h: () => GS('s_who') + gCap('每一列右邊點人名', '「大家一起分」一次選全部的人')},
-    {t: '④ 折扣、費用、結果', h: () => GS('s_disc') + gCap('品項折扣、整單折扣、平台費都能加', '<b>✅ 和明細實付金額一致</b>就代表沒算錯')},
-    {t: '⑤ 匯出', h: () => GS('s_exp') + gCap('複製文字貼 LINE，或存成 Excel', '每個人買了什麼、要付多少都列出來')},
-    {t: '⑥ 先設定 AI 金鑰', h: () => GKEYS}]},
-  inv: {title: '🎫 發票 使用說明', steps: [
-    {t: '發票區可以做什麼？', h: () => GS('i_cal') + gCap('手機條碼、掃描紙本發票、截圖匯入', '月曆看每天有幾張發票', '一鍵拿去分帳或記帳')},
-    {t: '① 我的手機條碼', h: () => GS('i_home') + gCap('點條碼放大給店員掃', '螢幕亮度會自動調到最亮')},
-    {t: '② 掃描紙本發票', h: () => GS('i_scan') + gCap('<b>📷 掃描</b>左邊的 QR Code', '品項、金額、店家自動帶入')},
-    {t: '③ 截圖匯入', h: () => GS('i_shot') + gCap('<b>🖼️ 截圖</b>：發票 App 的明細截圖', 'AI 讀出發票號碼和品項')},
-    {t: '④ 協助工具', h: () => GS('i_acc') + gCap('<b>🤖 協助工具</b>：直接讀取發票 App 畫面', '第一次要到手機設定開啟權限')},
-    {t: '⑤ 修改發票明細', h: () => GS('i_edit') + gCap('點任何欄位或品項就能修改', '可以設定購物方式、加折扣')},
-    {t: '⑥ 拿去分帳', h: () => GS('i_bill') + gCap('<b>拿去分帳</b>：品項直接變成分帳明細', '再選每一項是誰的就好')}]},
-  acc: {title: '💰 記帳 使用說明', steps: [
-    {t: '記帳區可以做什麼？', h: () => gHeroH('收支・資產・分帳欠款・對帳', [['📒', '記帳', '月曆、記一筆、常用'], ['🏛️', '資產', '每個帳戶剩多少'], ['📊', '分析', '圖表、匯出報告'], ['🗺️', '地圖', '在哪裡花的錢'], ['🤝', '對帳', '誰欠誰、結清'], ['⚙️', '設定', '上鎖、備份']]) + gCap('從 <b>設定 → 記帳・對帳</b> 進入', '記帳的 <b>設定 → 回到日日帳本</b> 切回來')},
-    {t: '① 記一筆', h: () => GS('a_home', 'a_new') + gCap('按 <b>＋ 記一筆</b>', '計算機輸入金額，可以 + − × ÷', '選類別、付款帳戶就能儲存')},
-    {t: '② 分帳：誰付的、誰要分', h: () => GS('a_split') + gCap('<b>誰付的錢</b>選一個人', '<b>誰要分</b>點選，平均分或自己填金額', '自動算出誰欠誰')},
-    {t: '③ 常用紀錄', h: () => GS('a_tpl') + gCap('每月房租、停車費存成常用', '點一下就帶好內容，確認後儲存', '金額可以不填，用的時候再輸入')},
-    {t: '④ 欠款和對帳', h: () => GS('a_owe') + gCap('首頁列出<b>還沒結清的欠款</b>', '按<b>對帳</b> → 勾選要結清的幾筆 → 結清', '「歷史」看已完成的對帳')},
-    {t: '⑤ 資產', h: () => GS('a_asset') + gCap('每個帳戶的餘額自動計算', '右上角可以隱藏金額', '按住拖曳可以排序')},
-    {t: '⑥ 消費分析與報告', h: () => GS('a_stat') + gCap('日／週／月／半年／年切換', '必要、非必要分類佔比圓餅圖', '<b>📤 匯出報告</b>：PDF、圖片、Excel')},
-    {t: '⑦ 地點地圖', h: () => GS('a_map') + gCap('在哪裡花的錢都標在地圖上', '上方搜尋停車場、加油站，一鍵收藏', '下方依分類列出，可以篩選鄉鎮')},
-    {t: '⑧ 商家資料', h: () => GS('a_store') + gCap('點商家看地址和每一筆記帳', '可以改名稱、更改位置')},
-    {t: '⑨ 分帳的人', h: () => GS('a_ppl') + gCap('新增、改名、換圖示、拖曳排序', '設定頁可以把兩個綽號設成<b>同一個人</b>')},
-    {t: '⑩ 上鎖、防止誤刪', h: () => GS('a_cfg') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝', '最可靠的還是定期備份')},
-    {t: '⑪ 小工具、通知欄', h: () => `<div class="gWid"><div class="gWidC"><b>📒 日日帳本　11月</b><small>本月支出 $8,420・收入 $36,000</small><div class="gWidB"><span class="pri">＋ 支出</span><span>＋ 收入</span><span>⭐ 常用</span></div></div><div class="gWidC n"><b>🔔 日日帳本・快速記帳</b><small>今天 $185</small></div></div>` + gCap('<b>桌面小工具</b>：長按桌面 → 小工具 → 日日帳本', '<b>通知欄</b>：記帳 → 設定 → 快速記帳', '<b>控制中心</b>：把「記一筆」拖進快速設定')}]}
+  acc: {title: '📒 記帳・日常・分析 使用說明', steps: [
+    {t: '歡迎使用日日帳本', h: () => gHeroH('記帳・日常・地圖・發票，一本搞定', [['🗺️', '地圖', '收藏地點、菜單'], ['🏛️', '資產', '每個帳戶剩多少'], ['📒', '記帳', '記帳、日常、分析'], ['🎫', '發票', '條碼、掃描'], ['⚙️', '設定', '上鎖、備份'], ['🤝', '分帳', '誰欠誰、對帳']]) + gCap('下方五個分頁：地圖、資產、<b>記帳</b>、發票、設定', '記帳頁上方可以切換 <b>記帳／日常／分析</b>')},
+    {t: '① 記一筆', h: () => GS('a_home', 'a_new') + gCap('按 <b>＋ 記一筆</b> → 選「記一筆」', '計算機輸入金額，可以 + − × ÷', '選類別、付款帳戶就能儲存')},
+    {t: '② 上傳明細，自動分帳', h: () => GS('a_up') + gCap('<b>＋ 記一筆 → 上傳明細</b>：拍收據或外送截圖', 'AI 讀出每個品項，點人名選是誰的', '按「完成」就變成一筆記帳，欠款自動算好')},
+    {t: '③ 誰付的錢、誰要分', h: () => GS('a_split') + gCap('<b>誰付的錢</b>選一個人', '<b>誰要分</b>點選，平均分或自己填金額', '別人先付的不會扣你的帳戶')},
+    {t: '④ 每一筆一眼看懂', h: () => GS('a_cards') + gCap('時間旁邊的小框＝實際收支的帳戶', '分帳兩行：誰墊款、我的消費、誰欠誰', '<b>未還款</b> 紅／橘，<b>已還款</b> 綠')},
+    {t: '⑤ 常用紀錄', h: () => GS('a_tpl') + gCap('房租、停車費存成常用', '點一下帶好內容，金額可以先不填')},
+    {t: '⑥ 欠款和對帳', h: () => GS('a_owe') + gCap('首頁列出<b>還沒結清的欠款</b>', '對帳時每筆可以按「明細」看內容', '勾選要結清的 → 選帳戶 → 結清')},
+    {t: '⑦ 日常：記一餐', h: () => GS('a_daily') + gCap('按 <b>🍱 記日常</b> → 記一餐或購物清單', '上方切到 <b>日常</b> 看每天吃了什麼')},
+    {t: '⑧ 點餐：誰吃了什麼', h: () => GS('a_order') + gCap('先選誰，再點品項', '大小、口味直接按價格按鈕')},
+    {t: '⑨ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西', '勾一下＝買到了')},
+    {t: '⑩ 日常匯出', h: () => GS('a_mexp') + gCap('<b>📤 匯出</b>：複製文字貼 LINE，或存 Excel')},
+    {t: '⑪ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')}]},
+  map: {title: '🗺️ 地圖・收藏・菜單 使用說明', steps: [
+    {t: '① 地點地圖', h: () => GS('m_home') + gCap('一打開就定位到你的位置', '右下角 <b>⛶</b> 地圖滿版，左下角 <b>3D</b> 切換立體', '左右六顆按鈕：放大、縮小、3D／朝北、定位、滿版')},
+    {t: '② 搜尋地點', h: () => GS('m_search') + gCap('打名稱或「停車場、加油站」', '結果標在地圖上，可以直接收藏')},
+    {t: '③ 地點頁：菜單＋消費紀錄', h: () => GS('m_place') + gCap('點地圖上的旗子打開地點頁', '<b>📋 菜單</b>：看菜單、點餐', '<b>🧾 消費紀錄</b>：記帳、日常點餐都在這裡')},
+    {t: '④ 菜單變成表格', h: () => GS('m_menu') + gCap('先加入菜單圖片', '<b>✨ Gemini 辨識</b>：免費金鑰，App 自動完成', '<b>🤖 Claude 辨識</b>：傳到 Claude App，複製回覆回來自動貼上')},
+    {t: '⑤ 管理分類', h: () => GS('m_cats') + gCap('右上角 <b>🗂️ 管理分類</b>', '依分類看所有收藏，按住可以排序')},
+    {t: '⑥ 一個地點放多個分類', h: () => GS('m_cat2') + gCap('<b>主要分類</b>決定旗子顏色', '<b>也放在這些分類</b>可以複選，總數只算一次')},
+    {t: '⑦ 先設定金鑰', h: () => GKEYS}]},
+  inv: {title: '🏛️ 資產・🎫 發票 使用說明', steps: [
+    {t: '① 資產', h: () => GS('i_asset') + gCap('每個帳戶的餘額自動計算', '右上角可以隱藏金額，按住拖曳排序')},
+    {t: '② 我的手機條碼', h: () => GS('i_home') + gCap('點條碼放大給店員掃', '螢幕亮度會自動調到最亮')},
+    {t: '③ 掃描紙本發票', h: () => GS('i_scan') + gCap('<b>📷 掃描</b>左邊的 QR Code', '品項、金額、店家自動帶入')},
+    {t: '④ 月曆', h: () => GS('i_cal') + gCap('每天有幾張發票一眼看到', '點日期看當天的發票')},
+    {t: '⑤ 記成一筆帳', h: () => GS('i_acc') + gCap('<b>📒 記成一筆帳</b>：品項變成分帳明細', '選好每一項是誰的，就變成記帳')},
+    {t: '⑥ 發票證明聯', h: () => GS('i_qr') + gCap('QR Code 下面列出購物明細', '<b>🖼️ 存成圖片</b>存到相簿')}]},
+  set: {title: '⚙️ 設定・備份 使用說明', steps: [
+    {t: '① 設定總覽', h: () => GS('s_top') + gCap('記帳、日常、地圖的設定都在這一頁', '最上面是四本圖解說明')},
+    {t: '② 上鎖、防止誤刪', h: () => GS('s_lock') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝')},
+    {t: '③ 備份與換機', h: () => GS('s_bk') + gCap('Google 雲端、pCloud、手機、QR 換機', '全部資料和圖片一起備份')},
+    {t: '④ AI 金鑰', h: () => GS('s_keys') + GKEYS},
+    {t: '⑤ 食譜與分享', h: () => GS('s_rec') + gCap('<b>設定 → 我的食譜</b>', '<b>📤 分享</b>：圖片、QR Code、連結')},
+    {t: '⑥ 小工具、通知欄', h: () => `<div class="gWid"><div class="gWidC"><b>📒 日日帳本　11月</b><small>本月支出 $8,420・收入 $36,000</small><div class="gWidB"><span class="pri">＋ 支出</span><span>＋ 收入</span><span>⭐ 常用</span></div></div><div class="gWidC n"><b>🔔 日日帳本・快速記帳</b><small>今天 $185</small></div></div>` + gCap('<b>桌面小工具</b>：長按桌面 → 小工具 → 日日帳本', '<b>通知欄</b>：設定 → 快速記帳')}]}
 };
+GUIDE.food = GUIDE.map; GUIDE.shop = GUIDE.acc;   /* 舊的說明入口 */
 function openGuide(kind) {
   const G = GUIDE[kind]; let i = 0, dir = 1, stop = () => {}; buzz(10);
   const sh = sheet({title: G.title, full: true, foot: '<button class="btn" data-a="prev">‹ 上一步</button><button class="btn pri" data-a="next">下一步 ›</button>', onClose() { stop(); }});
@@ -7934,8 +7950,8 @@ function openInvDetail(no) {
         ${Math.abs(sum - numP(v.total)) > 0.5 && v.total ? `<div class="blWarn" style="margin:.5rem 0 0">⚠️ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計 ${money(sum)} 和消費金額不同${v.src === 'qr' ? '（右邊 QR 可能沒掃到，可以再掃一次）' : ''}</div>` : `${ds.length || od.length || fe.length || its.some(x => +x.amt < 0) ? `<div class="blOk" style="margin:.5rem 0 0">✅ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計和消費金額一致</div>` : ''}`}`
         : `<div class="empty" style="padding:1rem">這張發票還沒有品項明細<br><span class="small">按「＋ 品項」手動輸入，或用截圖、協助工具補上</span></div>`}
       <button class="btn block" data-a="fromBill" style="margin-top:.8rem">📥 用消費明細的內容取代品項和折扣</button>
-      ${b ? `<button class="invLink card" data-a="open"><span>✓ 已拿去分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button><div class="small muted" style="margin-top:.35rem">修改發票不會自動改到已經做好的分帳</div>` : ''}`;
-    $('[data-a="split"]', sh.foot).textContent = b ? '🧾 打開分帳' : '🧾 拿去分帳'; };
+      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${money(ar.amt)}</span><b>打開 ›</b></button>` : b ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
+    $('[data-a="split"]', sh.foot).textContent = invAccRec(v) ? '📒 打開記帳' : '📒 記成一筆帳'; };
   draw();
   const save = () => { invChanged(); draw(); };
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
@@ -7959,12 +7975,12 @@ function openInvDetail(no) {
     else if (a === 'seller') { const nv = await pickName('消費店家', invSeller(v).replace(/^統編 \d+$/, '')); if (!nv) return; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
+    else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
     else if (a === 'open') { const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); } } });
   sh.foot.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
     if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經做好的分帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
-    const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); return; }
-    if (!(v.items || []).length && !await ask('這張發票沒有品項明細，還是要建立分帳嗎？（之後可以手動加品項）', '建立')) return;
-    invToBill(v); });
+    const ar = invAccRec(v); if (ar) { accEdit(ar); return; }
+    invToAcc(v); });
 }
 /* 編輯發票品項：品名、數量、小計（負數＝折扣） */
 function invItemEdit(v, i) {
@@ -8043,6 +8059,24 @@ function pickName(title, cur) {
     sh.body.addEventListener('click', e => { const t = e.target.closest('[data-n],[data-a="use"]'); if (!t) return; buzz(10); fin(t.dataset.n || $('#pnQ', sh.body).value.trim()); }); });
 }
 /* 發票 → 購物分帳：負數的行（鮮食促 -21）當成品項折扣，自動配對品項 */
+/* 發票 → 記成一筆帳：品項先變成分帳明細，選好每一項是誰的，再變成記帳（含分帳、發票號碼） */
+const invAccRec = v => (DB.acc && DB.acc.recs || []).find(r => r.inv === v.no);
+async function invToAcc(v) { if (!await AccLock.need()) return;
+  const b = invBillObj(v), k = v.date || ymd(new Date());
+  const go = async bb => { const x = billToAccRec(bb, k); x.inv = v.no; x.payee = x.payee || invSeller(v); if (!x.t && v.time) x.t = String(v.time).slice(0, 5); const r = await accEdit(null, x); if (r) { r.inv = v.no; saveAcc(); } };
+  if (!b.items.length) { go(b); return; }
+  editBill(b, {detached: true, onDone: bb => go(bb)}); }
+function invBillObj(v) {
+  const nm = invSeller(v), st = matchShopStore(nm.replace(/^統編 \d+$/, ''));
+  const b = {id: 'x' + uid(), place: st ? st.id : '', pname: st ? st.name : nm, time: v.time || '', total: numP(v.total) || '', imgs: [], items: [], disc: [], odisc: [], fees: [], src: 'inv', inv: v.no, way: v.way || ''};
+  invIds(v); const map = {};
+  (v.items || []).forEach(x => { const a = +x.amt || 0; if (a > 0) { const id = 'x' + uid(); map[x.id] = id; b.items.push({id, n: rcName(x.n), q: x.q || 1, amt: a, o: '', ppl: []}); } });
+  (v.disc || []).forEach(d => { const ids = (d.items || []).map(i => map[i]).filter(Boolean); b.disc.push({id: 'd' + uid(), n: d.n, amt: +d.amt || 0, items: ids, auto: false, kind: d.kind, val: d.val}); });
+  (v.odisc || []).forEach(d => b.odisc.push({id: 'o' + uid(), n: d.n, amt: +d.amt || 0, kind: d.kind, val: d.val, ppl: []}));
+  (v.fees || []).forEach(d => b.fees.push({id: 'f' + uid(), n: d.n, amt: +d.amt || 0, ppl: []}));
+  (v.items || []).forEach(x => { const a = +x.amt || 0; if (a < 0) { const ids = guessDiscItems(x.n, b.items); b.disc.push({id: 'd' + uid(), n: x.n, amt: Math.abs(a), items: ids, auto: !!ids.length}); } });
+  const me = accMe && accMe(); if (me) { const mp = (DB.mcfg.people || []).find(p => accPid(p.id) === me); if (mp && DB.mcfg.people.length === 1) b.items.forEach(x => { x.ppl = [mp.id]; }); }
+  return b; }
 function invToBill(v) {
   const nm = invSeller(v), st = matchShopStore(nm.replace(/^統編 \d+$/, '')), k = v.date || ymd(new Date());
   const b = {id: 'b' + uid(), place: st ? st.id : '', pname: st ? st.name : nm, time: v.time || '', total: numP(v.total) || '', imgs: [], items: [], disc: [], odisc: [], fees: [], src: 'inv', inv: v.no, way: v.way || ''};
@@ -8557,7 +8591,7 @@ const AccLock = {
   /* 已經在記帳區、但被上鎖了：把記帳畫面蓋住，要求解鎖；取消就回到日日帳本 */
   async gate() { this.paint(); if (!S.inAcc || this.open() || this.gating) return; this.gating = true;
     while (sheets.length) sheets[sheets.length - 1].close(); document.body.classList.add('accLocked');
-    const ok = await this.need('🔒 記帳已上鎖'); this.gating = false; document.body.classList.remove('accLocked'); if (!ok) leaveAcc(); else this.paint(); },
+    const ok = await this.need('🔒 記帳已上鎖'); this.gating = false; if (ok) document.body.classList.remove('accLocked'); this.paint(); },   /* 取消就保持蓋住，點一下再解鎖 */
   /* 設定頁上的鎖頭按鈕 */
   label() { const has = this.has(), op = this.open(); return !has ? '🔓 未設定密碼・點一下設定' : op ? '🔓 已解鎖・點一下上鎖' : '🔒 已上鎖・點一下解鎖'; },
   paint() { $$('[data-lk]').forEach(b => { b.classList.toggle('on', this.has() && !this.open()); b.innerHTML = this.label(); }); },
@@ -8603,12 +8637,12 @@ async function accClearPin() {
 /* 進入記帳：有密碼要先解鎖；第一次用而且沒有密碼時推薦設定（不強制） */
 async function enterAcc(tab) {
   if (!await AccLock.need()) return false;
-  S.inAcc = true; saveS(); document.body.classList.add('mAcc'); showTab(tab || 'Acc');
+  S.inAcc = true; document.body.classList.add('mAcc'); showTab(tab || 'Acc');
   if (!AccLock.has() && !S.accPinAsked) { S.accPinAsked = 1; saveS(); setTimeout(async () => {
     if (await ask('記帳・對帳裡有你的收支和帳戶資料。\n建議設定一組 6 位數密碼（可以用指紋解鎖），進入前要先解鎖。\n不設定也可以照常使用，之後可以到 記帳 → 設定 → 上鎖 再設定。', '設定密碼')) accSetPin(); }, 500); }
   return true;
 }
-function leaveAcc() { S.inAcc = false; saveS(); document.body.classList.remove('mAcc'); showTab('Set'); toast('已回到日日帳本'); }
+function leaveAcc() { showTab('Set'); }
 
 /* ---------- 帳戶餘額 ---------- */
 function acctFlow(r, id) {   /* 這筆紀錄讓帳戶 id 增減多少 */
@@ -8639,7 +8673,7 @@ function renderAcc() {
   const net = {}, trD = {}; mon.forEach(r => { if (r.type !== 'tr') net[r.d] = (net[r.d] || 0) + accSign(r) * accMine(r); else trD[r.d] = 1; });
   let cells = ''; for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7, v = net[k];
-    cells += `<button class="cd ${k === Acc.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${v ? `<em class="acN ${v > 0 ? 'pos' : ''}">${v > 0 ? '+' : ''}${Math.abs(v) >= 100000 ? +(v / 10000).toFixed(Math.abs(v) >= 1000000 ? 0 : 1) + '萬' : Math.round(v).toLocaleString('en-US')}</em>` : trD[k] ? '<em class="acN tr">轉帳</em>' : ''}</button>`; }
+    cells += `<button class="cd ${k === Acc.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${v ? (() => { const t = (v > 0 ? '+' : '') + Math.round(v).toLocaleString('en-US'); return `<em class="acN ${v > 0 ? 'pos' : ''} ${t.length >= 10 ? 'n10' : t.length >= 8 ? 'n8' : t.length >= 7 ? 'n7' : ''}">${t}</em>`; })() : trD[k] ? '<em class="acN tr">轉帳</em>' : ''}</button>`; }
   const debts = accDebts(), dIds = pOrder(Object.keys(debts)), lossM = mon.filter(r => r.type === 'loss').reduce((t, r) => t + (+r.amt || 0), 0);
   const L = (Acc.day ? mon.filter(r => r.d === Acc.day) : mon).slice().sort(recSort);
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
@@ -8681,10 +8715,14 @@ async function useTpl(t) {
   await accEdit(null, pre);
 }
 function initAcc() {
-  initAccMap();
-  if (S.inAcc) document.body.classList.add('mAcc');
-  $('#accNew').onclick = () => { buzz(15); accEdit(null); };
-  $('#accImp').onclick = () => { buzz(10); accImportBills(); };
+  initAccMap(); $('#amCats').onclick = () => { buzz(12); showTab('Fav'); };
+  S.inAcc = true; document.body.classList.add('mAcc');   /* 日日帳本和記帳・對帳已經合併成同一個畫面 */
+  /* 記帳頁上方：＋記一筆（記一筆／上傳明細）、🍱 記日常（記一餐／購物清單）、記帳／日常／分析切換 */
+  document.addEventListener('click', e => { const h = e.target.closest('[data-h],.accVw [data-v]'); if (!h || !h.closest('.accHd')) return; buzz(12);
+    if (h.dataset.v) { showTab(h.dataset.v); return; }
+    if (h.dataset.h === 'new') accNewMenu(); else if (h.dataset.h === 'daily') dailyMenu(); });
+  /* 記帳上鎖時：記帳、資產、分析、地圖的畫面蓋住，點一下就跳出解鎖 */
+  document.addEventListener('click', e => { if (!document.body.classList.contains('accLocked') || AccLock.open()) return; const pg = e.target.closest('.page[id^="pgAcc"]'); if (!pg) return; e.preventDefault(); e.stopPropagation(); AccLock.gate(); }, true);
   $('#accFind').onclick = () => { buzz(10); accSearch(); };
   $('#accToday').onclick = () => { buzz(10); const d = new Date(); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = ymd(d); renderAcc(); };
   $('#accSettle').onclick = () => { buzz(10); accPickSettle(); };
@@ -8701,7 +8739,6 @@ function initAcc() {
     else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'outBk') accOutBreak(); });
   $('#accABody').addEventListener('click', accAssetClick); $('#accEye').onclick = () => { buzz(15); Acc.showAmt = !Acc.showAmt; renderAccAsset(); };
   $('#accSBody').addEventListener('click', accStatClick);
-  $('#accCBody').addEventListener('click', accCfgClick);
 }
 
 /* ---------- 類別選擇（母分類 → 子分類） ---------- */
@@ -8849,7 +8886,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="lbl">商家／對象</div><button class="acPayee" data-a="payee">${r.payee ? `<b>${esc(r.payee)}</b>` : '<span class="muted">選擇店名，或自訂名稱（例如：台灣電力公司）</span>'}<i>›</i></button>${r.payee && !isPcatPayee(r.payee) && r.type !== 'tr' ? (storeLoc(r.payee) ? `<div class="pyLocT on">📍 已連結地圖${storeLoc(r.payee).addr ? '・' + esc(storeLoc(r.payee).addr) : ''}</div>` : '<button class="pyLocT" data-a="pinP">📌 這個地點還沒有地圖位置，點這裡釘選</button>') : ''}
         <div class="lbl">${r.type === 'in' ? '收進哪個帳戶' : '付款帳戶'}</div>${r.type === 'out' && payer !== me && sp.length ? `<div class="acOther">👤 這筆是 <b>${esc(aWho(payer).name)}</b> 先付的，<b>不會從你的帳戶扣錢</b>，也不用選付款帳戶。<small>之後要還錢時按「🤝 對帳」，再選從哪個帳戶、用什麼方式付（例如行動支付轉帳）。</small></div>` : acctPickerHtml(r.acct, 'acct', r.fund)}`}
         ${r0 && Object.keys(r.settled || {}).length ? `<div class="acSetl">${Object.keys(r.settled).map(p => `<div class="row" style="gap:.5rem"><span class="grow">✓ 已和 ${esc(aWho(p).name)} 結清</span><button class="btn sm" data-unst="${p}">改回未結清</button></div>`).join('')}</div>` : ''}
-        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button><button class="btn" data-a="fromBill">📥 從分帳帶入</button></div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
+        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? '<button class="btn" data-a="fromBill">📥 從以前的分帳帶入</button>' : '<button class="btn" data-a="upBill">📷 上傳明細照片</button>'}</div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
         ${tr ? '' : accInvHtml(r)}
         <div class="lbl">圖片</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入圖片</small></button></div>
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
@@ -8893,6 +8930,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addImg') { const fs = await pickImages(true); if (!fs.length) return; busy('加入圖片…'); try { for (const f of fs) r.imgs.push(await imgStore(f, 2000)); } finally { busy(false); } draw(); }
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
+      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         editBill(b, {detached: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note; r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat || r.cat === firstCat(r.type)) r.cat = x.cat;
           if (x.split.length) { r.split = x.split; who = x.split.map(s2 => s2.p); custom = {}; x.split.forEach(s2 => { custom[s2.p] = s2.amt; }); mode = x.split.some((s2, i, A2) => Math.abs(s2.amt - A2[0].amt) > 0.011) ? 'custom' : 'even'; }
@@ -9042,7 +9082,7 @@ function accGuessCat(b) {
 /* 分帳明細 → 備註（日常「模板二」的寫法：每個人列自己的品項和小計；平台費、包材費、整單折扣照分帳方式分攤） */
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 購物方式：${b.way || '實體店購物'}`, ''];
-  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n').replace(/\n(小計：[^\n]+)\n(?!合計)/g, '\n$1\n\n'); }
+  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
   (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}`); });
   (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
 }
@@ -9305,16 +9345,23 @@ async function accMapInit() {
     AM.map.on('error', () => {}); AM.fit = true;
     if (S.amNorth !== false) AM.map.touchZoomRotate.disableRotation();
     AM.map.on('rotate', () => { const n = $('#amNorth i'); if (n) n.style.transform = `rotate(${-AM.map.getBearing()}deg)`; });
-    $('.amMapBox').insertAdjacentHTML('beforeend', `<div class="amFabs l"><button class="fab glass" data-m="in" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab glass" data-m="out" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div><div class="amFabs"><button class="fab glass ${S.amNorth !== false ? 'on' : ''}" data-m="north" id="amNorth" aria-label="固定朝北"><i><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" fill="currentColor"/><path d="M12 21l-4-9h8z"/></svg></i></button><button class="fab glass" data-m="me" id="amMe" aria-label="目前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>`);
+    $('.amMapBox').insertAdjacentHTML('beforeend', `<div class="amFabs l"><button class="fab glass" data-m="in" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab glass" data-m="out" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="fab glass txt" data-m="3d" id="am3d" aria-label="2D／3D 切換">${S.am3d ? '2D' : '3D'}</button></div><div class="amFabs"><button class="fab glass ${S.amNorth !== false ? 'on' : ''}" data-m="north" id="amNorth" aria-label="固定朝北"><i><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" fill="currentColor"/><path d="M12 21l-4-9h8z"/></svg></i></button><button class="fab glass" data-m="me" id="amMe" aria-label="目前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button class="fab glass" data-m="full" id="amFull" aria-label="全螢幕地圖"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`);
     $('.amMapBox').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; buzz(10); const m = b.dataset.m, M2 = AM.map;
       if (m === 'in') M2.zoomIn({duration: 250}); else if (m === 'out') M2.zoomOut({duration: 250});
       else if (m === 'north') { S.amNorth = S.amNorth === false; saveS(); b.classList.toggle('on', S.amNorth); M2.easeTo({bearing: 0, pitch: 0, duration: 400}); if (S.amNorth) M2.touchZoomRotate.disableRotation(); else M2.touchZoomRotate.enableRotation(); toast(S.amNorth ? '🧭 固定朝北' : '可以用兩指旋轉地圖'); }
-      else if (m === 'me') accMapLocate(); });
+      else if (m === 'me') accMapLocate();
+      else if (m === '3d') { S.am3d = !S.am3d; saveS(); b.textContent = S.am3d ? '2D' : '3D'; M2.easeTo({pitch: S.am3d ? 55 : 0, duration: 500}); }
+      else if (m === 'full') amFull(); });
+    if (S.am3d) AM.map.once('load', () => AM.map.easeTo({pitch: 55, duration: 0}));
     accGSInit(); AM.map.on('click', () => { const b = $('#amGR'); if (b) b.classList.add('hide'); const i = $('#amGQ'); if (i) i.blur(); });
     /* 一進到記帳的地圖就定位到現在的位置 */
     AM.map.once('load', () => accMapLocate('entry'));
   } catch (e) { $('#accMap').innerHTML = '<div class="empty">這台裝置不支援地圖</div>'; }
 }
+/* 地圖滿版：整個手機螢幕都是地圖；再按一次或按返回鍵回來 */
+function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on);
+  const b = $('#amFull'); if (b) b.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  setTimeout(() => AM.map && AM.map.resize(), 60); setTimeout(() => AM.map && AM.map.resize(), 320); }
 function accMapMarks(L) { if (!AM.map) return; AM.marks.forEach(m => m.remove()); AM.marks = [];
   const P = L.filter(o => o.loc); P.forEach(o => { const c = amCat(o.cat), e = el(`<button class="amPin ${AM.sel === o.n ? 'sel' : ''}" style="--c:${c.color}"><span><i>${esc(c.icon)}</i></span><b>${esc(o.n)}</b></button>`);
     e.onclick = ev => { ev.stopPropagation(); buzz(10); accMapSelect(o.n, false); };
@@ -9362,15 +9409,16 @@ function accGSCard(r) { const has = accGSHas(r);
     if (a === 'add') { sh.close(); accGSAdd(r); } else if (a === 'nav') navTo(r); else if (a === 'gm') openUrl(gmUrl(r)); }; }
 function accGSAdd(r) { addDraft(Object.assign({}, r), p => { AM.sel = p.name; AM.fit = false; renderAccMap().then(() => { accGSMarks(false); accGSList(); const R = $('#amGR'); if (R) R.classList.add('hide'); setTimeout(() => accMapSelect(p.name, false), 250); }); }); }
 /* 選一間店：地圖上標出來（標籤放大），再打開店家卡片 */
-function accMapSelect(n, fly) { AM.sel = n; AM.marks.forEach(m => m.getElement().classList.toggle('sel', m._n === n)); $$('#accMList .amR').forEach(r => r.classList.toggle('sel', r.dataset.st === n));
+function accMapSelect(n, fly, noCard) { AM.sel = n; AM.marks.forEach(m => m.getElement().classList.toggle('sel', m._n === n)); $$('#accMList .amR').forEach(r => r.classList.toggle('sel', r.dataset.st === n));
   const lc = storeLoc(n); if (lc && AM.map && fly !== false) { $('#pgAccM .pgBody').scrollTo({top: 0, behavior: 'smooth'}); AM.map.flyTo({center: [lc.lon, lc.lat], zoom: Math.max(AM.map.getZoom(), 16), duration: 650}); }
-  accStoreCard(n); }
+  if (noCard) return; const P = (DB.places || []).find(x => x.name === n); if (P) openPlace(P.id); else accStoreCard(n); }   /* 收藏的地點：打開地點頁（菜單＋消費紀錄）；只有記帳的商家：打開商家卡片 */
 /* 從其他地方（例如商家名單）跳到記帳的地圖，標出這間店 */
 function accMapFocus(n) { while (sheets.length) sheets[sheets.length - 1].close(); AM.f = 'all'; AM.q = ''; AM.area = null; AM.sel = n;
-  (async () => { if (!S.inAcc) { if (!await enterAcc('AccM')) return; } else showTab('AccM'); setTimeout(() => accMapSelect(n, true), 350); })(); }
+  (async () => { if (!S.inAcc) { if (!await enterAcc('AccM')) return; } else showTab('AccM'); setTimeout(() => accMapSelect(n, true, true), 350); })(); }
 /* 一間店：店名、地址、位置、記帳明細；可以改店名（同步到所有區） */
 function accStoreCard(n) {
-  const sh = sheet({title: '🏪 ' + n, foot: `<button class="btn" data-a="ren">✎ 改店名</button><button class="btn" data-a="pin">📍 ${storeLoc(n) ? '更改位置' : '釘選位置'}</button>`});
+  const P0 = (DB.places || []).find(x => x.name === n);
+  const sh = sheet({title: '🏪 ' + n, foot: `${P0 ? '<button class="btn pri" data-a="detail">📋 詳細・菜單</button>' : ''}<button class="btn" data-a="ren">✎ 改名稱</button><button class="btn" data-a="pin">📍 ${storeLoc(n) ? '改位置' : '釘選位置'}</button>`});
   const draw = () => { const lc = storeLoc(n), R = DB.acc.recs.filter(r => (r.payee || '').trim() === n && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || ''))), sum = R.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
     const P = (DB.places || []).find(x => x.name === n), tw = lc ? amTown({loc: lc}) : null;
     sh.el.querySelector('.shH b, .shT, h2') && (sh.el.querySelector('.shH b, .shT, h2').textContent = '🏪 ' + n);
@@ -9381,6 +9429,7 @@ function accStoreCard(n) {
     if (t.dataset.a === 'unpin') { if (!await ask(`取消「${n}」在地圖上的位置？`, '取消釘選', true)) return; delete DB.acc.locs[n]; saveAcc(); sh.close(); renderAccMap(); return; }
     if (t.dataset.r) { const r = DB.acc.recs.find(x => x.id === t.dataset.r); if (r) { await accEdit(r); draw(); renderAccMap(); } } };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'detail') { const P = (DB.places || []).find(x => x.name === n); if (P) openPlace(P.id); return; }
     if (b.dataset.a === 'pin') { if (await accPinStore(n)) { sh.close(); renderAccMap(); } return; }
     if (b.dataset.a === 'ren') { const nv = ((await askText('店家名稱（會同步到地圖、日常、分帳、發票、記帳）', n)) || '').trim(); if (!nv || nv === n) return;
       const P = (DB.places || []).find(x => x.name === n), c = storeRefs(n), onlyAcc = !c.map && !c.meal && !c.list && !c.bill && !c.inv;
@@ -9454,8 +9503,7 @@ function accPeopleEdit() {
 }
 function renderAccCfg() {
   const box = $('#accCBody'); if (!box || !DB.acc) return; const pc = S.pc || {}, gi = (() => { try { return JSON.parse(NB.gInfo ? NB.gInfo() : '{}'); } catch (e) { return {}; } })();
-  box.innerHTML = `<div class="setG"><h3>功能區</h3><div class="setC"><button class="recCard" data-a="leave"><span class="rcI">🍽️</span><span class="rcT"><b>回到日日帳本</b><small>地圖、日常、分帳、發票</small></span><span class="rcGo">切換 ›</span></button></div></div>
-    <div class="setG"><h3>上鎖</h3><div class="setC">
+  box.innerHTML = `<div class="setG"><h3>上鎖</h3><div class="setC">
       <button class="setR" data-a="lkSet" style="width:100%;text-align:left"><span class="gRi">🔑</span><div class="t"><b>${AccLock.has() ? '更改密碼' : '設定密碼'}</b><small>${AccLock.has() ? '要先輸入目前的密碼' : '6～16 位數字；不設定也可以使用'}</small></div><span class="chev">›</span></button>
       ${AccLock.has() ? `${AccLock.app() && NB.lockBioOk && NB.lockBioOk() ? `<button class="setR" data-a="lkBio" style="width:100%;text-align:left"><span class="gRi">👆</span><div class="t"><b>可以用指紋／臉部解鎖</b><small>解鎖時自動跳出指紋，也可以改用密碼；關掉要先驗證密碼</small></div><span class="sw2 ${S.accBio !== false ? 'on' : ''}"></span></button>` : ''}
       <div class="setR" style="cursor:default"><span class="gRi">🛡️</span><div class="t"><b>自動上鎖</b><small>螢幕關閉、或從最近使用把 App 滑掉再打開，都會馬上上鎖。連續輸錯 5 次要等待，時間會越來越長。</small></div></div>
@@ -9465,13 +9513,12 @@ function renderAccCfg() {
       <button class="setR" data-a="qNotif" style="width:100%;text-align:left"><span class="gRi">🔔</span><div class="t"><b>通知欄快速記帳</b><small>通知欄常駐三顆按鈕（＋支出／＋收入／⭐常用），跟桌面小工具一樣</small></div><span class="sw2 ${S.qNotif ? 'on' : ''}"></span></button>
       <button class="setR" data-a="wHide" style="width:100%;text-align:left"><span class="gRi">👁</span><div class="t"><b>小工具和通知顯示金額</b><small>關掉後桌面小工具、通知只顯示 $ ••••</small></div><span class="sw2 ${S.wHide ? '' : 'on'}"></span></button>
       <div class="setR" style="cursor:default"><span class="gRi">📱</span><div class="t"><b>桌面小工具、控制中心按鈕</b><small>桌面：長按空白處 →「小工具」→ 日日帳本。控制中心：下拉兩次 → 編輯（鉛筆）→ 把「記一筆」「常用記帳」拖進去。</small></div></div></div></div>` : ''}
-    <div class="setG"><h3>說明</h3><div class="setC"><button class="setR" data-a="guide" style="width:100%;text-align:left"><span class="gRi">📖</span><div class="t"><b>記帳 圖解說明</b><small>記一筆、常用、欠款對帳、資產、分析、備份換機</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>分帳的人</h3><div class="setC"><div class="setR col"><div class="t"><b>我是誰</b><small>分帳、對帳時「我」是哪一個人（記帳自己的名單，和日常點餐分開）</small></div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-me="${u.id}" class="${accMe() === u.id ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}</div></div>
       <div class="setR col"><div class="t"><b>🔗 同一個人，不同綽號</b><small>例如日常點餐叫「阿明」、記帳叫「明哥」：設定後分帳匯入記帳會自動對到同一個人，欠款、對帳也算在一起</small></div>
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
       <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>分類</h3><div class="setC">
+    <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
@@ -9709,6 +9756,32 @@ function accOutBreak() { const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).pa
     + days.map(g => `<div class="obD"><span>${esc(g.d.slice(5).replace('-', '/'))}</span><b>${money(g.L.reduce((s, r) => s + accMine(r), 0))}</b></div>` + g.L.map(r => { const sp = (r.split || []).length, payer = r.payer || me;
       return `<div class="obR"><span class="grow"><b>${esc(r.payee || accCat(r).n)}</b><small>${sp ? `總額 ${money(r.amt)}・${payer === me ? '我付' : esc(aWho(payer).name) + ' 付'}・${sp} 人分` : '自己的'}</small>${sp ? (payer === me ? (r.split || []).filter(x => x.p !== me).map(x => { const ok = (r.settled || {})[x.p]; return `<span class="acChip ${ok ? 'ok' : 'wait'}">${esc(aWho(x.p).name)} 欠我 ${money(x.amt)}・${ok ? '已收 ✓' : '未收'}</span>`; }).join('') : (() => { const ok = (r.settled || {})[payer]; return `<span class="acChip ${ok ? 'ok' : 'neg'}">我欠 ${esc(aWho(payer).name)} ${money(-accOwe(r, payer))}・${ok ? '已還 ✓' : '未還'}</span>`; })()) : ''}</span><b>${money(accMine(r))}</b></div>`; }).join('')).join('')
     + `<div class="obD tot"><span>合計</span><b>${money(tot)}</b></div>`}); }
+
+/* ---------- ＋記一筆 的兩個選項 ---------- */
+function accNewMenu() {
+  const sh = sheet({title: '＋ 記一筆', html: `<div class="optCards">
+    <button class="optCard" data-o="man"><span class="ocI">✏️</span><span class="ocT"><b>記一筆</b><small>自己輸入金額、類別、付款帳戶，也可以分帳</small></span><span class="chev">›</span></button>
+    <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>拍收據、外送或購物截圖，AI 讀出每個品項，再選每一項是誰的</small></span><span class="chev">›</span></button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
+/* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
+async function accUpload() {
+  if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
+  const fs = await pickImages(true); if (!fs.length) return;
+  busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; }
+  const b = {id: 'x' + uid(), place: '', pname: '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
+  busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
+  try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);
+  const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
+  editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
+    const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* ---------- 🍱 記日常 的兩個選項 ---------- */
+function dailyMenu() {
+  const sh = sheet({title: '🍱 記日常', html: `<div class="optCards">
+    <button class="optCard" data-o="meal"><span class="ocI">🍱</span><span class="ocT"><b>記一餐</b><small>選餐別和店家，幫大家點餐、算每個人要付多少</small></span><span class="chev">›</span></button>
+    <button class="optCard" data-o="list"><span class="ocI">🛒</span><span class="ocT"><b>購物清單</b><small>記下要買的東西，買到就勾掉</small></span><span class="chev">›</span></button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); const o = b.dataset.o; if (curTab !== 'Meal') showTab('Meal');
+    setTimeout(() => { if (o === 'meal') $('#mealBody').dispatchEvent(new CustomEvent('fm:addMeal')); else newList(); }, 120); }; }
 
 /* ===== 消費分析報告：選期間（日／週／月／半年／年），匯出精美的 PDF 或 Excel（圖表＋數據） ===== */
 /* 算出一段期間的所有分析數據（和分析頁同一套算法） */
@@ -10266,7 +10339,7 @@ async function xferRecv() {
   window.addEventListener('resize', mapResize);
   Area.init(); renderChips(); updCounts();
   await initMap();
-  if (S.inAcc) { if (AccLock.open()) showTab('Acc'); else { showTab('Acc'); } }
+  showTab('Acc');
   AccLock.paint();
   if (!S.onboard) welcome();
   Upd.boot();
