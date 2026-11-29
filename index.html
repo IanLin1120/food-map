@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.43.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.44.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1705,6 +1705,19 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
 .ihSelBar{display:flex;align-items:center;gap:.5rem;padding:.55rem .7rem;margin-bottom:.5rem;position:sticky;top:0;z-index:2}
 .ihAll{display:flex;align-items:center;gap:.4rem;border:0;background:none;font-weight:800;color:var(--text);font-size:.88rem;padding:0}
 .ihT.selM .ihTr span:nth-child(2){text-align:left}.ihT.selM .ihTr span:nth-child(3),.ihT.selM .ihTr span:nth-child(4){text-align:right}
+.pTabs.t3{grid-template-columns:repeat(3,1fr)}.pTabs.t3 button{font-size:.88rem;padding:.6rem .2rem;white-space:nowrap}
+/* 分析：全部消費紀錄（依日期分段、可收合） */
+.stAGb{display:flex;gap:.4rem}
+.stAG{border-top:1px dashed var(--border-soft)}.stAG:first-of-type{border-top:0}
+.stAGh{display:flex;align-items:center;gap:.6rem;width:100%;padding:.7rem .1rem;border:0;background:none;color:var(--text);text-align:left}
+.stAGh .grow{display:flex;align-items:baseline;gap:.5rem;min-width:0}.stAGh .grow small{color:var(--muted);font-weight:600;font-size:.78rem}
+.stAGc{flex:none;width:1.1rem;color:var(--muted);font-weight:900;transition:transform .18s}.stAG.on .stAGc{transform:rotate(90deg)}
+.stAGt{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums;font-size:.92rem}
+.stAGl{margin:0 0 .6rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-2);overflow:hidden}
+.stAR{display:flex;align-items:center;gap:.6rem;width:100%;padding:.6rem .7rem;border:0;border-top:1px solid var(--border-soft);background:none;color:var(--text);text-align:left}
+.stAR:first-child{border-top:0}.stARi{flex:none;font-size:1.1rem;width:1.5rem;text-align:center}
+.stAR .grow{display:flex;flex-direction:column;min-width:0}.stAR .grow b{font-size:.9rem;overflow-wrap:anywhere}.stAR .grow small{color:var(--muted);font-size:.74rem}
+.stAR>b{flex:none;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -4167,7 +4180,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.43.0';
+const APP_VERSION = '3.44.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5642,15 +5655,18 @@ function openPlace(id, toMenu) {
   const accR = () => (DB.acc && DB.acc.recs || []).filter(r => (r.payee || '').trim() === p.name && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || '')));
   const mealR = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id) L.push({k, m}); })); return L; };
   const nRecs = () => accR().length + mealR().length + nBills();
-  const recsHtml = () => { const A = accR(), ML = mealR(), mine = A.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
-    return `<div class="h3 pTabH"><span class="grow">🧾 消費紀錄 <span class="muted small" style="font-weight:600">${nRecs() ? nRecs() + ' 筆' : ''}</span></span></div>
-      ${!nRecs() ? '<div class="empty">這裡還沒有消費紀錄<br><span class="small">記帳時「商家」選這個地點，或在日常記一餐選這間店，都會出現在這裡</span></div>' : ''}
-      ${A.length ? `<div class="prSecH"><b>📒 記帳</b><span>${A.length} 筆・我的消費 ${money(mine)}</span></div>${A.map(accCard).join('')}` : ''}
-      ${ML.length ? `<div class="prSecH"><b>🍱 日常點餐</b><span>${ML.length} 餐</span></div>${ML.map(({k, m}) => { const ty = (DB.mcfg.types || []).find(t => t.id === m.type) || {}, n = (m.items || []).reduce((t, x) => t + (x.q || 1), 0);
-        return `<button class="prMeal card" data-meal="${k}|${m.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))} ${esc((ty.icon || '') + ' ' + (ty.name || '一餐'))}</b><small>${n} 份・${esc([...new Set((m.items || []).map(x => (DB.mcfg.people.find(u => u.id === x.who) || {}).name).filter(Boolean))].join('、'))}</small></span><b>${money(mealTotal(m))}</b></button>`; }).join('')}` : ''}
+  const recsHtml = () => { const A = accR(), mine = A.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
+    return `<div class="h3 pTabH"><span class="grow">🧾 消費紀錄 <span class="muted small" style="font-weight:600">${A.length ? A.length + ' 筆・我的消費 ' + money(mine) : ''}</span></span></div>
+      ${!A.length && !nBills() ? '<div class="empty">這裡還沒有記帳紀錄<br><span class="small">記一筆時「商家」選這個地點，就會出現在這裡</span></div>' : ''}
+      ${A.map(accCard).join('')}
       ${nBills() ? `<div class="prSecH"><b>🧾 以前的分帳（還沒記帳）</b><span>點一下就能記成一筆帳</span></div>${oldBills().slice(0, 30).map(({k, b}) => `<button class="prMeal card" data-a="sbGo" data-k="${k}" data-id="${b.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))}${b.time ? ' ' + esc(b.time) : ''}</b><small>${esc((b.items || []).slice(0, 4).map(x => x.n).join('、'))}${(b.items || []).length > 4 ? '…' : ''}</small></span><b>${money(billCalc(b).computed)}</b></button>`).join('')}` : ''}`; };
+  const mealsHtml = () => { const ML = mealR(), tot = ML.reduce((t, {m}) => t + mealTotal(m), 0);
+    return `<div class="h3 pTabH"><span class="grow">🍱 日常點餐 <span class="muted small" style="font-weight:600">${ML.length ? ML.length + ' 餐・共 ' + money(tot) : ''}</span></span></div>
+      ${!ML.length ? '<div class="empty">這裡還沒有點餐紀錄<br><span class="small">在日常「記一餐」選這間店，就會出現在這裡</span></div>' : ''}
+      ${ML.map(({k, m}) => { const ty = (DB.mcfg.types || []).find(t => t.id === m.type) || {}, n = (m.items || []).reduce((t, x) => t + (x.q || 1), 0), done = typeof mealAccRec === 'function' && mealAccRec(m);
+        return `<button class="prMeal card" data-meal="${k}|${m.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))} ${esc((ty.icon || '') + ' ' + (ty.name || '一餐'))}${done ? '<span class="chip ok" style="margin-left:.35rem">✓ 已記帳</span>' : ''}</b><small>${n} 份・${esc([...new Set((m.items || []).flatMap(x => isShare(x) ? x.share : [x.who]).map(id => (DB.mcfg.people.find(u => u.id === id) || {}).name).filter(Boolean))].join('、'))}</small></span><b>${money(mealTotal(m))}</b></button>`; }).join('')}`; };
   const HM = () => hasMenu(p);
-  let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nRecs() ? 'menu' : 'recs');
+  let ptab = toMenu === 'recs' || toMenu === 'meal' ? toMenu : HM() && (toMenu || (p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nRecs()) ? 'menu' : !accR().length && !nBills() && mealR().length ? 'meal' : 'recs';
   /* 區域：目前選的區域＋不分區的列 */
   if ((p.menu || []).some(r => r.g)) { const f = fixRegions(p.menu); if (f !== p.menu) { p.menu = f; savePlace(p); } }
   const regsOf = () => { const r = []; (p.menu || []).forEach(x => { if (x.g && !r.includes(x.g)) r.push(x.g); }); return rgSorted(r); };
@@ -5754,8 +5770,8 @@ function openPlace(id, toMenu) {
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
-      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs ${HM() ? '' : 'hide'}" id="${HM() ? 'menuTop' : 'menuTop2'}"><button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單<em>${(p.menu || []).length || ''}</em></button><button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄<em>${nRecs() || ''}</em></button></div>
-      ${ptab === 'recs' ? recsHtml() : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
+      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs t${HM() ? 3 : 2}" id="${HM() ? 'menuTop' : 'menuTop2'}">${HM() ? `<button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單</button>` : ''}<button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄</button><button data-pt="meal" class="${ptab === 'meal' ? 'on' : ''}">🍱 日常點餐</button></div>
+      ${ptab === 'recs' ? recsHtml() : ptab === 'meal' ? mealsHtml() : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
       ${job ? `<div class="jobBar"><span class="spin"></span><span class="grow">${esc(job.msg || 'AI 處理中…')}<small>在背景執行中，完成後會自動帶入，可以先離開這個畫面</small></span></div>` : ''}
       <div class="mBtns"><button class="btn pri" data-a="imgs" ${ni ? '' : 'disabled'}>🖼️ 打開菜單圖檔${ni ? `（${nv > 1 ? nv + ' 個版本・' : ''}${ni} 張）` : ''}</button><button class="btn" data-a="albums">🗂️ ${ni ? '管理圖檔' : '加入菜單圖片'}</button>
         <button class="btn olive" data-a="ai" ${job ? 'disabled' : ''}>✨ Gemini 辨識</button><button class="btn olive" data-a="claude" ${job ? 'disabled' : ''}>🤖 Claude 辨識</button><button class="btn olive mWide" data-a="webm" ${job ? 'disabled' : ''}>🌐 上網找菜單</button></div>${S.aikey && aiLeftText() ? `<div class="small muted" style="margin:-.3rem 0 .7rem">${esc(aiLeftText())}（每天 ${AIQ.resetAt()} 重置）</div>` : ''}
@@ -9354,6 +9370,17 @@ function renderAccStat() {
   const legend = (L, T, key) => L.map(g => `<button class="stL" data-sp="${key}:${g.id}"><i style="background:${g.c}"></i><span class="grow">${esc(g.i)} ${esc(g.n)}<small class="muted"> ${g.cnt} 筆</small></span><b>${money(g.v)}</b><em>${(g.v / (T || 1) * 100).toFixed(0)}%</em></button>
       ${Acc.statOpen === key + ':' + g.id ? `<div class="stSubs">${Object.values(g.subs).sort((x, y) => y.v - x.v).map(sb => `<div><span class="grow">${esc(sb.i)} ${esc(sb.n)}</span><b>${money(sb.v)}</b><em class="muted">${(sb.v / g.v * 100).toFixed(0)}%</em><span class="stBar"><i style="width:${(sb.v / g.v * 100).toFixed(1)}%;background:${g.c}"></i></span></div>`).join('')}</div>` : ''}`).join('');
   const sel = Acc.bk != null && B[Acc.bk] ? B[Acc.bk] : null;
+  /* 全部消費紀錄：這段期間每一筆，依日期分段（日／週／月＝每天一段，半年／年＝每月一段），每段可以收合 */
+  const allRecsHtml = () => { const L = DB.acc.recs.filter(r => r.type !== 'tr' && inR(r, Rg)); if (!L.length) return '';
+    const asc = !!Acc.agAsc, byM = u === 'h' || u === 'y', gk = r => byM ? r.d.slice(0, 7) : r.d, G = {};
+    L.forEach(r => (G[gk(r)] = G[gk(r)] || []).push(r)); const keys = Object.keys(G).sort(); if (!asc) keys.reverse();
+    const op = Acc.agOpen = Acc.agOpen || {}, isOp = k => op[k] != null ? op[k] : u === 'd';
+    const lab = k => byM ? `${+k.slice(0, 4)}年${+k.slice(5, 7)}月` : `${+k.slice(5, 7)}/${+k.slice(8, 10)}（${'日一二三四五六'[new Date(k + 'T00:00:00').getDay()]}）`;
+    const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
+      return `<button class="stAR" data-r="${r.id}"><span class="stARi">${esc(c.i)}</span><span class="grow"><b>${esc(r.payee || c.n)}${out && isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</b><small>${byM ? r.d.slice(5).replace('-', '/') + ' ' : ''}${esc(r.t || '')}${r.t || byM ? '・' : ''}${esc(c.n)}${r.type === 'loss' ? '・遺失' : ''}${out && Math.abs(mine - tot) > .005 ? `・總額 ${money(tot)}` : ''}</small></span><b class="${out ? 'neg' : 'pos'}">${out ? '-' : '+'}${money(mine)}</b></button>`; };
+    return `<div class="stCard card"><div class="stH"><b>📋 全部消費紀錄<small class="muted" style="font-weight:600"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
+      ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + accMine(r), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
+        return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="stAGc">›</span><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
   box.innerHTML = `<div class="spSeg">${SPU.map(([k, n]) => `<button data-u="${k}" class="${u === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="spNav"><button class="btn" data-a="sp-">◀</button><button class="btn spLab" data-a="spPick">${Rg.lab}</button><button class="btn" data-a="sp+">▶</button></div>
     <div class="stKpi"><div class="card"><small>支出（我的）</small><b class="neg">${money(tot)}</b><em class="${chg > 0 ? 'neg' : 'pos'}">${last ? `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}% vs ${pN}` : `${pN}沒有資料`}</em></div>
@@ -9372,6 +9399,7 @@ function renderAccStat() {
         <div><div class="lbl">🎈 非必要消費的分類佔比</div>${GO.length ? donut(GO, opt, '非必要', 150) + `<div class="stLeg">${legend(GO, opt, 'o')}</div>` : '<div class="small muted">沒有非必要消費 👍</div>'}</div></div>` : ''}
       ${opt ? `<div class="stTip">💡 如果非必要消費少一半，這個${uN}可以多存 <b>${money(Math.round(opt / 2))}</b>${u !== 'y' ? `，一年大約 <b>${money(Math.round(opt / 2 / Rg.days * 365))}</b>` : ''}。</div>` : ''}</div>
     ${u !== 'd' && u !== 'w' && tot ? `<div class="stCard card"><div class="stH"><b>📆 星期幾花最多</b></div><div class="stWd">${WD.map((v, k) => `<div><small class="stV">${v ? kMoney(v) : ''}</small><span><i style="height:${(v / wmx * 100).toFixed(1)}%"></i></span><em>${'一二三四五六日'[k]}</em></div>`).join('')}</div></div>` : ''}
+    ${allRecsHtml()}
     ${big.length ? `<div class="stCard card"><div class="stH"><b>🔝 最大筆的支出</b></div>${big.map(r => `<div class="acIt" data-r="${r.id}"><span class="grow">${r.d.slice(5).replace('-', '/')} ${esc(accCat(r).i)} ${esc(r.payee || accCat(r).n)}${isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</span><b class="neg">${money(accMine(r))}</b></div>`).join('')}</div>` : ''}
     ${PY.length ? `<div class="stCard card"><div class="stH"><b>🏪 最常花錢的地方</b></div>${PY.map(([n, o]) => `<div class="stPy"><span class="grow">${esc(n)}<small class="muted"> ${o.c} 次</small></span><b>${money(o.v)}</b><span class="stBar"><i style="width:${(o.v / PY[0][1].v * 100).toFixed(1)}%"></i></span></div>`).join('')}</div>` : ''}
     ${(() => { const LL = DB.acc.recs.filter(r => r.type === 'loss'), lm = LL.filter(r => inR(r, Rg)); if (!LL.length) return ''; const byA = {}; lm.forEach(r => { const k = acctName(r.acct) || '未指定'; byA[k] = (byA[k] || 0) + (+r.amt || 0); });
@@ -9380,7 +9408,10 @@ function renderAccStat() {
   $('#accSSub').textContent = Rg.lab;
 }
 async function accStatClick(e) {
-  const t = e.target.closest('[data-a],[data-sp],[data-r],[data-u],[data-bk]'); if (!t) return; buzz(8); const a = t.dataset.a, sp = Acc.sp;
+  const t = e.target.closest('[data-a],[data-sp],[data-r],[data-u],[data-bk],[data-ag]'); if (!t) return; buzz(8); const a = t.dataset.a, sp = Acc.sp;
+  if (t.dataset.ag) { const k = t.dataset.ag, op = Acc.agOpen = Acc.agOpen || {}; const cur = op[k] != null ? op[k] : sp.u === 'd'; op[k] = !cur; renderAccStat(); return; }
+  if (a === 'agSort') { Acc.agAsc = !Acc.agAsc; renderAccStat(); return; }
+  if (a === 'agAll') { const op = Acc.agOpen = Acc.agOpen || {}, hs = [...document.querySelectorAll('#accSBody [data-ag]')].map(x => x.dataset.ag), all = hs.every(k => op[k] != null ? op[k] : sp.u === 'd'); hs.forEach(k => { op[k] = !all; }); renderAccStat(); return; }
   if (t.dataset.u) { sp.u = t.dataset.u; Acc.bk = null; renderAccStat(); return; }
   if (t.dataset.bk != null) { const k = +t.dataset.bk; Acc.bk = Acc.bk === k ? null : k; renderAccStat(); return; }
   if (t.dataset.sp) { Acc.statOpen = Acc.statOpen === t.dataset.sp ? '' : t.dataset.sp; renderAccStat(); return; }
