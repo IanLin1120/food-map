@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.44.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.45.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1718,6 +1718,9 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
 .stAR:first-child{border-top:0}.stARi{flex:none;font-size:1.1rem;width:1.5rem;text-align:center}
 .stAR .grow{display:flex;flex-direction:column;min-width:0}.stAR .grow b{font-size:.9rem;overflow-wrap:anywhere}.stAR .grow small{color:var(--muted);font-size:.74rem}
 .stAR>b{flex:none;font-variant-numeric:tabular-nums}
+.stAGc{flex:none;width:1.75rem;height:1.75rem;display:grid;place-items:center;border-radius:6px;background:var(--surface-3);border:1px solid var(--border-soft);color:var(--text-2);transition:background .2s,color .2s,border-color .2s}
+.stAGc svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s cubic-bezier(.3,.7,.3,1);display:block}
+.stAG.on .stAGc{transform:none;background:var(--accent);border-color:var(--accent);color:#fff}.stAG.on .stAGc svg{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -1761,6 +1764,10 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
   </section>
 
 
+  <section class="page" id="pgShop">
+    <div class="pgHead two"><div class="phRow"><button class="favBack" id="shopBack" aria-label="回設定"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>以前的購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
+    <div class="pgBody"><div class="pgInner" id="shopBody"></div></div>
+  </section>
   <section class="page" id="pgMeal">
     <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealExp">📤 匯出</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
     <div class="pgBody"><div class="pgInner" id="mealBody"></div></div>
@@ -4180,7 +4187,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.44.0';
+const APP_VERSION = '3.45.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5770,7 +5777,8 @@ function openPlace(id, toMenu) {
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
-      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs t${HM() ? 3 : 2}" id="${HM() ? 'menuTop' : 'menuTop2'}">${HM() ? `<button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單</button>` : ''}<button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄</button><button data-pt="meal" class="${ptab === 'meal' ? 'on' : ''}">🍱 日常點餐</button></div>
+      ${HM() ? '' : '<div id="menuTop"></div>'}${(() => { const sm = HM() || mealR().length > 0, n = (HM() ? 1 : 0) + 1 + (sm ? 1 : 0);   /* 日常點餐只給有菜單的店（或已經有點餐紀錄的）；洗衣店、加油站只有消費紀錄 */
+        return `<div class="pTabs t${n} ${n < 2 ? 'hide' : ''}" id="${HM() ? 'menuTop' : 'menuTop2'}">${HM() ? `<button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單</button>` : ''}<button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄</button>${sm ? `<button data-pt="meal" class="${ptab === 'meal' ? 'on' : ''}">🍱 日常點餐</button>` : ''}</div>`; })()}
       ${ptab === 'recs' ? recsHtml() : ptab === 'meal' ? mealsHtml() : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
       ${job ? `<div class="jobBar"><span class="spin"></span><span class="grow">${esc(job.msg || 'AI 處理中…')}<small>在背景執行中，完成後會自動帶入，可以先離開這個畫面</small></span></div>` : ''}
       <div class="mBtns"><button class="btn pri" data-a="imgs" ${ni ? '' : 'disabled'}>🖼️ 打開菜單圖檔${ni ? `（${nv > 1 ? nv + ' 個版本・' : ''}${ni} 張）` : ''}</button><button class="btn" data-a="albums">🗂️ ${ni ? '管理圖檔' : '加入菜單圖片'}</button>
@@ -5906,8 +5914,8 @@ let curTab = 'Map';
 /* 美食・日常和購物分帳已經合併成一個介面（底部：地圖、日常、分帳、發票、設定；食譜在設定裡） */
 function modeUI() { document.body.classList.remove('mShop'); $('#favTitle') && ($('#favTitle').textContent = '收藏分類'); $('#mQ') && ($('#mQ').placeholder = '搜尋地點、店名、地址…'); }
 function setMode() { }
-function showTab(t) { if (t === 'Map') t = 'AccM'; if (t === 'Shop') t = 'Acc';   /* 購物分帳介面已移除，明細都在記帳裡 */   /* 合併後只保留記帳的地點地圖 */ if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); const TB = {Fav: 'AccM', Map: 'AccM', Rec: 'Set', Shop: 'Set', Meal: 'Acc', AccS: 'Acc', AccC: 'Set'}; $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (TB[t] || t))); document.body.classList.toggle('onFav', t === 'Fav');
-  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') { showTab('Set'); return; } else renderSet(); updCounts(); }
+function showTab(t) { if (t === 'Map') t = 'AccM';    /* 合併後只保留記帳的地點地圖 */ if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); const TB = {Fav: 'AccM', Map: 'AccM', Rec: 'Set', Shop: 'Set', Meal: 'Acc', AccS: 'Acc', AccC: 'Set'}; $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (TB[t] || t))); document.body.classList.toggle('onFav', t === 'Fav');
+  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Shop') renderShop(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') { showTab('Set'); return; } else renderSet(); updCounts(); }
 
 /* ---------- 全部展開／收合（收藏、食譜共用） ---------- */
 const FOLD = {fav: ['#favList', '#favFold', 'fold'], rec: ['#recList', '#recFold', 'rfold']};
@@ -7154,7 +7162,8 @@ function datePick(k0) {
 const curBill = id => dayBills(Shop.sel).find(b => b.id === id);
 function shopChanged() { Object.keys(DB.bills).forEach(k => { if (!DB.bills[k].length) delete DB.bills[k]; }); saveBills(); if (curTab === 'Shop') renderShop(); document.dispatchEvent(new Event('fm:shop')); }
 /* 以前的分帳明細：記過帳就打開那筆記帳，還沒記過就直接變成一筆記帳 */
-async function gotoBill(k, id) { const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
+async function gotoBill(k, id) { if (curTab === 'Shop') { const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); const bb = curBill(id); if (bb) editBill(bb); return; }   /* 在以前的分帳介面裡：照舊打開明細 */
+  const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
   if (!await AccLock.need()) return; const r = DB.acc.recs.find(x => (x.src && x.src.bill === b.id) || x.id === b.acc); if (r) { accEdit(r); return; } billToAcc(b); }
 function shopPlaceHtml(p) {
   const L = []; Object.keys(DB.bills).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id) L.push({k, b}); }));
@@ -7197,7 +7206,7 @@ function billMore(b) {
 }
 
 /* ---------- 新增：手動或上傳圖片 ---------- */
-function newBill(p) { accEdit(null, {payee: p ? p.name : ''}); }
+function newBill(p) { if (curTab === 'Shop') return newBillOld(p); accEdit(null, {payee: p ? p.name : ''}); }
 function newBillOld(p) { const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
   sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'img') newBillImg(p); else newBillManual(p); }; }
 async function newBillManual(p) {
@@ -7206,7 +7215,7 @@ async function newBillManual(p) {
   (DB.bills[Shop.sel] = DB.bills[Shop.sel] || []).push(b); shopChanged(); editBill(b, {dropEmpty: true});
 }
 async function newBillImg(p) { const fs = await pickImages(true); if (!fs.length) return; shopFromBlobs(fs, p); }
-async function shopFromBlobs(fs, p) { return accUpload(fs, p); }
+async function shopFromBlobs(fs, p) { return curTab === 'Shop' ? shopFromBlobsOld(fs, p) : accUpload(fs, p); }
 async function shopFromBlobsOld(fs, p) {
   if (!S.aikey) { needAiKey(); return; }
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; } busy(false);
@@ -7595,7 +7604,7 @@ function openShopSearch() {
 
 /* ---------- 設定 ---------- */
 function openShopSettings() {
-  const sh = sheet({title: '🧾 分帳明細設定', full: true});
+  const sh = sheet({title: '🧾 分帳明細設定', full: true, onClose() { if (curTab === 'Shop') renderShop(); }});
   const list = (key, title, tip) => `<div class="msSec"><div class="msH"><b class="grow">${title}</b><button class="btn sm" data-a="add" data-k="${key}">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">${tip}</div><div class="msL" data-k="${key}">${DB.scfg[key].map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><b class="grow">${esc(n)}</b><button class="btn sm" data-a="ren">✎</button><button class="ic" data-a="del" style="color:var(--danger)" aria-label="刪除">🗑</button></div>`).join('')}</div></div>`;
   const draw = () => { const n = Object.values(DB.bills).reduce((s, L) => s + L.length, 0);
     sh.body.innerHTML = `<div class="msSec"><div class="msH"><b class="grow">人名</b><button class="btn sm" data-a="addP">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">和點餐共用同一份人名，按住 ☰ 拖曳排序</div>
@@ -9380,7 +9389,7 @@ function renderAccStat() {
       return `<button class="stAR" data-r="${r.id}"><span class="stARi">${esc(c.i)}</span><span class="grow"><b>${esc(r.payee || c.n)}${out && isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</b><small>${byM ? r.d.slice(5).replace('-', '/') + ' ' : ''}${esc(r.t || '')}${r.t || byM ? '・' : ''}${esc(c.n)}${r.type === 'loss' ? '・遺失' : ''}${out && Math.abs(mine - tot) > .005 ? `・總額 ${money(tot)}` : ''}</small></span><b class="${out ? 'neg' : 'pos'}">${out ? '-' : '+'}${money(mine)}</b></button>`; };
     return `<div class="stCard card"><div class="stH"><b>📋 全部消費紀錄<small class="muted" style="font-weight:600"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
       ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + accMine(r), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
-        return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="stAGc">›</span><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
+        return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="stAGc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></span><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
   box.innerHTML = `<div class="spSeg">${SPU.map(([k, n]) => `<button data-u="${k}" class="${u === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="spNav"><button class="btn" data-a="sp-">◀</button><button class="btn spLab" data-a="spPick">${Rg.lab}</button><button class="btn" data-a="sp+">▶</button></div>
     <div class="stKpi"><div class="card"><small>支出（我的）</small><b class="neg">${money(tot)}</b><em class="${chg > 0 ? 'neg' : 'pos'}">${last ? `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}% vs ${pN}` : `${pN}沒有資料`}</em></div>
@@ -9668,7 +9677,7 @@ function renderAccCfg() {
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
       <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button>
-      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? `<button class="setR" data-a="oldBillBtn" style="width:100%;text-align:left"><span class="gRi">📥</span><div class="t"><b>從以前的分帳帶入</b><small>記一筆的備註區多一顆「從以前的分帳帶入」按鈕，可以把合併前建立的分帳明細帶進這筆記帳</small></div><span class="sw2 ${S.accOldBill ? 'on' : ''}"></span></button>` : ''}</div></div>
+      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? `<button class="setR" data-a="oldShop" style="width:100%;text-align:left"><span class="gRi">🛒</span><div class="t"><b>以前的購物分帳</b><small>打開合併前的分帳介面（${Object.values(DB.bills).reduce((t, L) => t + L.length, 0)} 筆明細）：月曆、每筆明細、匯出，和以前一樣</small></div><span class="chev">›</span></button>` : ''}</div></div>
     <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
@@ -9694,6 +9703,7 @@ async function accCfgClick(e) {
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
   if (a === 'billCfg') { openShopSettings(); return; }
+  if (a === 'oldShop') { showTab('Shop'); return; }
   if (a === 'oldBillBtn') { S.accOldBill = !S.accOldBill; saveS(); buzz(15); const w = t.querySelector('.sw2'); if (w) w.classList.toggle('on', !!S.accOldBill); toast(S.accOldBill ? '已顯示「從以前的分帳帶入」按鈕' : '已隱藏「從以前的分帳帶入」按鈕'); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
   if (a === 'link') { if (await accLinkAsk()) renderAccCfg(); return; }
