@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.41.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.42.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1668,6 +1668,33 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bott
 /* 地點頁的消費紀錄：記帳、日常點餐、以前的分帳 */
 .prSecH{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.9rem 0 .45rem;padding-bottom:.3rem;border-bottom:1px solid var(--border-soft)}.prSecH b{font-size:.95rem}.prSecH span{color:var(--muted);font-size:.8rem;font-weight:700}
 .prMeal{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.7rem .8rem;margin-bottom:.5rem;color:var(--text)}.prMeal small{display:block;color:var(--muted);font-size:.76rem}.prMeal>b{flex:none;color:#a8472f}
+/* v3.42 間距整理：分組標題、欄位標題和上一個區塊之間留足空間 */
+.setG{margin-bottom:1.5rem}.setG>h3{margin:0 .4rem .6rem}.bkWhat{margin:-.15rem .4rem .7rem}
+*+.lbl{margin-top:1.05rem}.field{margin-bottom:1.05rem}
+.h3{margin:1.4rem 0 .7rem}.pTabH{margin-top:.7rem}.prSecH{margin:1.3rem 0 .65rem}
+.msSec{margin-bottom:1.7rem}.msH{margin-bottom:.5rem}.clProg{margin-bottom:1.1rem}
+.invSum{margin:.9rem 0}.invDay{margin-top:1rem}
+.slHint{padding:0 .8rem .55rem}.slSugBtn{margin-top:.2rem}
+/* 購物清單：已買的金額與合計 */
+.slDone summary{display:flex;align-items:center;gap:.5rem}.slDone summary>span{flex:1}.slDone summary::after{order:3}
+.slSumT{color:var(--text);font-size:.9rem}
+.slP{flex:none;min-width:4.6rem;padding:.35rem .55rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-weight:800;font-size:.9rem;color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+.slP.none{color:var(--muted);font-weight:700;font-size:.8rem;border-style:dashed;text-align:center}
+.slR.done .slRi{gap:.5rem}
+.slSum{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.5rem 0 .2rem;padding:.75rem .1rem .3rem;border-top:1px dashed var(--border)}
+.slSum span{font-weight:800;font-size:.9rem;display:flex;flex-direction:column}.slSum small{font-weight:600;color:var(--muted);font-size:.74rem}
+.slSum b{font-size:1.15rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.slSumA{margin:.6rem 0 .3rem}
+.prIn{display:flex;align-items:center;gap:.6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:.2rem .9rem}
+.prIn span{font-weight:800;color:var(--muted)}.prIn input{flex:1;min-width:0;border:0;background:transparent;font-size:1.6rem;font-weight:800;text-align:right;padding:.5rem 0;outline:0;color:var(--text)}
+/* 日常點餐卡：記帳按鈕 */
+.mlAcc{flex:none}.mlAcc.done{color:var(--success);border-color:color-mix(in srgb,var(--success) 45%,var(--border))}
+.mlH>.grow{min-width:0}.mlH .mlS{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlAccB{display:block;width:100%;padding:.8rem .9rem;border:0;border-top:1px solid var(--border-soft);background:var(--surface-2);color:var(--accent);font-weight:800;font-size:.9rem;text-align:center;border-radius:0 0 var(--r) var(--r)}
+.mlAccB.done{color:var(--success);background:color-mix(in srgb,var(--success) 9%,var(--surface))}
+.meal.card:has(.mlAccB){overflow:hidden}
+.prIn input,.prIn input:focus{border:0!important;box-shadow:none!important;background:transparent!important}
+.asGrp{margin-top:1.3rem}.asGH{margin-bottom:.6rem}
 </style>
 </head>
 <body>
@@ -1710,10 +1737,6 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bott
     <div class="pgBody"><div class="pgInner" id="invBody"></div></div>
   </section>
 
-  <section class="page" id="pgShop">
-    <div class="pgHead two"><div class="phRow"><button class="favBack" id="shopBack" aria-label="回設定"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>以前的購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
-    <div class="pgBody"><div class="pgInner" id="shopBody"></div></div>
-  </section>
 
   <section class="page" id="pgMeal">
     <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealExp">📤 匯出</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
@@ -4134,7 +4157,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.41.0';
+const APP_VERSION = '3.42.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5487,7 +5510,7 @@ function gmMenuGuide(p) {
 }
 /* ---------- 接收其他 App「分享」過來的圖片（截圖、相簿） ---------- */
 /* 分享進來的圖片要做什麼 */
-function shareKind(n) { return new Promise(res => { let done = false; const sh = sheet({title: `收到 ${n} 張圖片，要拿來做什麼？`, onClose() { if (!done) res(null); }, html: `<div class="actList"><button data-k="menu">📋 店家的菜單（存到收藏的店家，可以 AI 辨識成表格）</button><button data-k="shop">🧾 消費明細（AI 辨識品項，拿來分帳）</button><button data-k="inv">🎫 發票截圖（AI 讀發票號碼和品項）</button></div>`});
+function shareKind(n) { return new Promise(res => { let done = false; const sh = sheet({title: `收到 ${n} 張圖片，要拿來做什麼？`, onClose() { if (!done) res(null); }, html: `<div class="actList"><button data-k="menu">📋 店家的菜單（存到收藏的店家，可以 AI 辨識成表格）</button><button data-k="shop">🧾 消費明細（AI 讀出品項，記成一筆帳）</button><button data-k="inv">🎫 發票截圖（AI 讀發票號碼和品項）</button></div>`});
   sh.body.onclick = e => { const t = e.target.closest('[data-k]'); if (!t) return; buzz(10); done = true; sh.close(); res(t.dataset.k); }; }); }
 var Share = {
   expect(id) { lsSet('fm.shareFor', {id, t: Date.now()}); },
@@ -5495,7 +5518,7 @@ var Share = {
   async check() {
     if (!IS_APP || !NB.sharedTake || this.running) return; let L = []; try { L = JSON.parse(NB.sharedTake() || '[]'); } catch (e) {} if (!L.length) return; this.running = true;
     try { const blobs = []; for (const n of L) { try { const r = await fetch(location.origin + '/shared/' + encodeURIComponent(n)); if (r.ok) blobs.push(await r.blob()); } catch (e) {} try { NB.sharedDone(n); } catch (e) {} }
-      if (!blobs.length) { toast('沒有收到可以用的圖片'); return; } while (sheets.length) sheets[sheets.length - 1].close(); const k = await shareKind(blobs.length); if (!k) return; if (k === 'shop') { showTab('Shop'); shopFromBlobs(blobs); return; } if (k === 'inv') { showTab('Inv'); invShots(blobs); return; } if (curTab !== 'Fav' && curTab !== 'Map') showTab('Fav'); this.ask(blobs); }
+      if (!blobs.length) { toast('沒有收到可以用的圖片'); return; } while (sheets.length) sheets[sheets.length - 1].close(); const k = await shareKind(blobs.length); if (!k) return; if (k === 'shop') { showTab('Acc'); accUpload(blobs); return; } if (k === 'inv') { showTab('Inv'); invShots(blobs); return; } if (curTab !== 'Fav' && curTab !== 'Map') showTab('Fav'); this.ask(blobs); }
     finally { this.running = false; } },
   ask(blobs) {
     const f = lsGet('fm.shareFor', null); let pid = f && Date.now() - f.t < 2 * 3600e3 && DB.places.some(x => x.id === f.id) ? f.id : (M.sel || ''); let q = '';
@@ -5601,7 +5624,9 @@ function openMenuImgs(p) { const items = []; albumsOf(p).forEach((a, i) => a.img
 function openPlace(id, toMenu) {
   const p = DB.places.find(x => x.id === id); if (!p) return; let editT = false, mq = '', mc = '';
   /* 店家頁下面分兩個分頁：📋 菜單（美食）／🧾 消費紀錄（分帳），互不干擾 */
-  const nBills = () => Object.values(DB.bills || {}).reduce((t, L) => t + L.filter(b => b.place === p.id).length, 0);
+  const billDone = b => b.acc && DB.acc.recs.some(r => r.id === b.acc) || DB.acc.recs.some(r => r.src && r.src.bill === b.id);
+  const oldBills = () => { const L = []; Object.keys(DB.bills || {}).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id && !billDone(b)) L.push({k, b}); })); return L; };   /* 只列還沒記成帳的舊分帳明細 */
+  const nBills = () => oldBills().length;
   /* 消費紀錄＝記帳（同名商家）＋日常點餐＋以前的分帳，全部集中在這裡 */
   const accR = () => (DB.acc && DB.acc.recs || []).filter(r => (r.payee || '').trim() === p.name && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || '')));
   const mealR = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id) L.push({k, m}); })); return L; };
@@ -5612,7 +5637,7 @@ function openPlace(id, toMenu) {
       ${A.length ? `<div class="prSecH"><b>📒 記帳</b><span>${A.length} 筆・我的消費 ${money(mine)}</span></div>${A.map(accCard).join('')}` : ''}
       ${ML.length ? `<div class="prSecH"><b>🍱 日常點餐</b><span>${ML.length} 餐</span></div>${ML.map(({k, m}) => { const ty = (DB.mcfg.types || []).find(t => t.id === m.type) || {}, n = (m.items || []).reduce((t, x) => t + (x.q || 1), 0);
         return `<button class="prMeal card" data-meal="${k}|${m.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))} ${esc((ty.icon || '') + ' ' + (ty.name || '一餐'))}</b><small>${n} 份・${esc([...new Set((m.items || []).map(x => (DB.mcfg.people.find(u => u.id === x.who) || {}).name).filter(Boolean))].join('、'))}</small></span><b>${money(mealTotal(m))}</b></button>`; }).join('')}` : ''}
-      ${nBills() ? `<div class="prSecH"><b>🧾 以前的分帳</b></div>${shopPlaceHtml(p).replace(/^<div class="h3 pTabH">[\s\S]*?<\/div>/, '')}` : ''}`; };
+      ${nBills() ? `<div class="prSecH"><b>🧾 以前的分帳（還沒記帳）</b><span>點一下就能記成一筆帳</span></div>${oldBills().slice(0, 30).map(({k, b}) => `<button class="prMeal card" data-a="sbGo" data-k="${k}" data-id="${b.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))}${b.time ? ' ' + esc(b.time) : ''}</b><small>${esc((b.items || []).slice(0, 4).map(x => x.n).join('、'))}${(b.items || []).length > 4 ? '…' : ''}</small></span><b>${money(billCalc(b).computed)}</b></button>`).join('')}` : ''}`; };
   const HM = () => hasMenu(p);
   let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nRecs() ? 'menu' : 'recs');
   /* 區域：目前選的區域＋不分區的列 */
@@ -5854,8 +5879,8 @@ let curTab = 'Map';
 /* 美食・日常和購物分帳已經合併成一個介面（底部：地圖、日常、分帳、發票、設定；食譜在設定裡） */
 function modeUI() { document.body.classList.remove('mShop'); $('#favTitle') && ($('#favTitle').textContent = '收藏分類'); $('#mQ') && ($('#mQ').placeholder = '搜尋地點、店名、地址…'); }
 function setMode() { }
-function showTab(t) { if (t === 'Map') t = 'AccM';   /* 合併後只保留記帳的地點地圖 */ if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); const TB = {Fav: 'AccM', Map: 'AccM', Rec: 'Set', Shop: 'Set', Meal: 'Acc', AccS: 'Acc', AccC: 'Set'}; $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (TB[t] || t))); document.body.classList.toggle('onFav', t === 'Fav');
-  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Shop') renderShop(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') { showTab('Set'); return; } else renderSet(); updCounts(); }
+function showTab(t) { if (t === 'Map') t = 'AccM'; if (t === 'Shop') t = 'Acc';   /* 購物分帳介面已移除，明細都在記帳裡 */   /* 合併後只保留記帳的地點地圖 */ if (/^Acc/.test(t) && typeof AccLock !== 'undefined' && !AccLock.open() && S.inAcc) setTimeout(() => AccLock.gate(), 0); if (t === 'AccA' && curTab !== 'AccA' && typeof Acc !== 'undefined') Acc.showAmt = false; curTab = t; $$('.page').forEach(p => p.classList.toggle('on', p.id === 'pg' + t)); const TB = {Fav: 'AccM', Map: 'AccM', Rec: 'Set', Shop: 'Set', Meal: 'Acc', AccS: 'Acc', AccC: 'Set'}; $$('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (TB[t] || t))); document.body.classList.toggle('onFav', t === 'Fav');
+  if (t === 'Map') mapResize(); else if (t === 'Fav') renderFav(); else if (t === 'Rec') renderRec(); else if (t === 'Meal') renderMeal(); else if (t === 'Inv') renderInv(); else if (t === 'Acc') renderAcc(); else if (t === 'AccA') renderAccAsset(); else if (t === 'AccM') renderAccMap(); else if (t === 'AccS') renderAccStat(); else if (t === 'AccC') { showTab('Set'); return; } else renderSet(); updCounts(); }
 
 /* ---------- 全部展開／收合（收藏、食譜共用） ---------- */
 const FOLD = {fav: ['#favList', '#favFold', 'fold'], rec: ['#recList', '#recFold', 'rfold']};
@@ -6039,10 +6064,9 @@ function renderSet() {
       <div class="row wrap"><button class="btn sm pri" data-a="tutA">📘 圖文教學</button><button class="btn sm" data-a="getA">申請金鑰 ↗</button><button class="btn sm olive" data-a="testA">測試金鑰</button></div><div class="testOut" id="outA"></div></div>
     <div class="setR"><div class="t"><b>辨識模型</b><small>自動＝先用 Flash-Lite（快、每天約 500 次），額度用完自動換 Flash（較準、每天約 20 次）</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
     ${aiUsageCard()}
-    <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>看哪些菜單已經用 Claude 建立、一間一間補齊；或用 Gemini 找出可能辨識錯的店家一次重新辨識（顯示今天剩餘免費次數）</small></div><span class="muted">›</span></button></div>
+    <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>看哪些菜單已經用 Claude 建立、一間一間補齊；或用 Gemini 找出可能辨識錯的店家一次重新辨識（顯示今天剩餘免費次數）</small></div><span class="muted">›</span></button></div></div>
   <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>自訂名稱、圖示、旗子顏色與排序（共 ${DB.cats.length} 個）</small></div><span class="muted">›</span></button>
     <button class="setR" data-a="rcats" style="width:100%;text-align:left"><div class="t"><b>管理食譜分類</b><small>煎、炒、電鍋、湯…自訂名稱、圖示與排序（共 ${DB.rcats.length} 個）</small></div><span class="muted">›</span></button></div></div>
-  ${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? `<div class="setG"><h3>以前的購物分帳</h3><div class="setC"><button class="setR" data-a="oldShop" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>以前的購物分帳明細</b><small>合併前在「分帳」頁建立的明細（共 ${Object.values(DB.bills).reduce((t, L) => t + L.length, 0)} 筆），可以查看、匯出或記成一筆帳</small></div><span class="chev">›</span></button></div></div>` : ''}
   <div class="setG"><h3>版本與更新</h3><div class="setC" id="updCard">${Upd.card()}</div></div>
   <div class="setG"><h3>關於</h3><div class="setC">
     <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''} · 地圖資料 © OpenFreeMap、© OpenStreetMap 貢獻者</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除這台手機上的所有收藏、菜單、食譜、記帳和設定。清除前請先備份（上面的「備份與換機」）。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
@@ -6065,7 +6089,7 @@ function initSet() {
     else if (a === 'testG') { $('#outG').innerHTML = '測試中…'; $('#outG').innerHTML = await testG(); } else if (a === 'testA') { $('#outA').innerHTML = '測試中…'; $('#outA').innerHTML = await testA(); renderSetKeep(); }
     else if (a === 'updChk') Upd.check(true); else if (a === 'updApk') Upd.releases(); else if (a === 'updBack') Upd.restore(); else if (a === 'updShare') Upd.share(); else if (a === 'updWeb') openUrl(GH.pages);
     else if (a === 'aiStudio') openUrl('https://aistudio.google.com/rate-limit?timeRange=last-28-days'); else if (a === 'aiLog') { const o = $('#aiLogBox'); o.classList.toggle('hide'); b.textContent = o.classList.contains('hide') ? '查看最近 AI 紀錄' : '收起紀錄'; }
-    else if (a === 'mcheck') openMenuCheck(); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings(); else if (a === 'oldShop') { buzz(12); showTab('Shop'); }
+    else if (a === 'mcheck') openMenuCheck(); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings();
     else if (a === 'rec') { buzz(15); showTab('Rec'); } else if (a === 'acc') { buzz(15); enterAcc(); } else if (a === 'accLock') { buzz(10); await AccLock.toggle(); renderSetKeep(); } else if (a === 'guideFood') openGuide('food'); else if (a === 'guideAcc') openGuide('acc'); else if (a === 'guideShop') openGuide('shop'); else if (a === 'guideInv') openGuide('inv');
     else if (a === 'cats') openCats('place'); else if (a === 'rcats') openCats('recipe'); else if (a.indexOf('off') === 0) Off.act(a); else if (a === 'exp') exportBackup(); else if (a === 'imp') importBackup(); else if (a === 'welcome') welcome();
     else if (a === 'wipe') { if (await ask('確定要清除「所有」收藏、菜單、食譜與設定嗎？\n這個動作無法復原，建議先匯出備份。', '全部清除', true) && await ask('再確認一次：真的要全部清除嗎？', '清除', true)) { for (const s of ['kv', 'places', 'recipes', 'imgs']) await IDB.clear(s).catch(() => {}); try { localStorage.clear(); } catch (er) {} location.reload(); } } });
@@ -6595,7 +6619,7 @@ function mealCard(m) {
       + shs.map(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0);
         return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><span class="mlPT">${money(st)}<small>每人 ${money(st / g.ids.length)}</small></span></div>${tbl(g.xs)}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
       : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
-    ${any ? `<div class="mlF"><span class="grow">${esc(T.name)}合計 · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealTotal(m))}</b></div>` : ''}</div>`;
+    ${any ? `<div class="mlF"><span class="grow">${esc(T.name)}合計 · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealTotal(m))}</b></div><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? '✓ 已記帳・點一下打開或更新' : '📒 記成一筆帳（每個人分到的金額一起帶入）'}</button>` : ''}</div>`;
 }
 const curMeal = id => (DB.days[Meal.sel] || []).find(m => m.id === id);
 function mealChanged() { const L = DB.days[Meal.sel]; if (L && !L.length) delete DB.days[Meal.sel]; saveDays(); renderMeal(); }
@@ -6622,6 +6646,7 @@ function initMeal() {
     else if (a === 'order') openOrder(m);
     else if (a === 'store') { const st = await pickStore(m.place); if (st === undefined) return; m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); }
     else if (a === 'mMore') mealMore(m);
+    else if (a === 'mAcc') mealToAcc(m, Meal.sel);
     else if (a === 'tel') { let ph = mealPhone(m);
       if (!ph) { const v = ((await askText(`「${storeName(m)}」還沒有電話，輸入後會記住`, '', '例如 037-590111')) || '').trim(); if (!v) return; const P = FP().find(x => x.id === m.place); if (P) { P.phone = v; savePlace(P); } else m.phone = v; saveDays(); ph = v; renderMeal(); }
       openUrl('tel:' + ph.replace(/[^\d+]/g, '')); }
@@ -6629,19 +6654,27 @@ function initMeal() {
       if (a === 'qp') x.q++; else if (x.q > 1) x.q--; else { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; m.items.splice(m.items.indexOf(x), 1); } mealChanged(); }
     else if (a === 'editItem') { const x = m.items.find(i => i.id === b.closest('tr').dataset.i); if (x) editMealItem(m, x); } });
 }
-/* 點餐 → 購物分帳：一起吃的品項分給那幾個人，自己的品項給自己 */
-async function mealToBill(m, k) {
-  const T = mType(m.type), L = DB.bills[k] = DB.bills[k] || [], old = L.find(b => b.meal === m.id);
+/* 點餐 → 記成一筆帳：一起吃的品項分給那幾個人，自己的品項給自己，直接變成記帳（含分帳） */
+function mealBillObj(m) {
+  const T = mType(m.type);
   const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => ({id: 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}));
-  if (!items.length) { toast('這一餐還沒有點任何東西'); return; }
-  const P = FP().find(p => p.id === m.place), b = old || {id: 'b' + uid(), t: Date.now()};
-  Object.assign(b, {place: m.place || '', pname: P ? '' : (m.pname || T.name), way: b.way || '', time: b.time || '', items, fees: b.fees || [], disc: [], odisc: b.odisc || [], total: Math.round(mealTotal(m) * 100) / 100 - (b.odisc || []).reduce((s, d) => s + numP(d.amt), 0) + (b.fees || []).reduce((s, d) => s + numP(d.amt), 0), meal: m.id, note: T.name});
-  if (!old) L.push(b); saveBills(); buzz(30); toast(old ? '這一餐已經轉過了，不會重複匯入；已用目前的點餐內容更新那筆明細' : `✅ 已轉到分帳（${T.name}）`, 2500); gotoBill(k, b.id);
+  if (!items.length) return null; const P = FP().find(p => p.id === m.place);
+  return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: [], disc: [], odisc: [], total: Math.round(mealTotal(m) * 100) / 100, imgs: [], meal: m.id, note: T.name};
+}
+const mealAccRec = m => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.meal === m.id);
+async function mealToAcc(m, k) {
+  if (!await AccLock.need()) return; const b = mealBillObj(m); if (!b) { toast('這一餐還沒有點任何東西'); return; }
+  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 購物方式：.*\n\n?/, '\n');
+  let pc = ''; (DB.acc.cats.out || []).forEach(p => (p.subs || []).forEach(c => { if (!pc && c.n === T.name) pc = c.id; })); if (!pc) { const py = DB.acc.payees.find(y => y.n === x.payee); if (py && py.cat) pc = py.cat; } if (pc) x.cat = pc;
+  if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（按「取消」只打開那筆記帳）', '用點餐內容更新');
+    if (!up) { accEdit(old); return; }
+    const r = JSON.parse(JSON.stringify(old)); Object.assign(r, {amt: x.amt, split: x.split, items: x.items, note: x.note, bill: b}); const sv = await accEdit(r); if (sv) renderMeal(); return; }
+  buzz(20); const r = await accEdit(null, x); if (r) { toast('✅ 已記成一筆帳，每個人分到的金額也帶進去了', 2500); renderMeal(); }
 }
 async function mealMore(m) {
   const T = mType(m.type), sh = sheet({title: T.icon + ' ' + T.name, html: `<div class="actList">
     <button data-a="type">🔁 改成其他餐別</button><button data-a="store">🏪 更換店家</button>${FP().some(p => p.id === m.place) ? '<button data-a="open">📋 打開店家與菜單</button>' : ''}
-    <button data-a="toBill">🧾 轉到購物分帳（每個人的品項、金額一起帶過去）</button><button data-a="exp">📤 匯出這一餐（文字／Excel）</button><button data-a="copy">📅 複製到其他日期</button><button data-a="del" class="dng">🗑 刪除這一餐</button></div>`});
+    <button data-a="toAcc">📒 ${mealAccRec(m) ? '打開／更新這一餐的記帳' : '記成一筆帳（每個人的品項、金額一起帶入）'}</button><button data-a="exp">📤 匯出這一餐（文字／Excel）</button><button data-a="copy">📅 複製到其他日期</button><button data-a="del" class="dng">🗑 刪除這一餐</button></div>`});
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; sh.close();
     if (a === 'type') { const t = await pickMealType(m.type); if (t) { m.type = t.id; mealChanged(); } }
     else if (a === 'store') { const st = await pickStore(m.place); if (st !== undefined) { m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); } }
@@ -6649,7 +6682,7 @@ async function mealMore(m) {
     else if (a === 'exp') openExport(Meal.sel, m.id);
     else if (a === 'copy') { const v = await askText('複製到哪一天？（年-月-日）', ymd(new Date(ymdDate(Meal.sel).getTime() + 864e5)), '例如 2026-11-20'); if (!v) return; const k = v.trim().replace(/[/.]/g, '-'); const d = new Date(k + 'T00:00');
       if (isNaN(d)) { toast('日期格式不正確'); return; } const c = JSON.parse(JSON.stringify(m)); c.id = 'm' + uid(); c.items.forEach(x => { x.id = 'i' + uid(); }); (DB.days[ymd(d)] = DB.days[ymd(d)] || []).push(c); saveDays(); renderMeal(); toast(`已複製到 ${ymd(d)}`); }
-    else if (a === 'toBill') mealToBill(m, Meal.sel);
+    else if (a === 'toAcc') mealToAcc(m, Meal.sel);
     else if (a === 'del') { if (!await ask(`確定要刪除這一餐（${T.name}${m.pname ? '・' + m.pname : ''}）嗎？`, '刪除', true)) return; const L = DB.days[Meal.sel]; L.splice(L.indexOf(m), 1); mealChanged(); } };
 }
 
@@ -7017,7 +7050,7 @@ const dayBills = k => DB.bills[k] || [];
 const billWarn = c => [c.noWho ? `${c.noWho} 項還沒選誰買的` : '', c.unlinked ? `${c.unlinked} 個折扣還沒勾品項` : '', c.noShare ? `${c.noShare} 筆費用／折扣還沒選誰分攤` : '', c.diff ? `和明細金額差 ${money(Math.abs(c.diff))}` : ''].filter(Boolean);
 
 /* ---------- 主畫面：月曆＋這天的明細 ---------- */
-function renderShop() {
+function renderShop() { if (!$('#pgShop')) return;
   const box = $('#shopBody'); if (!box) return; const sel = ymdDate(Shop.sel); if (!Shop.ym) Shop.ym = [sel.getFullYear(), sel.getMonth()];
   const [Y, Mo] = Shop.ym, first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()), yNow = new Date().getFullYear();
   const yrs = []; for (let y = Math.min(yNow - 5, Y); y <= Math.max(yNow + 2, Y); y++) yrs.push(y);
@@ -7089,7 +7122,9 @@ function datePick(k0) {
 }
 const curBill = id => dayBills(Shop.sel).find(b => b.id === id);
 function shopChanged() { Object.keys(DB.bills).forEach(k => { if (!DB.bills[k].length) delete DB.bills[k]; }); saveBills(); if (curTab === 'Shop') renderShop(); document.dispatchEvent(new Event('fm:shop')); }
-function gotoBill(k, id) { const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; showTab('Shop'); const b = curBill(id); if (b) editBill(b); }
+/* 以前的分帳明細：記過帳就打開那筆記帳，還沒記過就直接變成一筆記帳 */
+async function gotoBill(k, id) { const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
+  if (!await AccLock.need()) return; const r = DB.acc.recs.find(x => (x.src && x.src.bill === b.id) || x.id === b.acc); if (r) { accEdit(r); return; } billToAcc(b); }
 function shopPlaceHtml(p) {
   const L = []; Object.keys(DB.bills).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id) L.push({k, b}); }));
   const tot = L.reduce((s, r) => s + billCalc(r.b).computed, 0);
@@ -7098,7 +7133,7 @@ function shopPlaceHtml(p) {
     ${L.length ? L.slice(0, 30).map(r => `<button class="srD" data-a="sbGo" data-k="${r.k}" data-id="${r.b.id}"><div class="row"><b class="grow">${dayLabel(r.k)}${r.b.time ? ' ' + esc(r.b.time) : ''}</b><span class="srA">${money(billCalc(r.b).computed)}</span></div><div class="srL">${esc(r.b.items.slice(0, 4).map(x => x.n).join('、'))}${r.b.items.length > 4 ? '…' : ''}</div></button>`).join('') : '<div class="empty" style="padding:1rem">這家店還沒有消費紀錄</div>'}`;
 }
 
-function initShop() {
+function initShop() { if (!$('#pgShop')) return;   /* 購物分帳介面已移除（v3.42），只保留明細編輯器給記帳用 */
   const box = $('#shopBody');
   $('#shopToday').onclick = () => { const d = new Date(); Shop.sel = ymd(d); Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); };
   document.addEventListener('fm:shop', renderJobs); $('#shopJobs').onclick = e => { const t = e.target.closest('.sjR'); if (!t) return; buzz(10); gotoBill(t.dataset.k, t.dataset.id); };
@@ -7131,7 +7166,8 @@ function billMore(b) {
 }
 
 /* ---------- 新增：手動或上傳圖片 ---------- */
-function newBill(p) { showTab('Shop'); const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
+function newBill(p) { accEdit(null, {payee: p ? p.name : ''}); }
+function newBillOld(p) { const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
   sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'img') newBillImg(p); else newBillManual(p); }; }
 async function newBillManual(p) {
   if (!p) { const st = await pickShopStore(); if (st === undefined) return; p = st; }
@@ -7139,7 +7175,8 @@ async function newBillManual(p) {
   (DB.bills[Shop.sel] = DB.bills[Shop.sel] || []).push(b); shopChanged(); editBill(b, {dropEmpty: true});
 }
 async function newBillImg(p) { const fs = await pickImages(true); if (!fs.length) return; shopFromBlobs(fs, p); }
-async function shopFromBlobs(fs, p) {
+async function shopFromBlobs(fs, p) { return accUpload(fs, p); }
+async function shopFromBlobsOld(fs, p) {
   if (!S.aikey) { needAiKey(); return; }
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; } busy(false);
   const b = {id: 'b' + uid(), place: p && p.id || '', pname: p ? p.name : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', aiBusy: true};
@@ -7527,7 +7564,7 @@ function openShopSearch() {
 
 /* ---------- 設定 ---------- */
 function openShopSettings() {
-  const sh = sheet({title: '⚙️ 分帳設定', full: true, onClose() { renderShop(); }});
+  const sh = sheet({title: '🧾 分帳明細設定', full: true});
   const list = (key, title, tip) => `<div class="msSec"><div class="msH"><b class="grow">${title}</b><button class="btn sm" data-a="add" data-k="${key}">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">${tip}</div><div class="msL" data-k="${key}">${DB.scfg[key].map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><b class="grow">${esc(n)}</b><button class="btn sm" data-a="ren">✎</button><button class="ic" data-a="del" style="color:var(--danger)" aria-label="刪除">🗑</button></div>`).join('')}</div></div>`;
   const draw = () => { const n = Object.values(DB.bills).reduce((s, L) => s + L.length, 0);
     sh.body.innerHTML = `<div class="msSec"><div class="msH"><b class="grow">人名</b><button class="btn sm" data-a="addP">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">和點餐共用同一份人名，按住 ☰ 拖曳排序</div>
@@ -7535,7 +7572,7 @@ function openShopSettings() {
       <div class="msSec"><div class="msH"><b class="grow">小數點處理</b></div><div class="small muted" style="margin:-.2rem 0 .6rem">分到的金額有小數時，每個人各自怎麼算（例如 $144.5 進位成 $145、捨去成 $144）</div>
         ${DB.mcfg.people.map(u => { const m = (DB.scfg.round || {})[u.id] || ''; return `<div class="rdR"><b><span class="msI">${esc(u.icon)}</span>${esc(u.name)}</b><div class="seg rdSeg">${[['', '保留小數'], ['up', '無條件進位'], ['down', '無條件捨去'], ['round', '四捨五入']].map(([k, t]) => `<button data-rd="${u.id}" data-m="${k}" class="${m === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`; }).join('')}</div>
       ${list('ways', '購物方式', '明細裡選擇在哪裡買的：實體店購物、Foodpanda、Uber Eats…')}${list('fees', '費用名稱', '新增費用時可以一鍵選，例如平台費、外送服務費、包材費')}${list('odisc', '整單折扣名稱', '例如優惠券、整單折扣')}
-      <div class="msSec"><div class="msH"><b class="grow">消費紀錄</b></div><div class="small muted">共有 ${n} 筆明細。紀錄會一起放進「設定 → 匯出備份」。</div>${n ? '<button class="btn sm danger" data-a="wipe" style="margin-top:.6rem">清除所有消費紀錄</button>' : ''}</div>`;
+`;
     $$('.msL', sh.body).forEach(l => sortable(l, {item: '.msR', handle: '.grip', scroller: sh.body, onSort(from, to) { const k = l.dataset.k; moveItem(k === 'people' ? DB.mcfg.people : DB.scfg[k], from, to); k === 'people' ? saveMcfg() : saveScfg(); draw(); }})); };
   draw();
   sh.body.addEventListener('click', e => { const r = e.target.closest('[data-rd]'); if (!r) return; buzz(10); DB.scfg.round = DB.scfg.round || {}; if (r.dataset.m) DB.scfg.round[r.dataset.rd] = r.dataset.m; else delete DB.scfg.round[r.dataset.rd]; saveScfg(); draw(); });
@@ -7553,7 +7590,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = 'e0e76db919', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,90.9]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,79.2]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,96.3]},{"i":"a_list_1","t":null}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,70.4]},{"i":"m_home_1","t":[9.1,94.6]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,15.4]}],"m_place":[{"i":"m_place_0","t":[46.9,43]},{"i":"m_place_1","t":[72.4,99.8]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58.1]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82,6.9]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}]};
+const GUIDE_V = '285ad72512', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,90.9]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,79.2]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,97.2]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,70.4]},{"i":"m_home_1","t":[9.1,94.6]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,15.4]}],"m_place":[{"i":"m_place_0","t":[46.9,43]},{"i":"m_place_1","t":[72.4,99.8]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58.1]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82,6.9]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -7593,9 +7630,10 @@ const GUIDE = {
     {t: '⑥ 欠款和對帳', h: () => GS('a_owe') + gCap('首頁列出<b>還沒結清的欠款</b>', '對帳時每筆可以按「明細」看內容', '勾選要結清的 → 選帳戶 → 結清')},
     {t: '⑦ 日常：記一餐', h: () => GS('a_daily') + gCap('按 <b>🍱 記日常</b> → 記一餐或購物清單', '上方切到 <b>日常</b> 看每天吃了什麼')},
     {t: '⑧ 點餐：誰吃了什麼', h: () => GS('a_order') + gCap('先選誰，再點品項', '大小、口味直接按價格按鈕')},
-    {t: '⑨ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西', '勾一下＝買到了')},
-    {t: '⑩ 日常匯出', h: () => GS('a_mexp') + gCap('<b>📤 匯出</b>：複製文字貼 LINE，或存 Excel')},
-    {t: '⑪ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')}]},
+    {t: '⑨ 一餐記成一筆帳', h: () => GS('a_macc') + gCap('點餐卡最下面按 <b>📒 記成一筆帳</b>', '每個人點的品項、要付的金額自動帶進分帳', '點餐改過，再按一次可以更新那筆記帳')},
+    {t: '⑩ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西，勾一下＝買到了', '買到時順手輸入金額（可以略過）', '已買列出每一項金額和合計，可以<b>記成一筆帳</b>')},
+    {t: '⑪ 日常匯出', h: () => GS('a_mexp') + gCap('<b>📤 匯出</b>：複製文字貼 LINE，或存 Excel')},
+    {t: '⑫ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')}]},
   map: {title: '🗺️ 地圖・收藏・菜單 使用說明', steps: [
     {t: '① 地點地圖', h: () => GS('m_home') + gCap('一打開就定位到你的位置', '右下角 <b>⛶</b> 地圖滿版，左下角 <b>3D</b> 切換立體', '左右六顆按鈕：放大、縮小、3D／朝北、定位、滿版')},
     {t: '② 搜尋地點', h: () => GS('m_search') + gCap('打名稱或「停車場、加油站」', '結果標在地圖上，可以直接收藏')},
@@ -7674,7 +7712,7 @@ function renderInv() {
   const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()); let cells = '';
   for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === Inv.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${cnt[k] ? `<em class="cdC">${cnt[k]}</em>` : ''}</button>`; }
-  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invBill(v)).length;
+  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invAccRec(v) || invBill(v)).length;
   $('#invSub').textContent = `${Y}年${Mo + 1}月・${M.length} 張`;
   const car = DB.scfg.carrier || '';
   const byDay = {}; L.forEach(v => { (byDay[v.date] = byDay[v.date] || []).push(v); });
@@ -7682,14 +7720,14 @@ function renderInv() {
       : `<button class="carCard card empty" data-a="carSet"><b>📱 設定我的手機條碼</b><span>結帳時直接打開給店員掃，存進你的載具</span></button>`}
     <div class="cal card invCal">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>
     ${Inv.day ? `<div class="invDayBar"><b>${dayLabel(Inv.day)} 的發票（${L.length} 張）</b><button class="btn sm" data-a="allMonth">顯示整個月</button></div>` : ''}
-    <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已分帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
+    <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已記帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
     ${L.length ? Object.keys(byDay).map(k => `<div class="invDay">${dayLabel(k)}</div>${byDay[k].map(invCard).join('')}`).join('')
       : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」紙本發票的 QR Code、「🖼️ 截圖」匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
 }
 function invCard(v) {
   const b = invBill(v);
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
-    <div class="invR"><b>${money(v.total)}</b>${b ? '<span class="chip ok">✓ 已分帳</span>' : '<span class="chip">未分帳</span>'}</div></button>`;
+    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) || b ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
 function initInv() {
   const box = $('#invBody');
@@ -7978,7 +8016,7 @@ function openInvDetail(no) {
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
     else if (a === 'open') { const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); } } });
   sh.foot.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
-    if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經做好的分帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
+    if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經記好的帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
     const ar = invAccRec(v); if (ar) { accEdit(ar); return; }
     invToAcc(v); });
 }
@@ -8150,7 +8188,7 @@ function openInvSettings() {
       const others = [...olds].filter(o => o && o !== nv && !isPcatPayee(o)), refs = others.map(o => [o, storeRefs(o)]).filter(([, c]) => storeRefText(c));
       if (refs.length && await ask(`發票已改成「${nv}」。\n其他地方也有用到舊名稱：\n${refs.map(([o, c]) => `・${o}（${storeRefText(c)}）`).join('\n')}\n要一起改成新名稱嗎？`, '一起改')) { let n = 0; for (const [o] of refs) n += await renameStoreAll(o, nv); toast(`✅ 已同步更新 ${n} 筆`); refreshAll(); }
       else others.forEach(o => { DB.scfg.alias = DB.scfg.alias || {}; DB.scfg.alias[o] = nv; }); saveScfg(); draw(); }
-    else if (a === 'wipe') { if (!await ask('確定要清除所有發票紀錄嗎？（分帳紀錄不會刪）', '全部清除', true)) return; DB.invs = {}; saveInvs(); draw(); } });
+    else if (a === 'wipe') { if (!await ask('確定要清除所有發票紀錄嗎？（記帳紀錄不會刪）', '全部清除', true)) return; DB.invs = {}; saveInvs(); draw(); } });
 }
 
 
@@ -8304,6 +8342,26 @@ const dayLists = k => (DB.lists || {})[k] || [];
 const listStore = l => { const P = (DB.places || []).find(x => x.id === l.place); return P ? P.name : storeAlias(l.pname || ''); };
 const listKey = l => Object.keys(DB.lists).find(k => DB.lists[k].includes(l)) || '';
 function listsChanged() { Object.keys(DB.lists).forEach(k => { if (!DB.lists[k].length) delete DB.lists[k]; }); saveLists(); }
+const listPaid = l => Math.round((l.bought || []).reduce((t, x) => t + (+x.price || 0), 0) * 100) / 100;
+const listAccRec = l => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.list === l.id);
+/* 勾選買到了 → 問這次買的金額（可以略過，之後點金額再改） */
+function askPrice(x) {
+  return new Promise(res => { let done = false; const sh = sheet({title: '✅ 買到「' + x.n + '」', foot: '<button class="btn" data-a="skip">略過</button><button class="btn pri" data-a="ok">記下金額</button>', onClose() { if (!done) res(undefined); }});
+    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">輸入這次買的金額，已買清單會顯示每一項的金額和合計（可以輸入算式，例如 45*2）</div><div class="prIn"><span>NT$</span><input id="lpV" inputmode="decimal" placeholder="0" value="${x.price != null ? x.price : ''}" autocomplete="off"></div>`;
+    const inp = $('#lpV', sh.body); setTimeout(() => { inp.focus(); inp.select(); }, 250);
+    const ok = () => { const v = String(inp.value || '').replace(/[^\d.+\-*/()]/g, ''); let n = null; if (v) { try { n = Function('return (' + v + ')')(); } catch (er) { n = NaN; } if (!isFinite(n) || n < 0) { toast('金額格式不正確'); return; } n = Math.round(n * 100) / 100; } buzz(15); done = true; sh.close(); res(n); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+    sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'ok') ok(); else { done = true; sh.close(); res(null); } }; });
+}
+/* 已買的品項 → 記成一筆帳 */
+async function listToAcc(l) {
+  const old = listAccRec(l); if (old) { if (await AccLock.need()) accEdit(old); return; }
+  if (!await AccLock.need()) return; const k = listKey(l) || ymd(new Date()), B = (l.bought || []).filter(x => x.price != null);
+  const note = [`🛒 ${listStore(l) || '購物清單'}`].concat(B.map(x => `${x.n}${x.note ? ' ' + x.note : ''}  ${money(x.price)}`)).concat([`合計：${money(listPaid(l))}`]).join('\n');
+  const py = DB.acc.payees.find(y => y.n === listStore(l));
+  const r = await accEdit(null, {d: k, type: 'out', amt: listPaid(l), payee: listStore(l) || '', note, cat: py && py.cat || '', items: B.map(x => ({n: x.n, amt: x.price, q: 1, ppl: []})), src: {list: l.id}});
+  if (r) { toast('✅ 已記成一筆帳'); redrawList(l); }
+}
 /* 以前買過的東西（給建議用）：同一家店的優先 */
 function listHistory(place) {
   const cnt = {}, own = {}; Object.values(DB.lists || {}).forEach(L => L.forEach(l => (l.items || []).concat(l.bought || []).forEach(x => { cnt[x.n] = (cnt[x.n] || 0) + 1; if (place && l.place === place) own[x.n] = (own[x.n] || 0) + 1; })));
@@ -8312,12 +8370,13 @@ function listHistory(place) {
 function listCard(l) {
   const its = l.items || [], bt = l.bought || [], hist = listHistory(l.place).filter(n => !its.some(x => x.n === n));
   return `<div class="slist card" data-l="${l.id}">
-    <div class="slH"><span class="slIc">🛒</span><div class="grow" data-a="lStore"><b>${esc(listStore(l) || '購物清單')}</b><small>${its.length ? `還要買 ${its.length} 項` : bt.length ? '✅ 全部買齊了' : '還沒有品項'}${bt.length ? `・已買 ${bt.length}` : ''}</small></div><button class="ic" data-a="lMore" aria-label="更多">⋯</button></div>
+    <div class="slH"><span class="slIc">🛒</span><div class="grow" data-a="lStore"><b>${esc(listStore(l) || '購物清單')}</b><small>${its.length ? `還要買 ${its.length} 項` : bt.length ? '✅ 全部買齊了' : '還沒有品項'}${bt.length ? `・已買 ${bt.length}` : ''}${listPaid(l) ? `・已花 ${money(listPaid(l))}` : ''}</small></div><button class="ic" data-a="lMore" aria-label="更多">⋯</button></div>
     <div class="slItems">${its.map(x => `<div class="slR swp" data-i="${x.id}"><button class="slDel" data-a="lDel">🗑 刪除</button><div class="slRi"><button class="slCk" data-a="lCheck" aria-label="買到了"></button><span class="slN" data-a="lEdit">${esc(x.n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span class="grip" aria-label="拖曳排序"></span></div></div>`).join('') || '<div class="slEmpty">在下面輸入要買的東西</div>'}</div>
     <div class="slAdd"><input class="slIn" placeholder="＋ 新增品項（可以一次貼好幾行）" enterkeyhint="done"><button class="btn pri" data-a="lAdd">加入</button></div>
     ${hist.length ? `<button class="slSugBtn" data-a="lSugs"><span>⭐ 常買</span><small>${hist.length} 項・點一下選要加的東西</small><i>›</i></button>` : ''}
     ${its.length ? '<div class="slHint">← 品項往左滑可以刪除</div>' : ''}
-    ${bt.length ? `<details class="slDone"><summary>✅ 已買 ${bt.length} 項</summary>${bt.map(x => `<div class="slR done swp" data-b="${x.id}"><button class="slDel" data-a="lDel">🗑 刪除</button><div class="slRi"><span class="slCk on"></span><span class="slN">${esc(x.n)}</span><button class="btn sm" data-a="lUndo">放回清單</button></div></div>`).join('')}</details>` : ''}
+    ${bt.length ? `<details class="slDone"><summary><span>✅ 已買 ${bt.length} 項</span>${listPaid(l) ? `<b class="slSumT">合計 ${money(listPaid(l))}</b>` : ''}</summary>${bt.map(x => `<div class="slR done swp" data-b="${x.id}"><button class="slDel" data-a="lDel">🗑 刪除</button><div class="slRi"><span class="slCk on"></span><span class="slN">${esc(x.n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><button class="slP ${x.price != null ? '' : 'none'}" data-a="lPrice">${x.price != null ? money(x.price) : '＋ 金額'}</button><button class="btn sm" data-a="lUndo">放回</button></div></div>`).join('')}
+      <div class="slSum"><span>已買合計<small>${bt.filter(x => x.price != null).length}／${bt.length} 項有填金額</small></span><b>${money(listPaid(l))}</b></div>${listPaid(l) ? `<div class="slSumA"><button class="btn block" data-a="lAcc">📒 ${listAccRec(l) ? '打開這次購物的記帳' : '把已買的記成一筆帳'}</button></div>` : ''}</details>` : ''}
   </div>`;
 }
 function curList(id) { for (const k of Object.keys(DB.lists || {})) { const l = DB.lists[k].find(x => x.id === id); if (l) return l; } return null; }
@@ -8335,13 +8394,14 @@ async function newList() {
   (DB.lists[Meal.sel] = DB.lists[Meal.sel] || []).push(l); listsChanged(); renderMeal(); buzz(20);
   setTimeout(() => { const el = $(`.slist[data-l="${l.id}"]`); if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); const i = el.querySelector('.slIn'); if (i) i.focus(); } }, 120);
 }
-function listText(l) { const k = listKey(l); return [`🛒 ${listStore(l) || '購物清單'}${k ? '（' + dayLabel(k) + '）' : ''}`].concat((l.items || []).map(x => '☐ ' + x.n + (x.note ? ' ' + x.note : ''))).concat((l.bought || []).length ? ['', '已買：'].concat(l.bought.map(x => '☑ ' + x.n)) : []).join('\n'); }
+function listText(l) { const k = listKey(l); return [`🛒 ${listStore(l) || '購物清單'}${k ? '（' + dayLabel(k) + '）' : ''}`].concat((l.items || []).map(x => '☐ ' + x.n + (x.note ? ' ' + x.note : ''))).concat((l.bought || []).length ? ['', '已買：'].concat(l.bought.map(x => '☑ ' + x.n + (x.price != null ? '  ' + money(x.price) : ''))).concat(listPaid(l) ? ['合計：' + money(listPaid(l))] : []) : []).join('\n'); }
 function listMore(l) {
-  const sh = sheet({title: '🛒 ' + (listStore(l) || '購物清單'), html: `<div class="actList"><button data-a="store">🏪 更換店家</button><button data-a="date">📅 改到其他日期</button><button data-a="copy">📋 複製清單文字（貼到 LINE）</button>${(l.bought || []).length ? '<button data-a="clr">🧹 清除已買的項目</button>' : ''}<button data-a="dup">📄 複製成新的清單（今天）</button><button data-a="del" class="dng">🗑 刪除這個清單</button></div>`});
+  const sh = sheet({title: '🛒 ' + (listStore(l) || '購物清單'), html: `<div class="actList"><button data-a="store">🏪 更換店家</button><button data-a="date">📅 改到其他日期</button><button data-a="copy">📋 複製清單文字（貼到 LINE）</button>${listPaid(l) ? `<button data-a="acc">📒 ${listAccRec(l) ? '打開這次購物的記帳' : '把已買的記成一筆帳（' + money(listPaid(l)) + '）'}</button>` : ''}${(l.bought || []).length ? '<button data-a="clr">🧹 清除已買的項目</button>' : ''}<button data-a="dup">📄 複製成新的清單（今天）</button><button data-a="del" class="dng">🗑 刪除這個清單</button></div>`});
   sh.body.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); const a = t.dataset.a; sh.close();
     if (a === 'store') { const st = await pickShopStore(l.place); if (st === undefined) return; l.place = st && st.id || ''; l.pname = st ? st.name : ''; listsChanged(); redrawList(l); }
     else if (a === 'date') { const from = listKey(l), k = await datePick(from || Meal.sel); if (!k || k === from) return; DB.lists[from].splice(DB.lists[from].indexOf(l), 1); (DB.lists[k] = DB.lists[k] || []).push(l); listsChanged(); const d = ymdDate(k); Meal.sel = k; Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); toast('已移到 ' + dayLabel(k)); }
     else if (a === 'copy') copyText(listText(l));
+    else if (a === 'acc') listToAcc(l);
     else if (a === 'clr') { l.bought = []; listsChanged(); redrawList(l); }
     else if (a === 'dup') { const k = ymd(new Date()), n = {id: 'l' + uid(), place: l.place, pname: l.pname, items: (l.items || []).concat(l.bought || []).map(x => ({id: 'i' + uid(), n: x.n, note: x.note || ''})), bought: [], t: Date.now()}; (DB.lists[k] = DB.lists[k] || []).push(n); listsChanged(); const d = new Date(); Meal.sel = k; Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); toast('已建立今天的清單'); }
     else if (a === 'del') { if (!await ask('確定要刪除這個購物清單嗎？', '刪除', true)) return; const k = listKey(l); DB.lists[k].splice(DB.lists[k].indexOf(l), 1); listsChanged(); renderMeal(); } };
@@ -8374,8 +8434,11 @@ function initLists() {
   const box = $('#mealBody'); bindListSwipe(box);
   box.addEventListener('click', async e => { const card = e.target.closest('.slist'); if (!card) return; const t = e.target.closest('[data-a]'); if (!t) return; e.stopPropagation();
     const l = curList(card.dataset.l); if (!l) return; const a = t.dataset.a, row = t.closest('.slR'), x = row && row.dataset.i && l.items.find(y => y.id === row.dataset.i);
-    if (a === 'lCheck' && x) { buzz(25); row.classList.add('checking'); setTimeout(() => { const i = l.items.indexOf(x); if (i < 0) return; l.items.splice(i, 1); (l.bought = l.bought || []).unshift(Object.assign({}, x, {at: Date.now()})); listsChanged(); redrawList(l); if (!l.items.length && l.bought.length) toast('🎉 清單全部買齊了'); }, 380); }
-    else if (a === 'lUndo') { const b = (l.bought || []).find(y => y.id === t.closest('.slR').dataset.b); if (!b) return; buzz(10); l.bought.splice(l.bought.indexOf(b), 1); delete b.at; l.items.push(b); listsChanged(); redrawList(l); }
+    if (a === 'lCheck' && x) { buzz(25); row.classList.add('checking'); setTimeout(() => { const i = l.items.indexOf(x); if (i < 0) return; l.items.splice(i, 1); const nb = Object.assign({}, x, {at: Date.now()}); (l.bought = l.bought || []).unshift(nb); listsChanged(); redrawList(l);
+        askPrice(nb).then(v => { if (v !== undefined && v !== null) { nb.price = v; listsChanged(); } const el = $(`.slist[data-l="${l.id}"]`); redrawList(l); const d = $(`.slist[data-l="${l.id}"] .slDone`); if (d && v != null) d.open = true; if (!l.items.length && l.bought.length) toast('🎉 清單全部買齊了' + (listPaid(l) ? '，合計 ' + money(listPaid(l)) : '')); }); }, 380); }
+    else if (a === 'lPrice') { const b = (l.bought || []).find(y => y.id === t.closest('.slR').dataset.b); if (!b) return; buzz(10); const v = await askPrice(b); if (v === undefined) return; if (v === null) delete b.price; else b.price = v; listsChanged(); redrawList(l); }
+    else if (a === 'lAcc') { buzz(12); listToAcc(l); }
+    else if (a === 'lUndo') { const b = (l.bought || []).find(y => y.id === t.closest('.slR').dataset.b); if (!b) return; buzz(10); l.bought.splice(l.bought.indexOf(b), 1); delete b.at; delete b.price; l.items.push(b); listsChanged(); redrawList(l); }
     else if (a === 'lAdd') { const inp = card.querySelector('.slIn'); if (addListItems(l, inp.value)) { buzz(10); redrawList(l); const n = $(`.slist[data-l="${l.id}"] .slIn`); if (n) n.focus(); } }
     else if (a === 'lSug') { buzz(10); addListItems(l, t.dataset.n); redrawList(l); }
     else if (a === 'lSugs') { const picked = await pickListHistory(l); if (picked && picked.length) { addListItems(l, picked.join('\n')); buzz(20); redrawList(l); toast(`已加入 ${picked.length} 項`); } }
@@ -9517,7 +9580,8 @@ function renderAccCfg() {
       <div class="setR col"><div class="t"><b>🔗 同一個人，不同綽號</b><small>例如日常點餐叫「阿明」、記帳叫「明哥」：設定後分帳匯入記帳會自動對到同一個人，欠款、對帳也算在一起</small></div>
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
-      <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button></div></div>
+      <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button>
+      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
@@ -9542,6 +9606,7 @@ async function accCfgClick(e) {
   const t = e.target.closest('[data-a],[data-me],[data-unlink]'); if (!t) return; buzz(8); const a = t.dataset.a;
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
+  if (a === 'billCfg') { openShopSettings(); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
   if (a === 'link') { if (await accLinkAsk()) renderAccCfg(); return; }
   if (a === 'guard') { if (!NB.guardOn()) { Guard.asked = 1; NB.guardEnable(); return; }
@@ -9764,11 +9829,11 @@ function accNewMenu() {
     <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>拍收據、外送或購物截圖，AI 讀出每個品項，再選每一項是誰的</small></span><span class="chev">›</span></button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
 /* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
-async function accUpload() {
+async function accUpload(fs0, p) {
   if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
-  const fs = await pickImages(true); if (!fs.length) return;
+  const fs = fs0 && fs0.length ? fs0 : await pickImages(true); if (!fs.length) return;
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; }
-  const b = {id: 'x' + uid(), place: '', pname: '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
+  const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
   busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);
