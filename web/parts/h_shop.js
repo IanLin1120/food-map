@@ -122,7 +122,8 @@ function datePick(k0) {
 const curBill = id => dayBills(Shop.sel).find(b => b.id === id);
 function shopChanged() { Object.keys(DB.bills).forEach(k => { if (!DB.bills[k].length) delete DB.bills[k]; }); saveBills(); if (curTab === 'Shop') renderShop(); document.dispatchEvent(new Event('fm:shop')); }
 /* 以前的分帳明細：記過帳就打開那筆記帳，還沒記過就直接變成一筆記帳 */
-async function gotoBill(k, id) { const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
+async function gotoBill(k, id) { if (curTab === 'Shop') { const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); const bb = curBill(id); if (bb) editBill(bb); return; }   /* 在以前的分帳介面裡：照舊打開明細 */
+  const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
   if (!await AccLock.need()) return; const r = DB.acc.recs.find(x => (x.src && x.src.bill === b.id) || x.id === b.acc); if (r) { accEdit(r); return; } billToAcc(b); }
 function shopPlaceHtml(p) {
   const L = []; Object.keys(DB.bills).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id) L.push({k, b}); }));
@@ -165,7 +166,7 @@ function billMore(b) {
 }
 
 /* ---------- 新增：手動或上傳圖片 ---------- */
-function newBill(p) { accEdit(null, {payee: p ? p.name : ''}); }
+function newBill(p) { if (curTab === 'Shop') return newBillOld(p); accEdit(null, {payee: p ? p.name : ''}); }
 function newBillOld(p) { const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
   sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'img') newBillImg(p); else newBillManual(p); }; }
 async function newBillManual(p) {
@@ -174,7 +175,7 @@ async function newBillManual(p) {
   (DB.bills[Shop.sel] = DB.bills[Shop.sel] || []).push(b); shopChanged(); editBill(b, {dropEmpty: true});
 }
 async function newBillImg(p) { const fs = await pickImages(true); if (!fs.length) return; shopFromBlobs(fs, p); }
-async function shopFromBlobs(fs, p) { return accUpload(fs, p); }
+async function shopFromBlobs(fs, p) { return curTab === 'Shop' ? shopFromBlobsOld(fs, p) : accUpload(fs, p); }
 async function shopFromBlobsOld(fs, p) {
   if (!S.aikey) { needAiKey(); return; }
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; } busy(false);
@@ -563,7 +564,7 @@ function openShopSearch() {
 
 /* ---------- 設定 ---------- */
 function openShopSettings() {
-  const sh = sheet({title: '🧾 分帳明細設定', full: true});
+  const sh = sheet({title: '🧾 分帳明細設定', full: true, onClose() { if (curTab === 'Shop') renderShop(); }});
   const list = (key, title, tip) => `<div class="msSec"><div class="msH"><b class="grow">${title}</b><button class="btn sm" data-a="add" data-k="${key}">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">${tip}</div><div class="msL" data-k="${key}">${DB.scfg[key].map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><b class="grow">${esc(n)}</b><button class="btn sm" data-a="ren">✎</button><button class="ic" data-a="del" style="color:var(--danger)" aria-label="刪除">🗑</button></div>`).join('')}</div></div>`;
   const draw = () => { const n = Object.values(DB.bills).reduce((s, L) => s + L.length, 0);
     sh.body.innerHTML = `<div class="msSec"><div class="msH"><b class="grow">人名</b><button class="btn sm" data-a="addP">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">和點餐共用同一份人名，按住 ☰ 拖曳排序</div>
