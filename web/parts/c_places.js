@@ -768,8 +768,19 @@ function openPlace(id, toMenu) {
   const p = DB.places.find(x => x.id === id); if (!p) return; let editT = false, mq = '', mc = '';
   /* 店家頁下面分兩個分頁：📋 菜單（美食）／🧾 消費紀錄（分帳），互不干擾 */
   const nBills = () => Object.values(DB.bills || {}).reduce((t, L) => t + L.filter(b => b.place === p.id).length, 0);
+  /* 消費紀錄＝記帳（同名商家）＋日常點餐＋以前的分帳，全部集中在這裡 */
+  const accR = () => (DB.acc && DB.acc.recs || []).filter(r => (r.payee || '').trim() === p.name && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || '')));
+  const mealR = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id) L.push({k, m}); })); return L; };
+  const nRecs = () => accR().length + mealR().length + nBills();
+  const recsHtml = () => { const A = accR(), ML = mealR(), mine = A.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
+    return `<div class="h3 pTabH"><span class="grow">🧾 消費紀錄 <span class="muted small" style="font-weight:600">${nRecs() ? nRecs() + ' 筆' : ''}</span></span></div>
+      ${!nRecs() ? '<div class="empty">這裡還沒有消費紀錄<br><span class="small">記帳時「商家」選這個地點，或在日常記一餐選這間店，都會出現在這裡</span></div>' : ''}
+      ${A.length ? `<div class="prSecH"><b>📒 記帳</b><span>${A.length} 筆・我的消費 ${money(mine)}</span></div>${A.map(accCard).join('')}` : ''}
+      ${ML.length ? `<div class="prSecH"><b>🍱 日常點餐</b><span>${ML.length} 餐</span></div>${ML.map(({k, m}) => { const ty = (DB.mcfg.types || []).find(t => t.id === m.type) || {}, n = (m.items || []).reduce((t, x) => t + (x.q || 1), 0);
+        return `<button class="prMeal card" data-meal="${k}|${m.id}"><span class="grow"><b>${esc(k.slice(5).replace('-', '/'))} ${esc((ty.icon || '') + ' ' + (ty.name || '一餐'))}</b><small>${n} 份・${esc([...new Set((m.items || []).map(x => (DB.mcfg.people.find(u => u.id === x.who) || {}).name).filter(Boolean))].join('、'))}</small></span><b>${money(mealTotal(m))}</b></button>`; }).join('')}` : ''}
+      ${nBills() ? `<div class="prSecH"><b>🧾 以前的分帳</b></div>${shopPlaceHtml(p).replace(/^<div class="h3 pTabH">[\s\S]*?<\/div>/, '')}` : ''}`; };
   const HM = () => hasMenu(p);
-  let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nBills() ? 'menu' : 'recs');
+  let ptab = !HM() ? 'recs' : toMenu === 'recs' ? 'recs' : toMenu ? 'menu' : ((p.menu || []).length || (p.albums || []).some(a => (a.imgs || []).length) || !nRecs() ? 'menu' : 'recs');
   /* 區域：目前選的區域＋不分區的列 */
   if ((p.menu || []).some(r => r.g)) { const f = fixRegions(p.menu); if (f !== p.menu) { p.menu = f; savePlace(p); } }
   const regsOf = () => { const r = []; (p.menu || []).forEach(x => { if (x.g && !r.includes(x.g)) r.push(x.g); }); return rgSorted(r); };
@@ -873,8 +884,8 @@ function openPlace(id, toMenu) {
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
-      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs ${HM() ? '' : 'hide'}" id="${HM() ? 'menuTop' : 'menuTop2'}"><button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單<em>${(p.menu || []).length || ''}</em></button><button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄<em>${nBills() || ''}</em></button></div>
-      ${ptab === 'recs' ? shopPlaceHtml(p) : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
+      ${HM() ? '' : '<div id="menuTop"></div>'}<div class="pTabs ${HM() ? '' : 'hide'}" id="${HM() ? 'menuTop' : 'menuTop2'}"><button data-pt="menu" class="${ptab === 'menu' ? 'on' : ''}">📋 菜單<em>${(p.menu || []).length || ''}</em></button><button data-pt="recs" class="${ptab === 'recs' ? 'on' : ''}">🧾 消費紀錄<em>${nRecs() || ''}</em></button></div>
+      ${ptab === 'recs' ? recsHtml() : `      <div class="h3 pTabH"><span class="grow">📋 菜單 <span class="muted small" style="font-weight:600">${(p.menu || []).length ? p.menu.length + ' 個品項' : ''}</span></span></div>
       ${job ? `<div class="jobBar"><span class="spin"></span><span class="grow">${esc(job.msg || 'AI 處理中…')}<small>在背景執行中，完成後會自動帶入，可以先離開這個畫面</small></span></div>` : ''}
       <div class="mBtns"><button class="btn pri" data-a="imgs" ${ni ? '' : 'disabled'}>🖼️ 打開菜單圖檔${ni ? `（${nv > 1 ? nv + ' 個版本・' : ''}${ni} 張）` : ''}</button><button class="btn" data-a="albums">🗂️ ${ni ? '管理圖檔' : '加入菜單圖片'}</button>
         <button class="btn olive" data-a="ai" ${job ? 'disabled' : ''}>✨ Gemini 辨識</button><button class="btn olive" data-a="claude" ${job ? 'disabled' : ''}>🤖 Claude 辨識</button><button class="btn olive mWide" data-a="webm" ${job ? 'disabled' : ''}>🌐 上網找菜單</button></div>${S.aikey && aiLeftText() ? `<div class="small muted" style="margin:-.3rem 0 .7rem">${esc(aiLeftText())}（每天 ${AIQ.resetAt()} 重置）</div>` : ''}
@@ -884,7 +895,9 @@ function openPlace(id, toMenu) {
   sh.body.addEventListener('input', e => { const t = e.target; if (t.id === 'mq') { mq = t.value; $('#mBody', sh.body).innerHTML = rowsHtml(); return; }
     if (t.dataset.k) { p.menu[+t.dataset.i][t.dataset.k] = t.value; save(); } });
   sh.body.addEventListener('change', e => { const t = e.target; if (t.dataset.k === 't') { p.menu[+t.dataset.i].t = t.value; save(); } });
-  sh.body.addEventListener('click', async e => { const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
+  sh.body.addEventListener('click', async e => { const rc = e.target.closest('.acR[data-r]'); if (rc) { buzz(8); const r = DB.acc.recs.find(x => x.id === rc.dataset.r); if (r) { await accEdit(r); render(); } return; }
+    const ml = e.target.closest('[data-meal]'); if (ml) { buzz(8); const [k, id] = ml.dataset.meal.split('|'), m = (DB.days[k] || []).find(x => x.id === id); if (m) { Meal.sel = k; const d = ymdDate(k); Meal.ym = [d.getFullYear(), d.getMonth()]; openOrder(m); } return; }
+    const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
     if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'web') openUrl(p.web);
     else if (a === 'show') { while (sheets.length) sheets[sheets.length - 1].close(); selectPlace(p.id, true); }
     else if (a === 'sbNew') { while (sheets.length) sheets[sheets.length - 1].close(); newBill(p); }
@@ -998,4 +1011,4 @@ function initFav() {
     const idx = []; DB.places.forEach((p, i) => { if (ids.includes(p.id)) idx.push(i); }); const by = new Map(DB.places.map(p => [p.id, p])); idx.forEach((i, k) => { DB.places[i] = by.get(ids[k]); });
     DB.places.forEach((p, i) => { if (p.ord !== i) { p.ord = i; savePlace(p); } }); renderFav(); }});
 }
-function updCounts() { const fb = $('#favBadge'); if (fb) fb.textContent = DB.places.length ? (DB.places.length > 99 ? '99+' : DB.places.length) : ''; $('#favSub').textContent = `共 ${DB.places.length} 間收藏 · ${DB.cats.length} 個分類`; $('#recSub').textContent = `共 ${DB.recipes.length} 道食譜`; }
+function updCounts() { const fb = $('#favBadge'); if (fb) fb.textContent = DB.places.length ? (DB.places.length > 99 ? '99+' : DB.places.length) : ''; $('#favSub').textContent = `共 ${DB.places.length} 個地點 · ${DB.cats.length} 個分類`; $('#recSub').textContent = `共 ${DB.recipes.length} 道食譜`; }

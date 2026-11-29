@@ -14,7 +14,7 @@
   window.addEventListener('resize', mapResize);
   Area.init(); renderChips(); updCounts();
   await initMap();
-  if (S.inAcc) { if (AccLock.open()) showTab('Acc'); else { showTab('Acc'); } }
+  showTab('Acc');
   AccLock.paint();
   if (!S.onboard) welcome();
   Upd.boot();

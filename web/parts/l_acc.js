@@ -200,7 +200,7 @@ const AccLock = {
   /* 已經在記帳區、但被上鎖了：把記帳畫面蓋住，要求解鎖；取消就回到日日帳本 */
   async gate() { this.paint(); if (!S.inAcc || this.open() || this.gating) return; this.gating = true;
     while (sheets.length) sheets[sheets.length - 1].close(); document.body.classList.add('accLocked');
-    const ok = await this.need('🔒 記帳已上鎖'); this.gating = false; document.body.classList.remove('accLocked'); if (!ok) leaveAcc(); else this.paint(); },
+    const ok = await this.need('🔒 記帳已上鎖'); this.gating = false; if (ok) document.body.classList.remove('accLocked'); this.paint(); },   /* 取消就保持蓋住，點一下再解鎖 */
   /* 設定頁上的鎖頭按鈕 */
   label() { const has = this.has(), op = this.open(); return !has ? '🔓 未設定密碼・點一下設定' : op ? '🔓 已解鎖・點一下上鎖' : '🔒 已上鎖・點一下解鎖'; },
   paint() { $$('[data-lk]').forEach(b => { b.classList.toggle('on', this.has() && !this.open()); b.innerHTML = this.label(); }); },
@@ -246,12 +246,12 @@ async function accClearPin() {
 /* 進入記帳：有密碼要先解鎖；第一次用而且沒有密碼時推薦設定（不強制） */
 async function enterAcc(tab) {
   if (!await AccLock.need()) return false;
-  S.inAcc = true; saveS(); document.body.classList.add('mAcc'); showTab(tab || 'Acc');
+  S.inAcc = true; document.body.classList.add('mAcc'); showTab(tab || 'Acc');
   if (!AccLock.has() && !S.accPinAsked) { S.accPinAsked = 1; saveS(); setTimeout(async () => {
     if (await ask('記帳・對帳裡有你的收支和帳戶資料。\n建議設定一組 6 位數密碼（可以用指紋解鎖），進入前要先解鎖。\n不設定也可以照常使用，之後可以到 記帳 → 設定 → 上鎖 再設定。', '設定密碼')) accSetPin(); }, 500); }
   return true;
 }
-function leaveAcc() { S.inAcc = false; saveS(); document.body.classList.remove('mAcc'); showTab('Set'); toast('已回到日日帳本'); }
+function leaveAcc() { showTab('Set'); }
 
 /* ---------- 帳戶餘額 ---------- */
 function acctFlow(r, id) {   /* 這筆紀錄讓帳戶 id 增減多少 */
@@ -282,7 +282,7 @@ function renderAcc() {
   const net = {}, trD = {}; mon.forEach(r => { if (r.type !== 'tr') net[r.d] = (net[r.d] || 0) + accSign(r) * accMine(r); else trD[r.d] = 1; });
   let cells = ''; for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7, v = net[k];
-    cells += `<button class="cd ${k === Acc.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${v ? `<em class="acN ${v > 0 ? 'pos' : ''}">${v > 0 ? '+' : ''}${Math.abs(v) >= 100000 ? +(v / 10000).toFixed(Math.abs(v) >= 1000000 ? 0 : 1) + '萬' : Math.round(v).toLocaleString('en-US')}</em>` : trD[k] ? '<em class="acN tr">轉帳</em>' : ''}</button>`; }
+    cells += `<button class="cd ${k === Acc.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${v ? (() => { const t = (v > 0 ? '+' : '') + Math.round(v).toLocaleString('en-US'); return `<em class="acN ${v > 0 ? 'pos' : ''} ${t.length >= 10 ? 'n10' : t.length >= 8 ? 'n8' : t.length >= 7 ? 'n7' : ''}">${t}</em>`; })() : trD[k] ? '<em class="acN tr">轉帳</em>' : ''}</button>`; }
   const debts = accDebts(), dIds = pOrder(Object.keys(debts)), lossM = mon.filter(r => r.type === 'loss').reduce((t, r) => t + (+r.amt || 0), 0);
   const L = (Acc.day ? mon.filter(r => r.d === Acc.day) : mon).slice().sort(recSort);
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
@@ -324,10 +324,14 @@ async function useTpl(t) {
   await accEdit(null, pre);
 }
 function initAcc() {
-  initAccMap();
-  if (S.inAcc) document.body.classList.add('mAcc');
-  $('#accNew').onclick = () => { buzz(15); accEdit(null); };
-  $('#accImp').onclick = () => { buzz(10); accImportBills(); };
+  initAccMap(); $('#amCats').onclick = () => { buzz(12); showTab('Fav'); };
+  S.inAcc = true; document.body.classList.add('mAcc');   /* 日日帳本和記帳・對帳已經合併成同一個畫面 */
+  /* 記帳頁上方：＋記一筆（記一筆／上傳明細）、🍱 記日常（記一餐／購物清單）、記帳／日常／分析切換 */
+  document.addEventListener('click', e => { const h = e.target.closest('[data-h],.accVw [data-v]'); if (!h || !h.closest('.accHd')) return; buzz(12);
+    if (h.dataset.v) { showTab(h.dataset.v); return; }
+    if (h.dataset.h === 'new') accNewMenu(); else if (h.dataset.h === 'daily') dailyMenu(); });
+  /* 記帳上鎖時：記帳、資產、分析、地圖的畫面蓋住，點一下就跳出解鎖 */
+  document.addEventListener('click', e => { if (!document.body.classList.contains('accLocked') || AccLock.open()) return; const pg = e.target.closest('.page[id^="pgAcc"]'); if (!pg) return; e.preventDefault(); e.stopPropagation(); AccLock.gate(); }, true);
   $('#accFind').onclick = () => { buzz(10); accSearch(); };
   $('#accToday').onclick = () => { buzz(10); const d = new Date(); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = ymd(d); renderAcc(); };
   $('#accSettle').onclick = () => { buzz(10); accPickSettle(); };
@@ -344,7 +348,6 @@ function initAcc() {
     else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'outBk') accOutBreak(); });
   $('#accABody').addEventListener('click', accAssetClick); $('#accEye').onclick = () => { buzz(15); Acc.showAmt = !Acc.showAmt; renderAccAsset(); };
   $('#accSBody').addEventListener('click', accStatClick);
-  $('#accCBody').addEventListener('click', accCfgClick);
 }
 
 /* ---------- 類別選擇（母分類 → 子分類） ---------- */
@@ -492,7 +495,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="lbl">商家／對象</div><button class="acPayee" data-a="payee">${r.payee ? `<b>${esc(r.payee)}</b>` : '<span class="muted">選擇店名，或自訂名稱（例如：台灣電力公司）</span>'}<i>›</i></button>${r.payee && !isPcatPayee(r.payee) && r.type !== 'tr' ? (storeLoc(r.payee) ? `<div class="pyLocT on">📍 已連結地圖${storeLoc(r.payee).addr ? '・' + esc(storeLoc(r.payee).addr) : ''}</div>` : '<button class="pyLocT" data-a="pinP">📌 這個地點還沒有地圖位置，點這裡釘選</button>') : ''}
         <div class="lbl">${r.type === 'in' ? '收進哪個帳戶' : '付款帳戶'}</div>${r.type === 'out' && payer !== me && sp.length ? `<div class="acOther">👤 這筆是 <b>${esc(aWho(payer).name)}</b> 先付的，<b>不會從你的帳戶扣錢</b>，也不用選付款帳戶。<small>之後要還錢時按「🤝 對帳」，再選從哪個帳戶、用什麼方式付（例如行動支付轉帳）。</small></div>` : acctPickerHtml(r.acct, 'acct', r.fund)}`}
         ${r0 && Object.keys(r.settled || {}).length ? `<div class="acSetl">${Object.keys(r.settled).map(p => `<div class="row" style="gap:.5rem"><span class="grow">✓ 已和 ${esc(aWho(p).name)} 結清</span><button class="btn sm" data-unst="${p}">改回未結清</button></div>`).join('')}</div>` : ''}
-        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button><button class="btn" data-a="fromBill">📥 從分帳帶入</button></div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
+        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '用分帳方式輸入'}</button>${Object.keys(DB.bills || {}).some(k => (DB.bills[k] || []).length) ? '<button class="btn" data-a="fromBill">📥 從以前的分帳帶入</button>' : '<button class="btn" data-a="upBill">📷 上傳明細照片</button>'}</div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
         ${tr ? '' : accInvHtml(r)}
         <div class="lbl">圖片</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入圖片</small></button></div>
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
@@ -536,6 +539,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addImg') { const fs = await pickImages(true); if (!fs.length) return; busy('加入圖片…'); try { for (const f of fs) r.imgs.push(await imgStore(f, 2000)); } finally { busy(false); } draw(); }
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
+      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         editBill(b, {detached: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note; r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat || r.cat === firstCat(r.type)) r.cat = x.cat;
           if (x.split.length) { r.split = x.split; who = x.split.map(s2 => s2.p); custom = {}; x.split.forEach(s2 => { custom[s2.p] = s2.amt; }); mode = x.split.some((s2, i, A2) => Math.abs(s2.amt - A2[0].amt) > 0.011) ? 'custom' : 'even'; }
@@ -685,7 +691,7 @@ function accGuessCat(b) {
 /* 分帳明細 → 備註（日常「模板二」的寫法：每個人列自己的品項和小計；平台費、包材費、整單折扣照分帳方式分攤） */
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 購物方式：${b.way || '實體店購物'}`, ''];
-  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n').replace(/\n(小計：[^\n]+)\n(?!合計)/g, '\n$1\n\n'); }
+  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
   (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}`); });
   (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
 }
@@ -948,16 +954,23 @@ async function accMapInit() {
     AM.map.on('error', () => {}); AM.fit = true;
     if (S.amNorth !== false) AM.map.touchZoomRotate.disableRotation();
     AM.map.on('rotate', () => { const n = $('#amNorth i'); if (n) n.style.transform = `rotate(${-AM.map.getBearing()}deg)`; });
-    $('.amMapBox').insertAdjacentHTML('beforeend', `<div class="amFabs l"><button class="fab glass" data-m="in" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab glass" data-m="out" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div><div class="amFabs"><button class="fab glass ${S.amNorth !== false ? 'on' : ''}" data-m="north" id="amNorth" aria-label="固定朝北"><i><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" fill="currentColor"/><path d="M12 21l-4-9h8z"/></svg></i></button><button class="fab glass" data-m="me" id="amMe" aria-label="目前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>`);
+    $('.amMapBox').insertAdjacentHTML('beforeend', `<div class="amFabs l"><button class="fab glass" data-m="in" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab glass" data-m="out" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button class="fab glass txt" data-m="3d" id="am3d" aria-label="2D／3D 切換">${S.am3d ? '2D' : '3D'}</button></div><div class="amFabs"><button class="fab glass ${S.amNorth !== false ? 'on' : ''}" data-m="north" id="amNorth" aria-label="固定朝北"><i><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" fill="currentColor"/><path d="M12 21l-4-9h8z"/></svg></i></button><button class="fab glass" data-m="me" id="amMe" aria-label="目前位置"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button class="fab glass" data-m="full" id="amFull" aria-label="全螢幕地圖"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`);
     $('.amMapBox').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; buzz(10); const m = b.dataset.m, M2 = AM.map;
       if (m === 'in') M2.zoomIn({duration: 250}); else if (m === 'out') M2.zoomOut({duration: 250});
       else if (m === 'north') { S.amNorth = S.amNorth === false; saveS(); b.classList.toggle('on', S.amNorth); M2.easeTo({bearing: 0, pitch: 0, duration: 400}); if (S.amNorth) M2.touchZoomRotate.disableRotation(); else M2.touchZoomRotate.enableRotation(); toast(S.amNorth ? '🧭 固定朝北' : '可以用兩指旋轉地圖'); }
-      else if (m === 'me') accMapLocate(); });
+      else if (m === 'me') accMapLocate();
+      else if (m === '3d') { S.am3d = !S.am3d; saveS(); b.textContent = S.am3d ? '2D' : '3D'; M2.easeTo({pitch: S.am3d ? 55 : 0, duration: 500}); }
+      else if (m === 'full') amFull(); });
+    if (S.am3d) AM.map.once('load', () => AM.map.easeTo({pitch: 55, duration: 0}));
     accGSInit(); AM.map.on('click', () => { const b = $('#amGR'); if (b) b.classList.add('hide'); const i = $('#amGQ'); if (i) i.blur(); });
     /* 一進到記帳的地圖就定位到現在的位置 */
     AM.map.once('load', () => accMapLocate('entry'));
   } catch (e) { $('#accMap').innerHTML = '<div class="empty">這台裝置不支援地圖</div>'; }
 }
+/* 地圖滿版：整個手機螢幕都是地圖；再按一次或按返回鍵回來 */
+function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on);
+  const b = $('#amFull'); if (b) b.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  setTimeout(() => AM.map && AM.map.resize(), 60); setTimeout(() => AM.map && AM.map.resize(), 320); }
 function accMapMarks(L) { if (!AM.map) return; AM.marks.forEach(m => m.remove()); AM.marks = [];
   const P = L.filter(o => o.loc); P.forEach(o => { const c = amCat(o.cat), e = el(`<button class="amPin ${AM.sel === o.n ? 'sel' : ''}" style="--c:${c.color}"><span><i>${esc(c.icon)}</i></span><b>${esc(o.n)}</b></button>`);
     e.onclick = ev => { ev.stopPropagation(); buzz(10); accMapSelect(o.n, false); };
@@ -1005,15 +1018,16 @@ function accGSCard(r) { const has = accGSHas(r);
     if (a === 'add') { sh.close(); accGSAdd(r); } else if (a === 'nav') navTo(r); else if (a === 'gm') openUrl(gmUrl(r)); }; }
 function accGSAdd(r) { addDraft(Object.assign({}, r), p => { AM.sel = p.name; AM.fit = false; renderAccMap().then(() => { accGSMarks(false); accGSList(); const R = $('#amGR'); if (R) R.classList.add('hide'); setTimeout(() => accMapSelect(p.name, false), 250); }); }); }
 /* 選一間店：地圖上標出來（標籤放大），再打開店家卡片 */
-function accMapSelect(n, fly) { AM.sel = n; AM.marks.forEach(m => m.getElement().classList.toggle('sel', m._n === n)); $$('#accMList .amR').forEach(r => r.classList.toggle('sel', r.dataset.st === n));
+function accMapSelect(n, fly, noCard) { AM.sel = n; AM.marks.forEach(m => m.getElement().classList.toggle('sel', m._n === n)); $$('#accMList .amR').forEach(r => r.classList.toggle('sel', r.dataset.st === n));
   const lc = storeLoc(n); if (lc && AM.map && fly !== false) { $('#pgAccM .pgBody').scrollTo({top: 0, behavior: 'smooth'}); AM.map.flyTo({center: [lc.lon, lc.lat], zoom: Math.max(AM.map.getZoom(), 16), duration: 650}); }
-  accStoreCard(n); }
+  if (noCard) return; const P = (DB.places || []).find(x => x.name === n); if (P) openPlace(P.id); else accStoreCard(n); }   /* 收藏的地點：打開地點頁（菜單＋消費紀錄）；只有記帳的商家：打開商家卡片 */
 /* 從其他地方（例如商家名單）跳到記帳的地圖，標出這間店 */
 function accMapFocus(n) { while (sheets.length) sheets[sheets.length - 1].close(); AM.f = 'all'; AM.q = ''; AM.area = null; AM.sel = n;
-  (async () => { if (!S.inAcc) { if (!await enterAcc('AccM')) return; } else showTab('AccM'); setTimeout(() => accMapSelect(n, true), 350); })(); }
+  (async () => { if (!S.inAcc) { if (!await enterAcc('AccM')) return; } else showTab('AccM'); setTimeout(() => accMapSelect(n, true, true), 350); })(); }
 /* 一間店：店名、地址、位置、記帳明細；可以改店名（同步到所有區） */
 function accStoreCard(n) {
-  const sh = sheet({title: '🏪 ' + n, foot: `<button class="btn" data-a="ren">✎ 改店名</button><button class="btn" data-a="pin">📍 ${storeLoc(n) ? '更改位置' : '釘選位置'}</button>`});
+  const P0 = (DB.places || []).find(x => x.name === n);
+  const sh = sheet({title: '🏪 ' + n, foot: `${P0 ? '<button class="btn pri" data-a="detail">📋 詳細・菜單</button>' : ''}<button class="btn" data-a="ren">✎ 改名稱</button><button class="btn" data-a="pin">📍 ${storeLoc(n) ? '改位置' : '釘選位置'}</button>`});
   const draw = () => { const lc = storeLoc(n), R = DB.acc.recs.filter(r => (r.payee || '').trim() === n && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || ''))), sum = R.reduce((t, r) => t + (r.type === 'out' || r.type === 'loss' ? accMine(r) : 0), 0);
     const P = (DB.places || []).find(x => x.name === n), tw = lc ? amTown({loc: lc}) : null;
     sh.el.querySelector('.shH b, .shT, h2') && (sh.el.querySelector('.shH b, .shT, h2').textContent = '🏪 ' + n);
@@ -1024,6 +1038,7 @@ function accStoreCard(n) {
     if (t.dataset.a === 'unpin') { if (!await ask(`取消「${n}」在地圖上的位置？`, '取消釘選', true)) return; delete DB.acc.locs[n]; saveAcc(); sh.close(); renderAccMap(); return; }
     if (t.dataset.r) { const r = DB.acc.recs.find(x => x.id === t.dataset.r); if (r) { await accEdit(r); draw(); renderAccMap(); } } };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'detail') { const P = (DB.places || []).find(x => x.name === n); if (P) openPlace(P.id); return; }
     if (b.dataset.a === 'pin') { if (await accPinStore(n)) { sh.close(); renderAccMap(); } return; }
     if (b.dataset.a === 'ren') { const nv = ((await askText('店家名稱（會同步到地圖、日常、分帳、發票、記帳）', n)) || '').trim(); if (!nv || nv === n) return;
       const P = (DB.places || []).find(x => x.name === n), c = storeRefs(n), onlyAcc = !c.map && !c.meal && !c.list && !c.bill && !c.inv;
@@ -1097,8 +1112,7 @@ function accPeopleEdit() {
 }
 function renderAccCfg() {
   const box = $('#accCBody'); if (!box || !DB.acc) return; const pc = S.pc || {}, gi = (() => { try { return JSON.parse(NB.gInfo ? NB.gInfo() : '{}'); } catch (e) { return {}; } })();
-  box.innerHTML = `<div class="setG"><h3>功能區</h3><div class="setC"><button class="recCard" data-a="leave"><span class="rcI">🍽️</span><span class="rcT"><b>回到日日帳本</b><small>地圖、日常、分帳、發票</small></span><span class="rcGo">切換 ›</span></button></div></div>
-    <div class="setG"><h3>上鎖</h3><div class="setC">
+  box.innerHTML = `<div class="setG"><h3>上鎖</h3><div class="setC">
       <button class="setR" data-a="lkSet" style="width:100%;text-align:left"><span class="gRi">🔑</span><div class="t"><b>${AccLock.has() ? '更改密碼' : '設定密碼'}</b><small>${AccLock.has() ? '要先輸入目前的密碼' : '6～16 位數字；不設定也可以使用'}</small></div><span class="chev">›</span></button>
       ${AccLock.has() ? `${AccLock.app() && NB.lockBioOk && NB.lockBioOk() ? `<button class="setR" data-a="lkBio" style="width:100%;text-align:left"><span class="gRi">👆</span><div class="t"><b>可以用指紋／臉部解鎖</b><small>解鎖時自動跳出指紋，也可以改用密碼；關掉要先驗證密碼</small></div><span class="sw2 ${S.accBio !== false ? 'on' : ''}"></span></button>` : ''}
       <div class="setR" style="cursor:default"><span class="gRi">🛡️</span><div class="t"><b>自動上鎖</b><small>螢幕關閉、或從最近使用把 App 滑掉再打開，都會馬上上鎖。連續輸錯 5 次要等待，時間會越來越長。</small></div></div>
@@ -1108,13 +1122,12 @@ function renderAccCfg() {
       <button class="setR" data-a="qNotif" style="width:100%;text-align:left"><span class="gRi">🔔</span><div class="t"><b>通知欄快速記帳</b><small>通知欄常駐三顆按鈕（＋支出／＋收入／⭐常用），跟桌面小工具一樣</small></div><span class="sw2 ${S.qNotif ? 'on' : ''}"></span></button>
       <button class="setR" data-a="wHide" style="width:100%;text-align:left"><span class="gRi">👁</span><div class="t"><b>小工具和通知顯示金額</b><small>關掉後桌面小工具、通知只顯示 $ ••••</small></div><span class="sw2 ${S.wHide ? '' : 'on'}"></span></button>
       <div class="setR" style="cursor:default"><span class="gRi">📱</span><div class="t"><b>桌面小工具、控制中心按鈕</b><small>桌面：長按空白處 →「小工具」→ 日日帳本。控制中心：下拉兩次 → 編輯（鉛筆）→ 把「記一筆」「常用記帳」拖進去。</small></div></div></div></div>` : ''}
-    <div class="setG"><h3>說明</h3><div class="setC"><button class="setR" data-a="guide" style="width:100%;text-align:left"><span class="gRi">📖</span><div class="t"><b>記帳 圖解說明</b><small>記一筆、常用、欠款對帳、資產、分析、備份換機</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>分帳的人</h3><div class="setC"><div class="setR col"><div class="t"><b>我是誰</b><small>分帳、對帳時「我」是哪一個人（記帳自己的名單，和日常點餐分開）</small></div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-me="${u.id}" class="${accMe() === u.id ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}</div></div>
       <div class="setR col"><div class="t"><b>🔗 同一個人，不同綽號</b><small>例如日常點餐叫「阿明」、記帳叫「明哥」：設定後分帳匯入記帳會自動對到同一個人，欠款、對帳也算在一起</small></div>
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
       <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>分類</h3><div class="setC">
+    <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
@@ -1352,3 +1365,29 @@ function accOutBreak() { const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).pa
     + days.map(g => `<div class="obD"><span>${esc(g.d.slice(5).replace('-', '/'))}</span><b>${money(g.L.reduce((s, r) => s + accMine(r), 0))}</b></div>` + g.L.map(r => { const sp = (r.split || []).length, payer = r.payer || me;
       return `<div class="obR"><span class="grow"><b>${esc(r.payee || accCat(r).n)}</b><small>${sp ? `總額 ${money(r.amt)}・${payer === me ? '我付' : esc(aWho(payer).name) + ' 付'}・${sp} 人分` : '自己的'}</small>${sp ? (payer === me ? (r.split || []).filter(x => x.p !== me).map(x => { const ok = (r.settled || {})[x.p]; return `<span class="acChip ${ok ? 'ok' : 'wait'}">${esc(aWho(x.p).name)} 欠我 ${money(x.amt)}・${ok ? '已收 ✓' : '未收'}</span>`; }).join('') : (() => { const ok = (r.settled || {})[payer]; return `<span class="acChip ${ok ? 'ok' : 'neg'}">我欠 ${esc(aWho(payer).name)} ${money(-accOwe(r, payer))}・${ok ? '已還 ✓' : '未還'}</span>`; })()) : ''}</span><b>${money(accMine(r))}</b></div>`; }).join('')).join('')
     + `<div class="obD tot"><span>合計</span><b>${money(tot)}</b></div>`}); }
+
+/* ---------- ＋記一筆 的兩個選項 ---------- */
+function accNewMenu() {
+  const sh = sheet({title: '＋ 記一筆', html: `<div class="optCards">
+    <button class="optCard" data-o="man"><span class="ocI">✏️</span><span class="ocT"><b>記一筆</b><small>自己輸入金額、類別、付款帳戶，也可以分帳</small></span><span class="chev">›</span></button>
+    <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>拍收據、外送或購物截圖，AI 讀出每個品項，再選每一項是誰的</small></span><span class="chev">›</span></button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
+/* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
+async function accUpload() {
+  if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
+  const fs = await pickImages(true); if (!fs.length) return;
+  busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; }
+  const b = {id: 'x' + uid(), place: '', pname: '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
+  busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
+  try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);
+  const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
+  editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
+    const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* ---------- 🍱 記日常 的兩個選項 ---------- */
+function dailyMenu() {
+  const sh = sheet({title: '🍱 記日常', html: `<div class="optCards">
+    <button class="optCard" data-o="meal"><span class="ocI">🍱</span><span class="ocT"><b>記一餐</b><small>選餐別和店家，幫大家點餐、算每個人要付多少</small></span><span class="chev">›</span></button>
+    <button class="optCard" data-o="list"><span class="ocI">🛒</span><span class="ocT"><b>購物清單</b><small>記下要買的東西，買到就勾掉</small></span><span class="chev">›</span></button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); const o = b.dataset.o; if (curTab !== 'Meal') showTab('Meal');
+    setTimeout(() => { if (o === 'meal') $('#mealBody').dispatchEvent(new CustomEvent('fm:addMeal')); else newList(); }, 120); }; }

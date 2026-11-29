@@ -1083,8 +1083,6 @@ h1,h2,h3,.gTitle,.wlSub{text-wrap:balance}
 .accCard2{background:linear-gradient(135deg,color-mix(in srgb,#6f7d3c 16%,var(--surface)),var(--surface) 75%)}.accCard2 .rcI{border-color:color-mix(in srgb,#6f7d3c 40%,transparent)}
 
 /* ---------- 記帳區：獨立功能區的底部分頁 ---------- */
-body:not(.mAcc) #tabbar .accT{display:none}
-body.mAcc #tabbar button:not(.accT){display:none}
 .acType.three{grid-template-columns:repeat(3,1fr)}.acType button[data-ty="tr"].on{color:#5d7f86}
 .acAmt.tr{background:color-mix(in srgb,#5d7f86 10%,var(--surface));border-color:color-mix(in srgb,#5d7f86 30%,transparent)}.acAmt.tr b{color:#4a6b72}
 .acRow2{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:.8rem}.acRow2 .btn{justify-content:center;padding:.6rem .3rem;font-size:.9rem;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;border-radius:6px}
@@ -1609,3 +1607,22 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
 .acR>.acM>.acMeta{grid-column:2/4;grid-row:2}
 .acR>.acM>.acNoteL{grid-column:2/4}
 .acR>.acLns{grid-column:1/-1}
+/* 月曆金額：位數多時字變小，萬位數、十萬位數也能完整顯示 */
+.acCal .cd .acN.n7{font-size:.54rem;letter-spacing:-.03em}.acCal .cd .acN.n8{font-size:.48rem;letter-spacing:-.04em}.acCal .cd .acN.n10{font-size:.41rem;letter-spacing:-.05em}
+.acCal .cd{padding-left:1px;padding-right:1px}
+/* 記帳頁上方：記帳／日常／分析切換 */
+.accHd .accVw{display:grid!important;grid-template-columns:repeat(3,1fr);margin:.1rem 0 .5rem}.accHd .accVw button{padding:.55rem .2rem!important;font-size:.9rem!important;font-weight:800;white-space:nowrap}
+.accHd .pgTools.one{display:grid;grid-template-columns:1fr}.accHd .pgTools.one .btn{justify-content:center}
+.accHd .pgTools.four .btn{font-size:.84rem;white-space:nowrap;padding-left:.2rem;padding-right:.2rem;justify-content:center}
+.optCards{display:flex;flex-direction:column;gap:.6rem}
+.optCard{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.85rem .9rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.optCard:active{transform:scale(.98)}.optCard .ocI{font-size:1.7rem;flex:none;width:2.6rem;text-align:center}.optCard .ocT{flex:1;min-width:0}.optCard b{display:block;font-size:1.02rem}.optCard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45;margin-top:.15rem}
+/* 地點地圖：高一點、六顆按鈕左右對稱、可以滿版 */
+.amMapBox{height:min(64vh,560px)!important}
+.amFabs{gap:.5rem}.amFabs .fab{width:2.9rem;height:2.9rem;min-width:2.9rem;border-radius:8px}.amFabs .fab.txt{font-weight:900;font-size:.9rem;color:var(--text)}
+.amMapBox.full{position:fixed!important;inset:0;height:auto!important;z-index:70;border-radius:0!important;margin:0!important;border:0!important}
+body.amFullOn #tabbar{display:none}
+body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bottom))}
+/* 地點頁的消費紀錄：記帳、日常點餐、以前的分帳 */
+.prSecH{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.9rem 0 .45rem;padding-bottom:.3rem;border-bottom:1px solid var(--border-soft)}.prSecH b{font-size:.95rem}.prSecH span{color:var(--muted);font-size:.8rem;font-weight:700}
+.prMeal{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.7rem .8rem;margin-bottom:.5rem;color:var(--text)}.prMeal small{display:block;color:var(--muted);font-size:.76rem}.prMeal>b{flex:none;color:#a8472f}

@@ -1,6 +1,6 @@
 <body>
 <div id="app">
-  <section class="page on" id="pgMap">
+  <section class="page" id="pgMap">
     <div id="map"></div>
     <div class="mapTop">
       <div class="mTopRow"><div id="mSearch" class="glass">
@@ -26,7 +26,7 @@
   </section>
 
   <section class="page" id="pgFav">
-    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div><div class="phBtns"><button class="btn sm foldAll" id="favFold">全部收合</button><button class="btn sm" id="favCats">管理分類</button></div></div>
+    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地點地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div><div class="phBtns"><button class="btn sm foldAll" id="favFold">全部收合</button><button class="btn sm" id="favCats">管理分類</button></div></div>
     <div class="pgBody"><div class="pgInner">
       <div class="searchBox" style="margin-bottom:.9rem"><input id="favQ" type="search" placeholder="搜尋名稱、地址、菜單品項…"></div>
       <div id="favList" class="noSel"></div>
@@ -39,12 +39,12 @@
   </section>
 
   <section class="page" id="pgShop">
-    <div class="pgHead two"><div class="phRow"><h1>購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
+    <div class="pgHead two"><div class="phRow"><button class="favBack" id="shopBack" aria-label="回設定"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>以前的購物分帳</h1><div class="sub" id="shopSub"></div></div><div class="shopAdd top"><button class="btn pri" id="shopNewImg">📷 上傳明細</button><button class="btn" id="shopNewMan">✏️ 手動輸入</button></div><div class="pgTools"><button class="btn" id="shopFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="shopToday">📅 今天</button><button class="btn" id="shopSet" aria-label="設定">⚙️ 設定</button></div><div id="shopJobs" hidden></div></div>
     <div class="pgBody"><div class="pgInner" id="shopBody"></div></div>
   </section>
 
   <section class="page" id="pgMeal">
-    <div class="pgHead two"><div class="phRow"><h1>今天的安排</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" id="mealAddBtn">🍱 記一餐</button><button class="btn" id="listAddBtn">🛒 購物清單</button></div><div class="pgTools"><button class="btn" id="mealFind" aria-label="搜尋紀錄">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealSet" aria-label="設定">⚙️ 設定</button></div></div>
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealExp">📤 匯出</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
     <div class="pgBody"><div class="pgInner" id="mealBody"></div></div>
   </section>
 
@@ -56,12 +56,12 @@
     </div></div>
   </section>
 
-  <section class="page" id="pgAcc">
-    <div class="pgHead two"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSub"></div></div><div class="shopAdd top"><button class="btn pri" id="accNew">＋ 記一筆</button><button class="btn" id="accImp">📥 從分帳匯入</button></div><div class="pgTools four"><button class="btn" id="accFind">🔍 搜尋</button><button class="btn" id="accToday">📅 今天</button><button class="btn" id="accTr">🔄 轉帳</button><button class="btn" id="accSettle">🤝 對帳</button></div></div>
+  <section class="page on" id="pgAcc">
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="on">📒 記帳</button><button data-v="Meal" class="">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="accFind">🔍 搜尋</button><button class="btn" id="accToday">📅 今天</button><button class="btn" id="accTr">🔄 轉帳</button><button class="btn" id="accSettle">🤝 對帳</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accBody"></div></div>
   </section>
   <section class="page" id="pgAccM">
-    <div class="pgHead"><div class="grow"><h1>地點地圖</h1><div class="sub" id="accMSub"></div></div></div>
+    <div class="pgHead"><div class="grow"><h1>地點地圖</h1><div class="sub" id="accMSub"></div></div><div class="phBtns"><button class="btn sm" id="amCats">🗂️ 管理分類</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accMBody"><div class="amMapBox card"><div id="accMap"></div></div><div id="accMList"></div></div></div>
   </section>
   <section class="page" id="pgAccA">
@@ -69,30 +69,21 @@
     <div class="pgBody"><div class="pgInner" id="accABody"></div></div>
   </section>
   <section class="page" id="pgAccS">
-    <div class="pgHead"><div class="grow"><h1>消費分析</h1><div class="sub" id="accSSub"></div></div><button class="btn sm" id="accSExp" onclick="accReportAsk()">📤 匯出報告</button></div>
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="accSSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="">🍱 日常</button><button data-v="AccS" class="on">📊 分析</button></div><div class="pgTools one"><button class="btn" id="accSExp" onclick="accReportAsk()">📤 匯出分析報告（PDF・圖片・Excel）</button></div></div>
     <div class="pgBody"><div class="pgInner" id="accSBody"></div></div>
-  </section>
-  <section class="page" id="pgAccC">
-    <div class="pgHead"><div class="grow"><h1>記帳設定</h1><div class="sub">分類、帳戶、匯出、雲端備份</div></div></div>
-    <div class="pgBody"><div class="pgInner" id="accCBody"></div></div>
   </section>
 
   <section class="page" id="pgSet">
-    <div class="pgHead"><div class="grow"><h1>設定</h1><div class="sub">日日帳本 · 美食、日常、購物分帳與發票</div></div></div>
+    <div class="pgHead"><div class="grow"><h1>設定</h1><div class="sub">日日帳本 · 記帳、日常、地圖、發票</div></div></div>
     <div class="pgBody"><div class="pgInner" id="setBody"></div></div>
   </section>
 
   <nav id="tabbar">
-    <button data-tab="Map" class="on"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
-    <button data-tab="Meal"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M8 14.5l2.4 2.3L16 12.5"/></svg>日常</button>
-    <button data-tab="Shop"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>分帳</button>
+    <button data-tab="AccM"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
+    <button data-tab="AccA"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20h17"/></svg>資產</button>
+    <button data-tab="Acc" class="on"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 3.5v17M11.5 8h5M11.5 12h5"/></svg>記帳</button>
     <button data-tab="Inv"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8"/><path d="M8 15h2M12 15h1M15 15h1M8 17.5h1M11 17.5h2M15 17.5h1"/></svg>發票</button>
     <button data-tab="Set"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
-  <button data-tab="AccM" class="accT"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>地圖</button>
-  <button data-tab="Acc" class="accT"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 3.5v17M11.5 8h5M11.5 12h5"/></svg>記帳</button>
-    <button data-tab="AccA" class="accT"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 12 4l8.5 5.5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3.5 20h17"/></svg>資產</button>
-    <button data-tab="AccS" class="accT"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>分析</button>
-    <button data-tab="AccC" class="accT"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
 
   </nav>
 </div>

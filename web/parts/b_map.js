@@ -130,7 +130,7 @@ function hideCard() { $('#mCard').classList.remove('on'); $$('.mapFabs').forEach
 function clearSel() { M.sel = null; M.draft = null; if (M.temp) { M.temp.remove(); M.temp = null; } hideCard(); syncMarkers(); if (S.area && !Area.hideList) Area.card(); }
 function mapBack() { if (curTab !== 'Map') return false; if (!$('#mResults').classList.contains('hide')) { hideResults(); return true; } if (M.sel || M.draft) { clearSel(); return true; } if (S.area) { Area.set(null); return true; } return false; }
 function selectPlace(id, fly) {
-  const p = DB.places.find(x => x.id === id); if (!p) return; if (curTab !== 'Map') showTab('Map');
+  const p = DB.places.find(x => x.id === id); if (!p) return; if (typeof accMapFocus === 'function') { accMapFocus(p.name); return; }   /* 合併後：改到記帳的地點地圖標出這個地點 */
   if (M.filter !== 'all' && (DB.cats.some(c => c.id === p.cat) ? p.cat : '') !== M.filter) { M.filter = 'all'; renderChips(); }
   M.draft = null; if (M.temp) { M.temp.remove(); M.temp = null; } M.sel = id; syncMarkers(); buzz(10); if (fly) flyTo(p.lat, p.lon, 16);
   const c = catOf(p.cat), n = (p.menu || []).length, ni = imgCount(p);

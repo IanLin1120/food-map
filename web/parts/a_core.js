@@ -206,6 +206,8 @@ window.__back = function () {
   if ($('#viewer').classList.contains('on')) { Viewer.close(); return true; }
   if (sheets.length) { sheets[sheets.length - 1].close(); return true; }
   /* 記帳區：返回只在記帳區裡面切換，不會跑到地圖 */
+  if (document.body.classList.contains('amFullOn')) { amFull(false); return true; }
+  if (curTab === 'Fav') { showTab('AccM'); return true; } if (curTab === 'Rec' || curTab === 'Shop') { showTab('Set'); return true; } if (curTab === 'Meal' || curTab === 'AccS') { showTab('Acc'); return true; }
   if (document.body.classList.contains('mAcc')) { if (curTab !== 'Acc') { showTab('Acc'); return true; } return false; }
   if (typeof mapBack === 'function' && mapBack()) return true;
   if (curTab !== 'Map') { showTab('Map'); return true; }

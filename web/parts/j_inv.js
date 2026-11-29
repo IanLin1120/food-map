@@ -315,8 +315,8 @@ function openInvDetail(no) {
         ${Math.abs(sum - numP(v.total)) > 0.5 && v.total ? `<div class="blWarn" style="margin:.5rem 0 0">⚠️ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計 ${money(sum)} 和消費金額不同${v.src === 'qr' ? '（右邊 QR 可能沒掃到，可以再掃一次）' : ''}</div>` : `${ds.length || od.length || fe.length || its.some(x => +x.amt < 0) ? `<div class="blOk" style="margin:.5rem 0 0">✅ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計和消費金額一致</div>` : ''}`}`
         : `<div class="empty" style="padding:1rem">這張發票還沒有品項明細<br><span class="small">按「＋ 品項」手動輸入，或用截圖、協助工具補上</span></div>`}
       <button class="btn block" data-a="fromBill" style="margin-top:.8rem">📥 用消費明細的內容取代品項和折扣</button>
-      ${b ? `<button class="invLink card" data-a="open"><span>✓ 已拿去分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button><div class="small muted" style="margin-top:.35rem">修改發票不會自動改到已經做好的分帳</div>` : ''}`;
-    $('[data-a="split"]', sh.foot).textContent = b ? '🧾 打開分帳' : '🧾 拿去分帳'; };
+      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${money(ar.amt)}</span><b>打開 ›</b></button>` : b ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
+    $('[data-a="split"]', sh.foot).textContent = invAccRec(v) ? '📒 打開記帳' : '📒 記成一筆帳'; };
   draw();
   const save = () => { invChanged(); draw(); };
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
@@ -340,12 +340,12 @@ function openInvDetail(no) {
     else if (a === 'seller') { const nv = await pickName('消費店家', invSeller(v).replace(/^統編 \d+$/, '')); if (!nv) return; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
+    else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
     else if (a === 'open') { const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); } } });
   sh.foot.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
     if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經做好的分帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
-    const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); return; }
-    if (!(v.items || []).length && !await ask('這張發票沒有品項明細，還是要建立分帳嗎？（之後可以手動加品項）', '建立')) return;
-    invToBill(v); });
+    const ar = invAccRec(v); if (ar) { accEdit(ar); return; }
+    invToAcc(v); });
 }
 /* 編輯發票品項：品名、數量、小計（負數＝折扣） */
 function invItemEdit(v, i) {
@@ -424,6 +424,24 @@ function pickName(title, cur) {
     sh.body.addEventListener('click', e => { const t = e.target.closest('[data-n],[data-a="use"]'); if (!t) return; buzz(10); fin(t.dataset.n || $('#pnQ', sh.body).value.trim()); }); });
 }
 /* 發票 → 購物分帳：負數的行（鮮食促 -21）當成品項折扣，自動配對品項 */
+/* 發票 → 記成一筆帳：品項先變成分帳明細，選好每一項是誰的，再變成記帳（含分帳、發票號碼） */
+const invAccRec = v => (DB.acc && DB.acc.recs || []).find(r => r.inv === v.no);
+async function invToAcc(v) { if (!await AccLock.need()) return;
+  const b = invBillObj(v), k = v.date || ymd(new Date());
+  const go = async bb => { const x = billToAccRec(bb, k); x.inv = v.no; x.payee = x.payee || invSeller(v); if (!x.t && v.time) x.t = String(v.time).slice(0, 5); const r = await accEdit(null, x); if (r) { r.inv = v.no; saveAcc(); } };
+  if (!b.items.length) { go(b); return; }
+  editBill(b, {detached: true, onDone: bb => go(bb)}); }
+function invBillObj(v) {
+  const nm = invSeller(v), st = matchShopStore(nm.replace(/^統編 \d+$/, ''));
+  const b = {id: 'x' + uid(), place: st ? st.id : '', pname: st ? st.name : nm, time: v.time || '', total: numP(v.total) || '', imgs: [], items: [], disc: [], odisc: [], fees: [], src: 'inv', inv: v.no, way: v.way || ''};
+  invIds(v); const map = {};
+  (v.items || []).forEach(x => { const a = +x.amt || 0; if (a > 0) { const id = 'x' + uid(); map[x.id] = id; b.items.push({id, n: rcName(x.n), q: x.q || 1, amt: a, o: '', ppl: []}); } });
+  (v.disc || []).forEach(d => { const ids = (d.items || []).map(i => map[i]).filter(Boolean); b.disc.push({id: 'd' + uid(), n: d.n, amt: +d.amt || 0, items: ids, auto: false, kind: d.kind, val: d.val}); });
+  (v.odisc || []).forEach(d => b.odisc.push({id: 'o' + uid(), n: d.n, amt: +d.amt || 0, kind: d.kind, val: d.val, ppl: []}));
+  (v.fees || []).forEach(d => b.fees.push({id: 'f' + uid(), n: d.n, amt: +d.amt || 0, ppl: []}));
+  (v.items || []).forEach(x => { const a = +x.amt || 0; if (a < 0) { const ids = guessDiscItems(x.n, b.items); b.disc.push({id: 'd' + uid(), n: x.n, amt: Math.abs(a), items: ids, auto: !!ids.length}); } });
+  const me = accMe && accMe(); if (me) { const mp = (DB.mcfg.people || []).find(p => accPid(p.id) === me); if (mp && DB.mcfg.people.length === 1) b.items.forEach(x => { x.ppl = [mp.id]; }); }
+  return b; }
 function invToBill(v) {
   const nm = invSeller(v), st = matchShopStore(nm.replace(/^統編 \d+$/, '')), k = v.date || ymd(new Date());
   const b = {id: 'b' + uid(), place: st ? st.id : '', pname: st ? st.name : nm, time: v.time || '', total: numP(v.total) || '', imgs: [], items: [], disc: [], odisc: [], fees: [], src: 'inv', inv: v.no, way: v.way || ''};
