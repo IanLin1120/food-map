@@ -39,7 +39,7 @@ function renderInv() {
   const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()); let cells = '';
   for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === Inv.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${cnt[k] ? `<em class="cdC">${cnt[k]}</em>` : ''}</button>`; }
-  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invAccRec(v) || invBill(v)).length;
+  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invAccRec(v)).length;
   $('#invSub').textContent = `${Y}年${Mo + 1}月・${M.length} 張`;
   const car = DB.scfg.carrier || '';
   const byDay = {}; L.forEach(v => { (byDay[v.date] = byDay[v.date] || []).push(v); });
@@ -54,7 +54,7 @@ function renderInv() {
 function invCard(v) {
   const b = invBill(v);
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
-    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) || b ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
+    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
 /* v3.43：舊版協助工具把品名裡的「VKSP46868574…」誤認成發票號碼，多出一張假發票 → 品項併回真正那張（同一天、同金額）後刪掉 */
 function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
@@ -322,7 +322,7 @@ function openInvDetail(no) {
         ${Math.abs(sum - numP(v.total)) > 0.5 && v.total ? `<div class="blWarn" style="margin:.5rem 0 0">⚠️ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計 ${money(sum)} 和消費金額不同${v.src === 'qr' ? '（右邊 QR 可能沒掃到，可以再掃一次）' : ''}</div>` : `${ds.length || od.length || fe.length || its.some(x => +x.amt < 0) ? `<div class="blOk" style="margin:.5rem 0 0">✅ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計和消費金額一致</div>` : ''}`}`
         : `<div class="empty" style="padding:1rem">這張發票還沒有品項明細<br><span class="small">按「＋ 品項」手動輸入，或用截圖、協助工具補上</span></div>`}
       <button class="btn block" data-a="fromBill" style="margin-top:.8rem">📥 用消費明細的內容取代品項和折扣</button>
-      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${money(ar.amt)}</span><b>打開 ›</b></button>` : b ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
+      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${money(ar.amt)}</span><b>打開 ›</b></button>` : false ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
     $('[data-a="split"]', sh.foot).textContent = invAccRec(v) ? '📒 打開記帳' : '📒 記成一筆帳'; };
   draw();
   const save = () => { invChanged(); draw(); };
@@ -342,7 +342,7 @@ function openInvDetail(no) {
     if (t.dataset.fk != null) { await editAmtRow(v, 'fees', v.fees[+t.dataset.fk]); save(); return; }
     if (a === 'addOd') { v.odisc = v.odisc || []; await editAmtRow(v, 'odisc'); save(); return; }
     if (a === 'addFe') { v.fees = v.fees || []; await editAmtRow(v, 'fees'); save(); return; }
-    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && await applyBillToInv(bb, v)) save(); return; }
+    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
     if (a === 'qr') { invQrCard(v.no); return; }
     if (a === 'way') { v.way = v.way === t.dataset.w ? '' : t.dataset.w; save(); return; }
     if (a === 'wayAdd') { const w = await addWay(); if (w) { v.way = w; save(); } return; }
@@ -483,13 +483,14 @@ function pickInvFor(b) {
     draw(); $('#piQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     sh.body.addEventListener('click', e => { const t = e.target.closest('[data-no]'); if (!t) return; buzz(10); done = true; sh.close(); res(DB.invs[t.dataset.no]); }); });
 }
+/* 選一筆記帳裡的消費明細（記一筆「上傳明細」或分帳方式輸入的品項）帶進發票 */
 function pickBillFor(v) {
-  const all = []; Object.keys(DB.bills || {}).forEach(k => DB.bills[k].forEach(b => all.push(b)));
-  const score = b => (billKey(b) === v.date ? 4 : 0) + (Math.abs(numP(b.total || billCalc(b).computed) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), billStore(b)) ? 2 : 0) + (b.inv === v.no ? 10 : 0);
+  const all = (DB.acc && DB.acc.recs || []).filter(r => r.bill && (r.bill.items || []).length);
+  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || billStore(r.bill)) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
   return new Promise(res => { let done = false; const sh = sheet({title: '📥 選擇消費明細', full: true, onClose() { if (!done) res(null); }});
-    const L = all.sort((x, y) => score(y) - score(x) || billKey(y).localeCompare(billKey(x))).slice(0, 80);
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">選一筆消費明細，用它的品項、折扣、整單折扣和費用取代這張發票的內容（發票號碼、統編、日期時間和金額不變）</div>` + (L.map(b => { const sc = score(b); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${b.id}"><div class="invL"><b>${esc(billStore(b) || '消費明細')}</b><small>${dayLabel(billKey(b))}・${(b.items || []).length} 項</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(b.total || billCalc(b).computed)}</b></div></button>`; }).join('') || '<div class="empty">還沒有消費明細</div>');
-    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); res(all.find(b => b.id === t.dataset.id)); }); });
+    const L = all.sort((x, y) => score(y) - score(x) || (y.d + (y.t || '')).localeCompare(x.d + (x.t || ''))).slice(0, 80);
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆有品項明細的紀錄，用它的品項、折扣、整單折扣和費用取代這張發票的內容（發票號碼、統編、日期時間和金額不變），兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || billStore(r.bill) || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${(r.bill.items || []).length} 項${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
+    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? Object.assign({}, r.bill, {_rec: r.id}) : null); }); });
 }
 async function applyBillToInv(b, v) {
   if (!await ask(`用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, '取代')) return false;

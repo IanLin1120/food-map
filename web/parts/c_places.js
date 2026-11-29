@@ -770,7 +770,7 @@ function openPlace(id, toMenu) {
   /* 店家頁下面分兩個分頁：📋 菜單（美食）／🧾 消費紀錄（分帳），互不干擾 */
   const billDone = b => b.acc && DB.acc.recs.some(r => r.id === b.acc) || DB.acc.recs.some(r => r.src && r.src.bill === b.id);
   const oldBills = () => { const L = []; Object.keys(DB.bills || {}).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id && !billDone(b)) L.push({k, b}); })); return L; };   /* 只列還沒記成帳的舊分帳明細 */
-  const nBills = () => oldBills().length;
+  const nBills = () => 0;   /* v3.46：以前的分帳只保留資料，不顯示也不匯入 */
   /* 消費紀錄＝記帳（同名商家）＋日常點餐＋以前的分帳，全部集中在這裡 */
   const accR = () => (DB.acc && DB.acc.recs || []).filter(r => (r.payee || '').trim() === p.name && r.type !== 'tr').sort((a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || '')));
   const mealR = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id) L.push({k, m}); })); return L; };
