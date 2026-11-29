@@ -39,7 +39,7 @@ function renderInv() {
   const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()); let cells = '';
   for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
   for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === Inv.day ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${cnt[k] ? `<em class="cdC">${cnt[k]}</em>` : ''}</button>`; }
-  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invBill(v)).length;
+  const tot = L.reduce((s, v) => s + numP(v.total), 0), done = L.filter(v => invAccRec(v) || invBill(v)).length;
   $('#invSub').textContent = `${Y}年${Mo + 1}月・${M.length} 張`;
   const car = DB.scfg.carrier || '';
   const byDay = {}; L.forEach(v => { (byDay[v.date] = byDay[v.date] || []).push(v); });
@@ -47,14 +47,14 @@ function renderInv() {
       : `<button class="carCard card empty" data-a="carSet"><b>📱 設定我的手機條碼</b><span>結帳時直接打開給店員掃，存進你的載具</span></button>`}
     <div class="cal card invCal">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div>
     ${Inv.day ? `<div class="invDayBar"><b>${dayLabel(Inv.day)} 的發票（${L.length} 張）</b><button class="btn sm" data-a="allMonth">顯示整個月</button></div>` : ''}
-    <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已分帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
+    <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已記帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
     ${L.length ? Object.keys(byDay).map(k => `<div class="invDay">${dayLabel(k)}</div>${byDay[k].map(invCard).join('')}`).join('')
       : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」紙本發票的 QR Code、「🖼️ 截圖」匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
 }
 function invCard(v) {
   const b = invBill(v);
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
-    <div class="invR"><b>${money(v.total)}</b>${b ? '<span class="chip ok">✓ 已分帳</span>' : '<span class="chip">未分帳</span>'}</div></button>`;
+    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) || b ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
 function initInv() {
   const box = $('#invBody');
@@ -343,7 +343,7 @@ function openInvDetail(no) {
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
     else if (a === 'open') { const b = invBill(v); if (b) { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(billKey(b), b.id); } } });
   sh.foot.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
-    if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經做好的分帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
+    if (t.dataset.a === 'del') { if (!await ask(`刪除發票 ${invNoFmt(v.no)}？（已經記好的帳不會刪）`, '刪除', true)) return; delete DB.invs[v.no]; invChanged(); sh.close(); return; }
     const ar = invAccRec(v); if (ar) { accEdit(ar); return; }
     invToAcc(v); });
 }
@@ -515,7 +515,7 @@ function openInvSettings() {
       const others = [...olds].filter(o => o && o !== nv && !isPcatPayee(o)), refs = others.map(o => [o, storeRefs(o)]).filter(([, c]) => storeRefText(c));
       if (refs.length && await ask(`發票已改成「${nv}」。\n其他地方也有用到舊名稱：\n${refs.map(([o, c]) => `・${o}（${storeRefText(c)}）`).join('\n')}\n要一起改成新名稱嗎？`, '一起改')) { let n = 0; for (const [o] of refs) n += await renameStoreAll(o, nv); toast(`✅ 已同步更新 ${n} 筆`); refreshAll(); }
       else others.forEach(o => { DB.scfg.alias = DB.scfg.alias || {}; DB.scfg.alias[o] = nv; }); saveScfg(); draw(); }
-    else if (a === 'wipe') { if (!await ask('確定要清除所有發票紀錄嗎？（分帳紀錄不會刪）', '全部清除', true)) return; DB.invs = {}; saveInvs(); draw(); } });
+    else if (a === 'wipe') { if (!await ask('確定要清除所有發票紀錄嗎？（記帳紀錄不會刪）', '全部清除', true)) return; DB.invs = {}; saveInvs(); draw(); } });
 }
 
 

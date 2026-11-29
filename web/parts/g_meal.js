@@ -79,7 +79,7 @@ function mealCard(m) {
       + shs.map(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0);
         return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><span class="mlPT">${money(st)}<small>每人 ${money(st / g.ids.length)}</small></span></div>${tbl(g.xs)}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
       : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
-    ${any ? `<div class="mlF"><span class="grow">${esc(T.name)}合計 · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealTotal(m))}</b></div>` : ''}</div>`;
+    ${any ? `<div class="mlF"><span class="grow">${esc(T.name)}合計 · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealTotal(m))}</b></div><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? '✓ 已記帳・點一下打開或更新' : '📒 記成一筆帳（每個人分到的金額一起帶入）'}</button>` : ''}</div>`;
 }
 const curMeal = id => (DB.days[Meal.sel] || []).find(m => m.id === id);
 function mealChanged() { const L = DB.days[Meal.sel]; if (L && !L.length) delete DB.days[Meal.sel]; saveDays(); renderMeal(); }
@@ -106,6 +106,7 @@ function initMeal() {
     else if (a === 'order') openOrder(m);
     else if (a === 'store') { const st = await pickStore(m.place); if (st === undefined) return; m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); }
     else if (a === 'mMore') mealMore(m);
+    else if (a === 'mAcc') mealToAcc(m, Meal.sel);
     else if (a === 'tel') { let ph = mealPhone(m);
       if (!ph) { const v = ((await askText(`「${storeName(m)}」還沒有電話，輸入後會記住`, '', '例如 037-590111')) || '').trim(); if (!v) return; const P = FP().find(x => x.id === m.place); if (P) { P.phone = v; savePlace(P); } else m.phone = v; saveDays(); ph = v; renderMeal(); }
       openUrl('tel:' + ph.replace(/[^\d+]/g, '')); }
@@ -113,19 +114,27 @@ function initMeal() {
       if (a === 'qp') x.q++; else if (x.q > 1) x.q--; else { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; m.items.splice(m.items.indexOf(x), 1); } mealChanged(); }
     else if (a === 'editItem') { const x = m.items.find(i => i.id === b.closest('tr').dataset.i); if (x) editMealItem(m, x); } });
 }
-/* 點餐 → 購物分帳：一起吃的品項分給那幾個人，自己的品項給自己 */
-async function mealToBill(m, k) {
-  const T = mType(m.type), L = DB.bills[k] = DB.bills[k] || [], old = L.find(b => b.meal === m.id);
+/* 點餐 → 記成一筆帳：一起吃的品項分給那幾個人，自己的品項給自己，直接變成記帳（含分帳） */
+function mealBillObj(m) {
+  const T = mType(m.type);
   const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => ({id: 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}));
-  if (!items.length) { toast('這一餐還沒有點任何東西'); return; }
-  const P = FP().find(p => p.id === m.place), b = old || {id: 'b' + uid(), t: Date.now()};
-  Object.assign(b, {place: m.place || '', pname: P ? '' : (m.pname || T.name), way: b.way || '', time: b.time || '', items, fees: b.fees || [], disc: [], odisc: b.odisc || [], total: Math.round(mealTotal(m) * 100) / 100 - (b.odisc || []).reduce((s, d) => s + numP(d.amt), 0) + (b.fees || []).reduce((s, d) => s + numP(d.amt), 0), meal: m.id, note: T.name});
-  if (!old) L.push(b); saveBills(); buzz(30); toast(old ? '這一餐已經轉過了，不會重複匯入；已用目前的點餐內容更新那筆明細' : `✅ 已轉到分帳（${T.name}）`, 2500); gotoBill(k, b.id);
+  if (!items.length) return null; const P = FP().find(p => p.id === m.place);
+  return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: [], disc: [], odisc: [], total: Math.round(mealTotal(m) * 100) / 100, imgs: [], meal: m.id, note: T.name};
+}
+const mealAccRec = m => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.meal === m.id);
+async function mealToAcc(m, k) {
+  if (!await AccLock.need()) return; const b = mealBillObj(m); if (!b) { toast('這一餐還沒有點任何東西'); return; }
+  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 購物方式：.*\n\n?/, '\n');
+  let pc = ''; (DB.acc.cats.out || []).forEach(p => (p.subs || []).forEach(c => { if (!pc && c.n === T.name) pc = c.id; })); if (!pc) { const py = DB.acc.payees.find(y => y.n === x.payee); if (py && py.cat) pc = py.cat; } if (pc) x.cat = pc;
+  if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（按「取消」只打開那筆記帳）', '用點餐內容更新');
+    if (!up) { accEdit(old); return; }
+    const r = JSON.parse(JSON.stringify(old)); Object.assign(r, {amt: x.amt, split: x.split, items: x.items, note: x.note, bill: b}); const sv = await accEdit(r); if (sv) renderMeal(); return; }
+  buzz(20); const r = await accEdit(null, x); if (r) { toast('✅ 已記成一筆帳，每個人分到的金額也帶進去了', 2500); renderMeal(); }
 }
 async function mealMore(m) {
   const T = mType(m.type), sh = sheet({title: T.icon + ' ' + T.name, html: `<div class="actList">
     <button data-a="type">🔁 改成其他餐別</button><button data-a="store">🏪 更換店家</button>${FP().some(p => p.id === m.place) ? '<button data-a="open">📋 打開店家與菜單</button>' : ''}
-    <button data-a="toBill">🧾 轉到購物分帳（每個人的品項、金額一起帶過去）</button><button data-a="exp">📤 匯出這一餐（文字／Excel）</button><button data-a="copy">📅 複製到其他日期</button><button data-a="del" class="dng">🗑 刪除這一餐</button></div>`});
+    <button data-a="toAcc">📒 ${mealAccRec(m) ? '打開／更新這一餐的記帳' : '記成一筆帳（每個人的品項、金額一起帶入）'}</button><button data-a="exp">📤 匯出這一餐（文字／Excel）</button><button data-a="copy">📅 複製到其他日期</button><button data-a="del" class="dng">🗑 刪除這一餐</button></div>`});
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a; sh.close();
     if (a === 'type') { const t = await pickMealType(m.type); if (t) { m.type = t.id; mealChanged(); } }
     else if (a === 'store') { const st = await pickStore(m.place); if (st !== undefined) { m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); } }
@@ -133,7 +142,7 @@ async function mealMore(m) {
     else if (a === 'exp') openExport(Meal.sel, m.id);
     else if (a === 'copy') { const v = await askText('複製到哪一天？（年-月-日）', ymd(new Date(ymdDate(Meal.sel).getTime() + 864e5)), '例如 2026-11-20'); if (!v) return; const k = v.trim().replace(/[/.]/g, '-'); const d = new Date(k + 'T00:00');
       if (isNaN(d)) { toast('日期格式不正確'); return; } const c = JSON.parse(JSON.stringify(m)); c.id = 'm' + uid(); c.items.forEach(x => { x.id = 'i' + uid(); }); (DB.days[ymd(d)] = DB.days[ymd(d)] || []).push(c); saveDays(); renderMeal(); toast(`已複製到 ${ymd(d)}`); }
-    else if (a === 'toBill') mealToBill(m, Meal.sel);
+    else if (a === 'toAcc') mealToAcc(m, Meal.sel);
     else if (a === 'del') { if (!await ask(`確定要刪除這一餐（${T.name}${m.pname ? '・' + m.pname : ''}）嗎？`, '刪除', true)) return; const L = DB.days[Meal.sel]; L.splice(L.indexOf(m), 1); mealChanged(); } };
 }
 

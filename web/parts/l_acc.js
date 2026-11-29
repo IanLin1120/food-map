@@ -1126,7 +1126,8 @@ function renderAccCfg() {
       <div class="setR col"><div class="t"><b>🔗 同一個人，不同綽號</b><small>例如日常點餐叫「阿明」、記帳叫「明哥」：設定後分帳匯入記帳會自動對到同一個人，欠款、對帳也算在一起</small></div>
         ${Object.keys(accSame()).length ? `<div class="sameL">${Object.keys(accSame()).map(k => { const a = accSameName(k), m = aWho(k); return `<div class="sameR"><span>${esc((a && a.icon) || '👤')} ${esc(a ? a.name : (DB.acc.sameN || {})[k] || k)}${mealWho(k) ? '<small>日常</small>' : ''}</span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-unlink="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''}
         <button class="btn block" data-a="link">🔗 設定同一個人</button></div>
-      <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button></div></div>
+      <button class="setR" data-a="people" style="width:100%;text-align:left"><span class="gRi">👥</span><div class="t"><b>管理名單</b><small>新增、改名、換圖示、刪除、拖曳排序</small></div><span class="chev">›</span></button>
+      <button class="setR" data-a="billCfg" style="width:100%;text-align:left"><span class="gRi">🧾</span><div class="t"><b>分帳明細設定</b><small>每個人的小數點進位／捨去、購物方式、費用和整單折扣名稱</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>記帳分類</h3><div class="setC">
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.map(p => p.n).join('、')}</small></div><span class="chev">›</span></button>
@@ -1151,6 +1152,7 @@ async function accCfgClick(e) {
   const t = e.target.closest('[data-a],[data-me],[data-unlink]'); if (!t) return; buzz(8); const a = t.dataset.a;
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
+  if (a === 'billCfg') { openShopSettings(); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
   if (a === 'link') { if (await accLinkAsk()) renderAccCfg(); return; }
   if (a === 'guard') { if (!NB.guardOn()) { Guard.asked = 1; NB.guardEnable(); return; }
@@ -1373,11 +1375,11 @@ function accNewMenu() {
     <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>拍收據、外送或購物截圖，AI 讀出每個品項，再選每一項是誰的</small></span><span class="chev">›</span></button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
 /* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
-async function accUpload() {
+async function accUpload(fs0, p) {
   if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
-  const fs = await pickImages(true); if (!fs.length) return;
+  const fs = fs0 && fs0.length ? fs0 : await pickImages(true); if (!fs.length) return;
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; }
-  const b = {id: 'x' + uid(), place: '', pname: '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
+  const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
   busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);

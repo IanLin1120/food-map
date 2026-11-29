@@ -49,7 +49,7 @@ const dayBills = k => DB.bills[k] || [];
 const billWarn = c => [c.noWho ? `${c.noWho} 項還沒選誰買的` : '', c.unlinked ? `${c.unlinked} 個折扣還沒勾品項` : '', c.noShare ? `${c.noShare} 筆費用／折扣還沒選誰分攤` : '', c.diff ? `和明細金額差 ${money(Math.abs(c.diff))}` : ''].filter(Boolean);
 
 /* ---------- 主畫面：月曆＋這天的明細 ---------- */
-function renderShop() {
+function renderShop() { if (!$('#pgShop')) return;
   const box = $('#shopBody'); if (!box) return; const sel = ymdDate(Shop.sel); if (!Shop.ym) Shop.ym = [sel.getFullYear(), sel.getMonth()];
   const [Y, Mo] = Shop.ym, first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(new Date()), yNow = new Date().getFullYear();
   const yrs = []; for (let y = Math.min(yNow - 5, Y); y <= Math.max(yNow + 2, Y); y++) yrs.push(y);
@@ -121,7 +121,9 @@ function datePick(k0) {
 }
 const curBill = id => dayBills(Shop.sel).find(b => b.id === id);
 function shopChanged() { Object.keys(DB.bills).forEach(k => { if (!DB.bills[k].length) delete DB.bills[k]; }); saveBills(); if (curTab === 'Shop') renderShop(); document.dispatchEvent(new Event('fm:shop')); }
-function gotoBill(k, id) { const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; showTab('Shop'); const b = curBill(id); if (b) editBill(b); }
+/* 以前的分帳明細：記過帳就打開那筆記帳，還沒記過就直接變成一筆記帳 */
+async function gotoBill(k, id) { const b = (DB.bills[k] || []).find(x => x.id === id) || Object.values(DB.bills).flat().find(x => x.id === id); if (!b) { toast('找不到這筆明細'); return; }
+  if (!await AccLock.need()) return; const r = DB.acc.recs.find(x => (x.src && x.src.bill === b.id) || x.id === b.acc); if (r) { accEdit(r); return; } billToAcc(b); }
 function shopPlaceHtml(p) {
   const L = []; Object.keys(DB.bills).sort().reverse().forEach(k => DB.bills[k].forEach(b => { if (b.place === p.id) L.push({k, b}); }));
   const tot = L.reduce((s, r) => s + billCalc(r.b).computed, 0);
@@ -130,7 +132,7 @@ function shopPlaceHtml(p) {
     ${L.length ? L.slice(0, 30).map(r => `<button class="srD" data-a="sbGo" data-k="${r.k}" data-id="${r.b.id}"><div class="row"><b class="grow">${dayLabel(r.k)}${r.b.time ? ' ' + esc(r.b.time) : ''}</b><span class="srA">${money(billCalc(r.b).computed)}</span></div><div class="srL">${esc(r.b.items.slice(0, 4).map(x => x.n).join('、'))}${r.b.items.length > 4 ? '…' : ''}</div></button>`).join('') : '<div class="empty" style="padding:1rem">這家店還沒有消費紀錄</div>'}`;
 }
 
-function initShop() {
+function initShop() { if (!$('#pgShop')) return;   /* 購物分帳介面已移除（v3.42），只保留明細編輯器給記帳用 */
   const box = $('#shopBody');
   $('#shopToday').onclick = () => { const d = new Date(); Shop.sel = ymd(d); Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); };
   document.addEventListener('fm:shop', renderJobs); $('#shopJobs').onclick = e => { const t = e.target.closest('.sjR'); if (!t) return; buzz(10); gotoBill(t.dataset.k, t.dataset.id); };
@@ -163,7 +165,8 @@ function billMore(b) {
 }
 
 /* ---------- 新增：手動或上傳圖片 ---------- */
-function newBill(p) { showTab('Shop'); const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
+function newBill(p) { accEdit(null, {payee: p ? p.name : ''}); }
+function newBillOld(p) { const sh = sheet({title: '新增「' + p.name + '」的明細', html: `<div class="actList"><button data-a="img">📷 上傳明細照片／截圖（AI 辨識）</button><button data-a="man">✏️ 手動輸入</button></div>`});
   sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'img') newBillImg(p); else newBillManual(p); }; }
 async function newBillManual(p) {
   if (!p) { const st = await pickShopStore(); if (st === undefined) return; p = st; }
@@ -171,7 +174,8 @@ async function newBillManual(p) {
   (DB.bills[Shop.sel] = DB.bills[Shop.sel] || []).push(b); shopChanged(); editBill(b, {dropEmpty: true});
 }
 async function newBillImg(p) { const fs = await pickImages(true); if (!fs.length) return; shopFromBlobs(fs, p); }
-async function shopFromBlobs(fs, p) {
+async function shopFromBlobs(fs, p) { return accUpload(fs, p); }
+async function shopFromBlobsOld(fs, p) {
   if (!S.aikey) { needAiKey(); return; }
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; } busy(false);
   const b = {id: 'b' + uid(), place: p && p.id || '', pname: p ? p.name : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', aiBusy: true};
@@ -559,7 +563,7 @@ function openShopSearch() {
 
 /* ---------- 設定 ---------- */
 function openShopSettings() {
-  const sh = sheet({title: '⚙️ 分帳設定', full: true, onClose() { renderShop(); }});
+  const sh = sheet({title: '🧾 分帳明細設定', full: true});
   const list = (key, title, tip) => `<div class="msSec"><div class="msH"><b class="grow">${title}</b><button class="btn sm" data-a="add" data-k="${key}">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">${tip}</div><div class="msL" data-k="${key}">${DB.scfg[key].map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><b class="grow">${esc(n)}</b><button class="btn sm" data-a="ren">✎</button><button class="ic" data-a="del" style="color:var(--danger)" aria-label="刪除">🗑</button></div>`).join('')}</div></div>`;
   const draw = () => { const n = Object.values(DB.bills).reduce((s, L) => s + L.length, 0);
     sh.body.innerHTML = `<div class="msSec"><div class="msH"><b class="grow">人名</b><button class="btn sm" data-a="addP">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">和點餐共用同一份人名，按住 ☰ 拖曳排序</div>
@@ -567,7 +571,7 @@ function openShopSettings() {
       <div class="msSec"><div class="msH"><b class="grow">小數點處理</b></div><div class="small muted" style="margin:-.2rem 0 .6rem">分到的金額有小數時，每個人各自怎麼算（例如 $144.5 進位成 $145、捨去成 $144）</div>
         ${DB.mcfg.people.map(u => { const m = (DB.scfg.round || {})[u.id] || ''; return `<div class="rdR"><b><span class="msI">${esc(u.icon)}</span>${esc(u.name)}</b><div class="seg rdSeg">${[['', '保留小數'], ['up', '無條件進位'], ['down', '無條件捨去'], ['round', '四捨五入']].map(([k, t]) => `<button data-rd="${u.id}" data-m="${k}" class="${m === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`; }).join('')}</div>
       ${list('ways', '購物方式', '明細裡選擇在哪裡買的：實體店購物、Foodpanda、Uber Eats…')}${list('fees', '費用名稱', '新增費用時可以一鍵選，例如平台費、外送服務費、包材費')}${list('odisc', '整單折扣名稱', '例如優惠券、整單折扣')}
-      <div class="msSec"><div class="msH"><b class="grow">消費紀錄</b></div><div class="small muted">共有 ${n} 筆明細。紀錄會一起放進「設定 → 匯出備份」。</div>${n ? '<button class="btn sm danger" data-a="wipe" style="margin-top:.6rem">清除所有消費紀錄</button>' : ''}</div>`;
+`;
     $$('.msL', sh.body).forEach(l => sortable(l, {item: '.msR', handle: '.grip', scroller: sh.body, onSort(from, to) { const k = l.dataset.k; moveItem(k === 'people' ? DB.mcfg.people : DB.scfg[k], from, to); k === 'people' ? saveMcfg() : saveScfg(); draw(); }})); };
   draw();
   sh.body.addEventListener('click', e => { const r = e.target.closest('[data-rd]'); if (!r) return; buzz(10); DB.scfg.round = DB.scfg.round || {}; if (r.dataset.m) DB.scfg.round[r.dataset.rd] = r.dataset.m; else delete DB.scfg.round[r.dataset.rd]; saveScfg(); draw(); });

@@ -1626,3 +1626,30 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(1rem + env(safe-area-inset-bott
 /* 地點頁的消費紀錄：記帳、日常點餐、以前的分帳 */
 .prSecH{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.9rem 0 .45rem;padding-bottom:.3rem;border-bottom:1px solid var(--border-soft)}.prSecH b{font-size:.95rem}.prSecH span{color:var(--muted);font-size:.8rem;font-weight:700}
 .prMeal{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;padding:.7rem .8rem;margin-bottom:.5rem;color:var(--text)}.prMeal small{display:block;color:var(--muted);font-size:.76rem}.prMeal>b{flex:none;color:#a8472f}
+/* v3.42 間距整理：分組標題、欄位標題和上一個區塊之間留足空間 */
+.setG{margin-bottom:1.5rem}.setG>h3{margin:0 .4rem .6rem}.bkWhat{margin:-.15rem .4rem .7rem}
+*+.lbl{margin-top:1.05rem}.field{margin-bottom:1.05rem}
+.h3{margin:1.4rem 0 .7rem}.pTabH{margin-top:.7rem}.prSecH{margin:1.3rem 0 .65rem}
+.msSec{margin-bottom:1.7rem}.msH{margin-bottom:.5rem}.clProg{margin-bottom:1.1rem}
+.invSum{margin:.9rem 0}.invDay{margin-top:1rem}
+.slHint{padding:0 .8rem .55rem}.slSugBtn{margin-top:.2rem}
+/* 購物清單：已買的金額與合計 */
+.slDone summary{display:flex;align-items:center;gap:.5rem}.slDone summary>span{flex:1}.slDone summary::after{order:3}
+.slSumT{color:var(--text);font-size:.9rem}
+.slP{flex:none;min-width:4.6rem;padding:.35rem .55rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-weight:800;font-size:.9rem;color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+.slP.none{color:var(--muted);font-weight:700;font-size:.8rem;border-style:dashed;text-align:center}
+.slR.done .slRi{gap:.5rem}
+.slSum{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin:.5rem 0 .2rem;padding:.75rem .1rem .3rem;border-top:1px dashed var(--border)}
+.slSum span{font-weight:800;font-size:.9rem;display:flex;flex-direction:column}.slSum small{font-weight:600;color:var(--muted);font-size:.74rem}
+.slSum b{font-size:1.15rem;color:var(--accent);font-variant-numeric:tabular-nums}
+.slSumA{margin:.6rem 0 .3rem}
+.prIn{display:flex;align-items:center;gap:.6rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:.2rem .9rem}
+.prIn span{font-weight:800;color:var(--muted)}.prIn input{flex:1;min-width:0;border:0;background:transparent;font-size:1.6rem;font-weight:800;text-align:right;padding:.5rem 0;outline:0;color:var(--text)}
+/* 日常點餐卡：記帳按鈕 */
+.mlAcc{flex:none}.mlAcc.done{color:var(--success);border-color:color-mix(in srgb,var(--success) 45%,var(--border))}
+.mlH>.grow{min-width:0}.mlH .mlS{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlAccB{display:block;width:100%;padding:.8rem .9rem;border:0;border-top:1px solid var(--border-soft);background:var(--surface-2);color:var(--accent);font-weight:800;font-size:.9rem;text-align:center;border-radius:0 0 var(--r) var(--r)}
+.mlAccB.done{color:var(--success);background:color-mix(in srgb,var(--success) 9%,var(--surface))}
+.meal.card:has(.mlAccB){overflow:hidden}
+.prIn input,.prIn input:focus{border:0!important;box-shadow:none!important;background:transparent!important}
+.asGrp{margin-top:1.3rem}.asGH{margin-bottom:.6rem}
