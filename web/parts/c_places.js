@@ -32,7 +32,7 @@ const AIQ = {
 const CQ = {log() { return lsGet('fm.cq', []).filter(t => Date.now() - t < 5 * 3600e3); }, hit() { const L = this.log(); L.push(Date.now()); lsSet('fm.cq', L); },
   lim() { return +lsGet('fm.cqLim', 0) || 0; }, next() { const L = this.log(); return L.length ? new Date(L[0] + 5 * 3600e3) : null; }};
 const cqHtml = () => { const n = CQ.log().length, lim = CQ.lim(), nx = CQ.next();
-  return `<div class="cqBox"><div class="cqT"><b>最近 5 小時已從這裡傳給 Claude ${n} 次</b>${lim ? `<span class="${lim - n <= 2 ? 'neg' : ''}">估計還剩 ${Math.max(0, lim - n)} 次</span>` : ''}</div>
+  return `<div class="cqBox"><div class="cqT"><b>近 5 小時傳給 Claude ${n} 次</b>${lim ? `<span class="${lim - n <= 2 ? 'neg' : ''}">估計還剩 ${Math.max(0, lim - n)} 次</span>` : ''}</div>
     <small>依傳送次數估算，實際額度依方案而定${nx && n ? `；最早的一次在 ${nx.getHours()}:${String(nx.getMinutes()).padStart(2, '0')} 後不再計入` : ''}。</small>
     <button class="btn sm" data-a="cqLim">${lim ? `✎ 我估計每 5 小時可以傳 ${lim} 次` : '＋ 設定我估計的 5 小時上限'}</button></div>`; };
 async function cqSetLim(after) { const v = await askText('你的 Claude 大約每 5 小時可以傳幾次菜單？（留空＝不估算）', CQ.lim() ? String(CQ.lim()) : '', '例如 10'); if (v == null) return; lsSet('fm.cqLim', Math.max(0, parseInt(v, 10) || 0)); after && after(); }

@@ -1719,3 +1719,13 @@ body.amFullOn #accMList{display:none}
 #pgFav .pgHead{align-items:center}
 .favBar{display:flex;gap:.45rem;align-items:stretch;margin-bottom:.9rem}.favBar .searchBox{flex:1;min-width:0}
 .favBar .btn{flex:none;padding:0 .7rem;font-size:.86rem;white-space:nowrap;border-radius:6px}
+/* v3.47.2 字放不下的地方：金額依螢幕寬度縮小、發票號碼列不換行 */
+.stKpi b{font-size:min(1.05rem,4.3vw)}
+.acSum .acT b{font-size:min(1.2rem,4.8vw);white-space:nowrap}
+.acSum .acT small{white-space:nowrap}
+.ihNo{font-size:1.1rem;flex-wrap:nowrap;white-space:nowrap}.ihNo .chip{flex:none;font-size:.7rem}
+.acDH b{white-space:nowrap}
+.setR>.t>b{white-space:nowrap}
+.stH>b{white-space:nowrap}
+.favBar .btn{padding:0 .6rem}
+.acCal .cd .acN{font-size:min(.6rem,2.9vw)}.acCal .cd .acN.n7{font-size:min(.54rem,2.45vw)}.acCal .cd .acN.n8{font-size:min(.48rem,2.15vw)}.acCal .cd .acN.n10{font-size:min(.41rem,1.85vw)}

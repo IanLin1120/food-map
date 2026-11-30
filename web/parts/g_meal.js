@@ -392,7 +392,7 @@ function personBlock(m, amt) { const per = perOf(m), out = [];
   return out; }
 function openMealSearch() {
   let q = '', tab = 'meal'; const sh = sheet({title: '🔍 搜尋日常紀錄', full: true});
-  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="msQ" type="search" placeholder="店名或品項，例如：鴨香飯、雞蛋"></div><div class="dkSeg" style="grid-template-columns:1fr 1fr"><button data-t="meal" class="on">🍱 餐點</button><button data-t="list">🛒 購物清單</button></div><div id="msR"></div>`;
+  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="msQ" type="search" placeholder="搜尋店名或品項"></div><div class="dkSeg" style="grid-template-columns:1fr 1fr"><button data-t="meal" class="on">🍱 餐點</button><button data-t="list">🛒 購物清單</button></div><div id="msR"></div>`;
   sh.body.addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (!t) return; buzz(8); tab = t.dataset.t; $$('[data-t]', sh.body).forEach(b => b.classList.toggle('on', b === t)); draw(); });
   const draw = () => { const by = {};
     if (tab === 'list') { const R = []; Object.keys(DB.lists).sort().reverse().forEach(k => DB.lists[k].forEach(l => { const nm = listStore(l) || '購物清單', all = (l.items || []).concat(l.bought || []), hits = q ? all.filter(x => x.n.toLowerCase().includes(q)) : all; if (q && !nm.toLowerCase().includes(q) && !hits.length) return; R.push({k, l, nm, hits}); }));
