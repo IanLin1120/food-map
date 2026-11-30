@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.49.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.49.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1784,6 +1784,7 @@ body.amFullOn #accMList{display:none}
 .acStS{align-items:center;gap:.5rem}.acStS .stDet{flex:none;margin:0}
 .wyL .msR{gap:.55rem}.wyI{flex:none;width:2.5rem;height:2.5rem;display:grid;place-items:center;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:1.25rem}
 .wyN{border:0;background:none;text-align:left;font-weight:800;font-size:.95rem;color:var(--text);padding:.5rem .2rem}.wyN::after{content:' ✎';color:var(--muted);font-weight:600;font-size:.8rem}
+.stSel{display:flex;align-items:center;gap:.4rem;margin:-.3rem 0 .5rem}.stSel .btn{flex:none;padding:.45rem .7rem;white-space:nowrap}.stSel span{text-align:right;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -4246,7 +4247,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.49.0';
+const APP_VERSION = '3.49.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9303,7 +9304,7 @@ function unsettleRec(r, p) {
 function accSettle(p) {
   const u = aWho(p), pend = () => DB.acc.recs.filter(r => !(r.settled || {})[p] && accOwe(r, p)).sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
   if (!pend().length) { toast(`和 ${u.name} 沒有還沒結清的帳`); return; }
-  let from = pend()[0].d, to = ymd(new Date()), open = new Set(), into = '', off = new Set(), via = '', lastSt = null;
+  let from = pend()[0].d, to = ymd(new Date()), open = new Set(), into = '', off = new Set(), via = '', lastSt = null, prevR = null;
   const sh = sheet({title: `🤝 和 ${u.icon} ${u.name} 對帳`, full: true, foot: '<div class="stFoot"><button class="btn" data-a="copy">📋 複製</button><button class="btn" data-a="csv">📤 CSV</button><button class="btn pri" data-a="ok">✅ 結清</button></div>'});
   const list = () => pend().filter(r => r.d >= from && r.d <= to), picked = () => list().filter(r => !off.has(r.id));
   const sum = L => r2(L.reduce((s, r) => s + accOwe(r, p), 0));
@@ -9312,7 +9313,7 @@ function accSettle(p) {
     if (!pend().length) { sh.body.innerHTML = undoBar + `<div class="empty mealEmpty"><span class="big">🎉</span>和 ${esc(u.name)} 的帳都結清了</div>`; sh.foot.classList.add('hide'); return; }
     sh.foot.classList.remove('hide'); sh.body.innerHTML = undoBar + `<div class="acStH ${T >= 0 ? 'pos' : 'neg'}"><small>${from.replace(/-/g, '/')} ～ ${to.replace(/-/g, '/')}・${L.length} 筆</small><b>${T >= 0 ? `${esc(u.name)} 欠我` : `我欠 ${esc(u.name)}`}</b><strong>${money(Math.abs(T))}</strong>${P.length !== L.length ? `<small>這次勾選 ${P.length} 筆：${TP >= 0 ? '他還我' : '我還他'} <b>${money(Math.abs(TP))}</b></small>` : ''}</div>
       <div class="acRow2"><button class="btn" data-a="from">從 ${from.replace(/-/g, '/')}</button><button class="btn" data-a="to">到 ${to.replace(/-/g, '/')}</button></div>
-      <div class="row" style="gap:.4rem;margin:-.3rem 0 .5rem"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><span class="small muted grow" style="text-align:right">勾選這次要結清的</span></div>
+      <div class="stSel"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><button class="btn sm ${from === ymd(new Date()) && to === ymd(new Date()) ? 'pri' : ''}" data-a="today">📅 今日</button><span class="small muted grow">勾選要結清的</span></div>
       <div class="acStL card">${L.map(r => { const c = accCat(r), o = accOwe(r, p), on = !off.has(r.id), its = (r.items || []).filter(x => (x.ppl || []).includes(p) || (r.payer === p && (x.ppl || []).includes(accMe()))); return `<div class="acStR v2 ${on ? '' : 'dim'}"><button class="acCk2 ${on ? 'on' : ''}" data-ck="${r.id}" aria-label="勾選"></button><div class="acStM"><div class="acStT" data-o="${r.id}"><b class="acStN"><span class="acStIc">${esc(c.i)}</span>${esc(r.payee || c.n)}</b><b class="acStA ${o >= 0 ? 'pos' : 'neg'}">${o >= 0 ? '' : '-'}${money(Math.abs(o))}</b></div>
         <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : '我付'}</span>${its.length ? '' : `<button class="stDet" data-det="${r.id}">明細 ›</button>`}</div>
         ${its.length ? `<div class="acStB"><button class="acStI ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項 ${open.has(r.id) ? '▴' : '▾'}</button><button class="stDet" data-det="${r.id}">明細 ›</button></div>` : ''}
@@ -9333,6 +9334,7 @@ function accSettle(p) {
     if (d.acct) { into = d.acct; draw(); return; }
     if (d.kind && !d.a) { acctPickerHtml.k.into = d.kind; draw(); return; }
     if (d.a === 'addAcct') { const a = await newAcct(d.kind); if (a) { into = a.id; draw(); } return; }
+    if (d.a === 'today') { const td = ymd(new Date()); if (from === td && to === td && prevR) { [from, to] = prevR; prevR = null; } else { if (!(from === td && to === td)) prevR = [from, to]; from = td; to = td; } off.clear(); draw(); return; }   /* 今日：只看今天的欠款，再按一次回到原本的日期 */
     if (d.a === 'all') { off.clear(); draw(); return; } if (d.a === 'none') { list().forEach(r => off.add(r.id)); draw(); return; }
     const pd = new Set(pend().map(r => r.d)), dot = k => pd.has(k);   /* 月曆紅點＝和這個人還沒結清的記帳 */
     if (d.a === 'from') { const k = await datePick(from, dot); if (k) { from = k; draw(); } } else if (d.a === 'to') { const k = await datePick(to, dot); if (k) { to = k; draw(); } } });
