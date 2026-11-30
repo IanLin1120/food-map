@@ -34,7 +34,12 @@ const ownIds = m => sortIds((m.items || []).filter(x => !isShare(x)).map(x => x.
 const allIds = m => sortIds((m.items || []).flatMap(x => isShare(x) ? x.share : [x.who]));
 function shareSets(m) { const L = []; (m.items || []).filter(isShare).forEach(x => { const k = wkey(x); let g = L.find(y => y.key === k); if (!g) L.push(g = {key: k, ids: keyIds(k), xs: []}); g.xs.push(x); }); return L; }
 const mealTotal = m => (m.items || []).reduce((s, x) => s + numP(x.p) * (x.q || 0), 0);
-const dayTotal = k => (DB.days[k] || []).reduce((s, m) => s + mealTotal(m), 0);
+/* 一餐有品項折扣、整單折扣・優惠券、費用時，用分帳的算法算出實付和每個人要付的 */
+const mealAdj = m => !!((m.disc || []).length || (m.odisc || []).length || (m.fees || []).length);
+const mealCalc = m => { const b = mealAdj(m) && mealBillObj(m); return b ? billCalc(b) : null; };
+const mealNet = m => { const c = mealCalc(m); return c ? c.computed : mealTotal(m); };
+const perNet = m => { const c = mealCalc(m); return c ? c.per : perOf(m); };
+const dayTotal = k => (DB.days[k] || []).reduce((s, m) => s + mealNet(m), 0);
 
 const Meal = {sel: ymd(new Date()), ym: null};
 
@@ -54,7 +59,7 @@ function renderMeal() { fixAllOptSize();
   const ms = DB.days[Meal.sel] || [];
   updMealSub();
   /* 每個人今天的總金額 */
-  const per = {}; ms.forEach(m => { const pm = perOf(m); Object.keys(pm).forEach(id => { per[id] = (per[id] || 0) + pm[id]; }); });
+  const per = {}; ms.forEach(m => { const pm = perNet(m); Object.keys(pm).forEach(id => { per[id] = (per[id] || 0) + pm[id]; }); });
   const order = DB.mcfg.people.map(u => u.id).concat(Object.keys(per).filter(id => !DB.mcfg.people.some(u => u.id === id))).filter(id => per[id] != null);
   box.innerHTML = `<div class="cal card">
       ${calHead(Y, Mo)}
@@ -79,7 +84,7 @@ function mealCard(m) {
       + shs.map(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0);
         return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><span class="mlPT">${money(st)}<small>每人 ${money(st / g.ids.length)}</small></span></div>${tbl(g.xs)}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
       : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
-    ${any ? `<div class="mlF"><span class="grow">${esc(T.name)}合計 · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealTotal(m))}</b></div><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? '✓ 已記帳' : '📒 記成一筆帳'}</button>` : ''}</div>`;
+    ${any ? `${mealAdj(m) ? mealAdjHtml(m) : ''}<div class="mlF"><span class="grow">${esc(T.name)}${mealAdj(m) ? '應付' : '合計'} · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealNet(m))}</b></div><div class="mlBtns"><button class="mlAccB sub" data-a="mDisc">🏷️ 折扣・費用</button><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? '✓ 已記帳' : '📒 記成一筆帳'}</button></div>` : ''}</div>`;
 }
 const curMeal = id => (DB.days[Meal.sel] || []).find(m => m.id === id);
 function mealChanged() { const L = DB.days[Meal.sel]; if (L && !L.length) delete DB.days[Meal.sel]; saveDays(); renderMeal(); }
@@ -107,6 +112,7 @@ function initMeal() {
     else if (a === 'store') { const st = await pickStore(m.place); if (st === undefined) return; m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); }
     else if (a === 'mMore') mealMore(m);
     else if (a === 'mAcc') mealToAcc(m, Meal.sel);
+    else if (a === 'mDisc') mealDiscEdit(m);
     else if (a === 'tel') { let ph = mealPhone(m);
       if (!ph) { const v = ((await askText(`「${storeName(m)}」還沒有電話，輸入後會記住`, '', '例如 037-590111')) || '').trim(); if (!v) return; const P = FP().find(x => x.id === m.place); if (P) { P.phone = v; savePlace(P); } else m.phone = v; saveDays(); ph = v; renderMeal(); }
       openUrl('tel:' + ph.replace(/[^\d+]/g, '')); }
@@ -115,11 +121,45 @@ function initMeal() {
     else if (a === 'editItem') { const x = m.items.find(i => i.id === b.closest('tr').dataset.i); if (x) editMealItem(m, x); } });
 }
 /* 點餐 → 記成一筆帳：一起吃的品項分給那幾個人，自己的品項給自己，直接變成記帳（含分帳） */
+/* 點餐卡上的折扣・費用摘要 */
+function mealAdjHtml(m) { const c = mealCalc(m); if (!c) return '';
+  return `<div class="mlAdj">${c.sumDisc ? `<div><span class="grow">🏷️ 品項折扣</span><b class="dscT">-${money(c.sumDisc)}</b></div>` : ''}${c.sumOd ? `<div><span class="grow">🎟️ 整單折扣・優惠券</span><b class="dscT">-${money(c.sumOd)}</b></div>` : ''}${c.sumFee ? `<div><span class="grow">🛵 費用</span><b>+${money(c.sumFee)}</b></div>` : ''}<div class="mlAdjP">${pOrder(Object.keys(c.per)).map(id => `<span>${esc(mWho(id).icon)}${esc(mWho(id).name)} <b>${money(c.per[id])}</b></span>`).join('')}</div></div>`; }
+/* 記一餐的折扣・費用：和記帳明細一樣有品項折扣、整單折扣・優惠券、費用，記成一筆帳時一起帶過去 */
+function mealDiscEdit(m) {
+  m.disc = m.disc || []; m.odisc = m.odisc || []; m.fees = m.fees || [];
+  const bx = () => { const b = mealBillObj(m) || {items: []}; b.disc = m.disc; b.odisc = m.odisc; b.fees = m.fees; return b; };
+  const sh = sheet({title: '🏷️ 折扣・費用・' + mType(m.type).name, full: true, foot: '<div class="grow ordTot" id="mdT"></div><button class="btn pri" data-a="done" style="flex:0 0 auto">完成</button>', onClose() { saveDays(); renderMeal(); }});
+  const draw = () => { const b = bx(); discSync(b); const c = billCalc(b), ids = pOrder(Object.keys(c.per)), top = sh.body.scrollTop;
+    sh.body.innerHTML = `<div class="ebSec"><div class="msH"><b class="grow">🛍️ 品項（${b.items.length}）</b></div>
+        ${b.items.map(x => { const dsc = c.itemDisc[x.id] || 0; return `<div class="ebR ro"><div class="grow"><b>${esc(x.n)}</b><small>${x.q > 1 ? `${money(x.p)} × ${x.q}・` : ''}${dsc ? `${money(x.amt)} <span class="dscT">折 -${money(dsc)}</span> → <b>${money(x.amt - dsc)}</b>` : money(x.amt)}</small></div><span class="pplC">${(x.ppl || []).map(id => `<i>${esc(mWho(id).icon)}${esc(mWho(id).name)}</i>`).join('')}</span></div>`; }).join('')}</div>
+      <div class="ebSec"><div class="msH"><b class="grow">🏷️ 品項折扣（${m.disc.length}）</b><button class="btn sm" data-a="addDisc">＋ 折扣</button></div><div class="small muted" style="margin:-.2rem 0 .4rem">折扣金額、組合價或打折，勾選套用的品項</div>
+        ${m.disc.map(d => `<div class="ebR ${(d.items || []).length ? '' : 'warn'}" data-d="${d.id}"><div class="grow" data-a="editDisc"><b>${esc(d.n)}</b><small class="dscT">${d.kind && d.kind !== 'amt' ? esc(discLabel(d)) + '・' : ''}-${money(d.amt)}</small></div><button class="pplBtn" data-a="discItems"><span class="pplC ${(d.items || []).length ? '' : 'none'}">${(d.items || []).length ? (d.items || []).map(id => { const x = b.items.find(y => y.id === id); return x ? `<i>${esc(x.n.slice(0, 8))}</i>` : ''; }).join('') : '選品項'}</span></button></div>`).join('')}</div>
+      <div class="ebSec"><div class="msH"><b class="grow">🎟️ 整單折扣・優惠券（${m.odisc.length}）</b><button class="btn sm" data-a="addOd">＋</button></div>
+        ${m.odisc.map(d => `<div class="ebR ${(d.ppl || []).length ? '' : 'warn'}" data-o="${d.id}"><div class="grow" data-a="editOd"><b>${esc(d.n)}</b><small class="dscT">-${money(d.amt)}${(d.ppl || []).length > 1 ? `（每人 ${money(d.amt / d.ppl.length)}）` : ''}</small></div><button class="pplBtn" data-a="odWho"><span class="pplC ${(d.ppl || []).length ? '' : 'none'}">${(d.ppl || []).length ? d.ppl.map(id => `<i>${esc(mWho(id).icon)}${esc(mWho(id).name)}</i>`).join('') : '選誰分'}</span></button></div>`).join('')}</div>
+      <div class="ebSec"><div class="msH"><b class="grow">🛵 費用（${m.fees.length}）</b><button class="btn sm" data-a="addFee">＋</button></div><div class="small muted" style="margin:-.2rem 0 .4rem">外送費、平台費、包材費…</div>
+        ${m.fees.map(d => `<div class="ebR ${(d.ppl || []).length ? '' : 'warn'}" data-f="${d.id}"><div class="grow" data-a="editFee"><b>${esc(d.n)}</b><small>${money(d.amt)}${(d.ppl || []).length > 1 ? `（每人 ${money(d.amt / d.ppl.length)}）` : ''}</small></div><button class="pplBtn" data-a="feeWho"><span class="pplC ${(d.ppl || []).length ? '' : 'none'}">${(d.ppl || []).length ? d.ppl.map(id => `<i>${esc(mWho(id).icon)}${esc(mWho(id).name)}</i>`).join('') : '選誰分'}</span></button></div>`).join('')}</div>
+      <div class="ebSum card"><div class="psR"><span class="grow">品項合計</span><span>${money(c.sumItems)}</span></div>${c.sumDisc ? `<div class="psR"><span class="grow">品項折扣</span><span class="dscT">-${money(c.sumDisc)}</span></div>` : ''}${c.sumOd ? `<div class="psR"><span class="grow">整單折扣</span><span class="dscT">-${money(c.sumOd)}</span></div>` : ''}${c.sumFee ? `<div class="psR"><span class="grow">費用</span><span>+${money(c.sumFee)}</span></div>` : ''}
+        <div class="psR tot"><b class="grow">應付合計</b><span>${money(c.computed)}</span></div>
+        ${ids.map(id => `<div class="psR"><span class="psI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span>${money(c.per[id])}</span></div>`).join('')}</div>`;
+    $('#mdT', sh.foot).innerHTML = billWarn(c).length ? `<span style="color:var(--danger)">⚠️ ${esc(billWarn(c)[0])}</span>` : `應付 <b>${money(c.computed)}</b>`; sh.body.scrollTop = top; };
+  draw();
+  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, row = t.closest('.ebR'), b = bx(); buzz(8);
+    const D = row && row.dataset.d && m.disc.find(d => d.id === row.dataset.d), O = row && row.dataset.o && m.odisc.find(d => d.id === row.dataset.o), F = row && row.dataset.f && m.fees.find(d => d.id === row.dataset.f);
+    const allIds = [...new Set(b.items.flatMap(x => x.ppl || []))];
+    if (a === 'addDisc' || (a === 'editDisc' && D)) await invDiscEdit(b, D ? m.disc.indexOf(D) : -1, '品項折扣');
+    else if (a === 'discItems' && D) { const L = await pickItems(b, D); if (L) { D.items = L; D.auto = false; } }
+    else if (a === 'addOd' || (a === 'editOd' && O)) { const n0 = m.odisc.length; await editAmtRow(b, 'odisc', O); if (m.odisc.length > n0) { const d = m.odisc[m.odisc.length - 1]; if (!(d.ppl || []).length) d.ppl = allIds; } }
+    else if (a === 'addFee' || (a === 'editFee' && F)) { const n0 = m.fees.length; await editAmtRow(b, 'fees', F); if (m.fees.length > n0) { const d = m.fees[m.fees.length - 1]; if (!(d.ppl || []).length) d.ppl = allIds; } }
+    else if (a === 'odWho' && O) { const L = await pickPeople(O.ppl, `「${O.n}」由誰均攤？`); if (L) O.ppl = L; }
+    else if (a === 'feeWho' && F) { const L = await pickPeople(F.ppl, `「${F.n}」由誰均攤？`); if (L) F.ppl = L; }
+    else return; saveDays(); draw(); });
+  sh.foot.addEventListener('click', e => { if (e.target.closest('[data-a="done"]')) sh.close(); });
+}
 function mealBillObj(m) {
   const T = mType(m.type);
-  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => ({id: 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}));
+  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => ({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}));
   if (!items.length) return null; const P = FP().find(p => p.id === m.place);
-  return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: [], disc: [], odisc: [], total: Math.round(mealTotal(m) * 100) / 100, imgs: [], meal: m.id, note: T.name};
+  return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: JSON.parse(JSON.stringify(m.fees || [])), disc: JSON.parse(JSON.stringify(m.disc || [])), odisc: JSON.parse(JSON.stringify(m.odisc || [])), total: '', imgs: [], meal: m.id, note: T.name};
 }
 const mealAccRec = m => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.meal === m.id);
 async function mealToAcc(m, k) {
@@ -163,10 +203,10 @@ function pickStore(cur) {
       const all = cats.map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length), secs = all.filter(x => !only || (x.c.id || '_') === only);
       const anyOpen = secs.some(x => open.has(x.c.id || ''));
       $('#psBar', sh.body).innerHTML = `<div class="psChips">${[['', '🗺️ 全部', FP().filter(hit).length]].concat(all.map(x => [x.c.id || '_', `${x.c.icon} ${x.c.name}`, x.ps.length, x.c.color])).map(([k, t, n, col]) => `<button class="chip ${only === k ? 'on' : ''}" data-only="${k}" ${col ? `style="--c:${col}"` : ''}>${esc(t)} <span class="n">${n}</span></button>`).join('')}</div>
-        ${secs.length > 1 && !q ? `<div class="psTools"><span class="psHint">點分類展開店家</span><button class="btn sm" data-a="foldAll">${anyOpen ? '⊟ 全部收合' : '⊞ 全部展開'}</button></div>` : ''}`;
+        ${(() => { const fa = $('#psFA', sh.body); if (fa) { fa.textContent = anyOpen ? '⊟ 全部收合' : '⊞ 全部展開'; fa.style.visibility = secs.length > 1 && !q ? '' : 'hidden'; } return ''; })()}`;
       $('#psL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || only || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em><i class="psCv">▾</i></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP ${p.id === cur ? 'on' : ''}" data-id="${p.id}"><b>${esc(p.name)}</b><small>${(p.menu || []).length ? '📋 ' + p.menu.length + ' 個品項' : '<span class="muted">沒有菜單表格</span>'}${p.addr ? '・' + esc(p.addr) : ''}</small></button>`).join('')}</div>` : ''}</div>`; }).join('')
         || `<div class="empty">${FP().length ? '找不到符合的收藏地點' : '還沒有收藏地點<br><span class="small">可以先在地圖頁收藏，或用上面的「自己輸入店名」</span>'}</div>`; };
-    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="row" style="margin-bottom:.7rem;gap:.5rem"><button class="btn sm" data-a="free">✏️ 自己輸入店名</button><button class="btn sm" data-a="none">先不選店家</button></div><div id="psBar"></div><div id="psL"></div>`;
+    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="psBtns"><button class="btn sm" data-a="free">自己輸入店名</button><button class="btn sm" data-a="none">先不選店家</button><button class="btn sm" data-a="foldAll" id="psFA">⊞ 全部展開</button></div><div id="psBar"></div><div id="psL"></div>`;
     draw(); $('#psQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8);
       if (b.dataset.only != null) { only = b.dataset.only; draw(); return; }
@@ -209,27 +249,74 @@ function menuChoices(p, rg) {
   const csz = {}; out.forEach(o => o.v.forEach(v => { if (v.s && isCol(o.rc, v.s)) (csz[o.rc] = csz[o.rc] || new Set()).add(v.s); }));
   /* 有分欄的品項裡沒標尺寸的價格：放進剛好缺的那一欄，否則叫「一般」 */
   out.forEach(o => { if (!o.v.some(v => v.s && isCol(o.rc, v.s))) return; o.v.forEach(v => { if (v.s) return; const miss = [...(csz[o.rc] || [])].filter(z => !o.v.some(y => y.s === z)); v.s = miss.length === 1 ? miss[0] : '一般'; }); });
-  const ct = {}; out.forEach(o => o.temps.forEach(t => (ct[o.rc] = ct[o.rc] || new Set()).add(t)));
+  /* 飲料加料：菜單的加購區裡像配料的分類（珍珠、椰果、Q凍、粉粿、仙草…）→ 點飲料時直接選，可以複選 */
+  const TOP = /料|口感|珍珠|波霸|椰果|凍|粉粿|粉條|仙草|芋圓|布丁|蘆薈|奶蓋|奶霜|芝芝|蒟蒻|愛玉|綠豆|紅豆|小芋|QQ|寒天|西米|晶球/, tc = {};
+  R.filter(r => r.t === 'add').forEach(r => { const c = String(r.c || '加料').replace(/^(加購|加價|加點)[・·\s]*/, '') || '加料'; (tc[c] = tc[c] || []).push(r); });
+  const topG = Object.keys(tc).filter(c => TOP.test(c) || tc[c].some(r => TOP.test(r.n))).map(c => ({label: c, tag: '可複選', multi: 1, top: 1, L: tc[c].map(r => ({n: r.n, p: r.p}))}));
+  let usedTop = false; const ct = {}; out.forEach(o => o.temps.forEach(t => (ct[o.rc] = ct[o.rc] || new Set()).add(t)));
   /* 飲料：每一杯都可以選溫度（去冰、溫、熱）和甜度（正常糖、微糖、無糖）；不選就是店家預設 */
   const DRINK_C = /飲|茶|咖啡|拿鐵|果汁|奶昔|冰沙|可可|鮮奶|豆漿|汽水|氣泡|調飲|特調/, DRINK_N = /茶|咖啡|拿鐵|美式|果汁|奶昔|冰沙|可可|鮮奶|豆漿|歐蕾|多多|養樂多|汽水|可樂|氣泡|檸檬|冬瓜|烏龍|紅茶|綠茶|青茶|奶茶|牛奶|豆奶|梅|蜜|飲/, NOT_D = /吐司|麵包|蛋糕|餅|麵|飯|鍋|湯|堡|捲|派|酥|布丁|凍|雞|豬|牛排|魚|蝦|丸|粥|塔|鬆|蛋$/;
   out.forEach(o => { if (o.t !== 'item') return; const isD = DRINK_C.test(o.rc || '') ? !/湯|麵|飯|鍋/.test(o.n) : (DRINK_N.test(o.n) && !NOT_D.test(o.n)); if (!isD) return; const bottled = /可樂|雪碧|汽水|沙士|蘋果西打|罐裝|瓶裝|鋁罐|寶特瓶|\d+\s*ml/i.test(o.n) && !/調|特調/.test(o.n); if (bottled) return;   /* 罐裝、瓶裝飲料不能調冰塊甜度 */
     if (!o.og.some(g => /溫度|冰|熱/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: ['去冰', '溫', '熱'].map(n => ({n, p: ''})), drink: 1}]);
-    if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([{label: '甜度', tag: '選一', L: ['正常糖', '微糖', '無糖'].map(n => ({n, p: ''})), drink: 1}]); });
+    if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([{label: '甜度', tag: '選一', L: ['正常糖', '微糖', '無糖'].map(n => ({n, p: ''})), drink: 1}]);
+    if (topG.length) { o.og = o.og.concat(topG.map(g => Object.assign({}, g, {L: g.L.slice()}))); o.pid = p.id; usedTop = true; } });
   const fin = []; out.forEach(o => { const tp = ct[o.rc]; if (tp && tp.size > 1 && o.t === 'item' && !o.og.some(g => /溫度/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: [...tp].map(n => ({n, p: ''}))}]);
     const keep = o.v.filter(v => !v.s || v.s === '一般' || isCol(o.rc, v.s));
     if (keep.length) fin.push(Object.assign({}, o, {v: keep.sort((a, b) => szRank(a.s) - szRank(b.s))}));
     o.v.filter(v => v.s && v.s !== '一般' && !isCol(o.rc, v.s)).forEach(v => { const n = o.n + ' (' + v.s + ')'; fin.push(Object.assign({}, o, {n, full: o.t === 'item' ? fullName(o.rc, n) : n, v: [{s: '', p: v.p}]})); }); });
-  return {list: fin, regs: rgSorted(regs), cur};
+  const tcs = new Set(topG.map(g => g.label));   /* 加料已經放進飲料的選項裡，清單不用再列一次 */
+  return {list: usedTop ? fin.filter(o => !(o.t === 'add' && tcs.has(String(o.rc || '加料').replace(/^(加購|加價|加點)[・·\s]*/, '') || '加料'))) : fin, regs: rgSorted(regs), cur};
 }
 /* 點的品項有系列選項（麵包、醬料、冰／熱）時，先選選項，加價會算進單價 */
+/* 加料規則（每間店自己設）：最多加幾份、前幾份免費、哪些加料可以免費；沒設定時「分類名有免費」＝第 1 份免費 */
+function topRule(o) { const P = o.pid && FP().find(p => p.id === o.pid), T = o.og.filter(g => g.top), r = P && P.top || {};
+  const notes = ((P && P.menu) || []).filter(x => x.t === 'note').map(x => (x.c || '') + ' ' + (x.n || '')).join(' ');   /* 菜單說明裡寫的規則：「第一份免費」「最多加3份」 */
+  const nFree = /(第一份|1份|一份)\s*免費|免費加(一|1)份/.test(notes) ? 1 : /(前兩份|2份|兩份)\s*免費/.test(notes) ? 2 : 0, nMax = (notes.match(/最多(?:加)?\s*(\d)\s*(?:份|種|樣)/) || [])[1];
+  let fc = r.freeCats || T.filter(g => /免費/.test(g.label)).map(g => g.label); if (!r.freeCats && !fc.length && nFree) fc = T.map(g => g.label);
+  return {max: r.max != null ? +r.max : +(nMax || 0), free: r.free != null ? +r.free : (nFree || (fc.length ? 1 : 0)), freeCats: fc, P}; }
+/* 這杯飲料能不能加料：店家設定優先；沒設定時，品名已經有配料（珍珠奶茶、3Q凍…）或菜單說明寫「不可加料」的不能加 */
+const TOP_IN = /珍珠|波霸|粉圓|Q凍|3Q|粉粿|椰果|仙草|布丁|芋圓|蒟蒻|愛玉|粉條|寒天|晶球|西米/;
+function topAuto(P, o) { const notes = ((P && P.menu) || []).filter(x => x.t === 'note' && /不可加料|不能加料|無法加料|不提供加料/.test(x.n || ''));
+  if (notes.some(x => String(x.n).includes(o.n) || (x.c && x.c === o.rc && !/[:：]/.test(x.n)))) return false; return !TOP_IN.test(o.n); }
+function topAllowed(o) { const P = o.pid && FP().find(p => p.id === o.pid), t = P && P.top || {}, k = (o.rc || '') + '|' + o.n;
+  if ((t.on || []).includes(k)) return true; if ((t.off || []).includes(k)) return false; if ((t.offCats || []).includes(o.rc || '')) return false; return topAuto(P, o); }
+function topRuleEdit(o) {
+  return new Promise(res => { const R0 = topRule(o), T = o.og.filter(g => g.top); let max = R0.max, free = R0.free; const fc = new Set(R0.freeCats);
+    const P = R0.P, t0 = P && P.top || {}, on = new Set(t0.on || []), off = new Set(t0.off || []), offC = new Set(t0.offCats || []);
+    const D = P ? menuChoices(P).list.filter(x => x.og.some(g => g.top)) : [], cats = [...new Set(D.map(x => x.rc || ''))];
+    const okOf = x => { const k = (x.rc || '') + '|' + x.n; if (on.has(k)) return true; if (off.has(k)) return false; if (offC.has(x.rc || '')) return false; return topAuto(P, x); };
+    const sh = sheet({title: '🧋 加料規則', full: true, foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">${esc(R0.P ? R0.P.name : '')}・每杯飲料的加料規則</div>
+      <div class="lbl">每杯最多加幾份</div><div class="seg">${[[0, '不限'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']].map(([v, t]) => `<button data-mx="${v}" class="${max === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="lbl">前幾份免費</div><div class="seg">${[[0, '都要錢'], [1, '1 份'], [2, '2 份'], [3, '3 份']].map(([v, t]) => `<button data-fr="${v}" class="${free === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${free ? `<div class="lbl">哪些加料可以免費</div><div class="whoRow">${T.map(g => `<button data-fc="${esc(g.label)}" class="${fc.has(g.label) ? 'on' : ''}">${esc(g.label)}</button>`).join('')}</div><div class="small muted" style="margin-top:.4rem">例如「珍珠免費加，第二份 +10」：前 1 份免費、只勾珍珠那一類；超過的照各自價格加</div>` : ''}
+      ${D.length ? `<div class="lbl">哪些飲料可以加料</div><div class="small muted" style="margin:-.1rem 0 .5rem">點系列名稱整組開關，點品項單獨開關；預設已經有配料的（珍珠、Q凍…）不能加</div>${cats.map(c => { const L = D.filter(x => (x.rc || '') === c), n = L.filter(okOf).length;
+        return `<div class="tpCat"><button class="tpCH ${n ? (n === L.length ? 'on' : 'part') : ''}" data-tc="${esc(c)}"><b>${esc(c || '其他')}</b><small>${n}／${L.length} 可加</small></button><div class="whoRow">${L.map(x => `<button data-ti="${esc((x.rc || '') + '|' + x.n)}" class="${okOf(x) ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div></div>`; }).join('')}` : ''}`; };
+    draw();
+    sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; buzz(8); if (b.dataset.mx != null) max = +b.dataset.mx; else if (b.dataset.fr != null) free = +b.dataset.fr; else if (b.dataset.fc != null) { const k = b.dataset.fc; fc.has(k) ? fc.delete(k) : fc.add(k); }
+      else if (b.dataset.ti != null) { const k = b.dataset.ti, x = D.find(y => (y.rc || '') + '|' + y.n === k), cur = okOf(x); on.delete(k); off.delete(k); const auto = offC.has(x.rc || '') ? false : topAuto(P, x); if (cur === auto) (cur ? off : on).add(k); }
+      else if (b.dataset.tc != null) { const c = b.dataset.tc, L = D.filter(x => (x.rc || '') === c), all = L.every(okOf); L.forEach(x => { const k = (x.rc || '') + '|' + x.n; on.delete(k); off.delete(k); }); if (all) offC.add(c); else { offC.delete(c); L.forEach(x => { if (!topAuto(P, x)) on.add((x.rc || '') + '|' + x.n); }); } }
+      draw(); };
+    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(15); if (R0.P) { R0.P.top = {max, free, freeCats: [...fc], on: [...on], off: [...off], offCats: [...offC]}; savePlace(R0.P); } toast('✅ 已儲存加料規則'); sh.close(); }; });
+}
+/* 點的品項有系列選項（麵包、醬料、冰／熱、加料）時，先選選項，加價會算進單價 */
 function pickOpts(o, v) {
-  return new Promise(res => { let done = false; const ch = o.og.map(g => g.multi ? [] : [-1]);
+  return new Promise(res => { let done = false; const ch = o.og.map(g => g.multi ? [] : [-1]); let tsel = [];   /* tsel＝加料點選的順序（決定哪幾份免費） */
     const sh = sheet({title: o.full + (v.s ? ` (${v.s})` : ''), foot: '<div class="grow ordTot" id="poT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">加入</button>', onClose() { if (!done) res(null); }});
-    const calc = () => { let add = 0; const names = []; o.og.forEach((g, gi) => ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); names.push(g.L[i].n); })); return {add, names}; };
-    const draw = () => { sh.body.innerHTML = o.og.map((g, gi) => `<div class="poG"><div class="lbl">${esc(g.label)}${g.tag ? ` <span class="tag">${esc(g.tag)}</span>` : ''}</div><div class="whoRow">${g.multi ? '' : `<button data-g="${gi}" data-i="-1" class="${ch[gi][0] === -1 ? 'on' : ''}">不選</button>`}${g.L.map((r, i) => `<button data-g="${gi}" data-i="${i}" class="${ch[gi].includes(i) ? 'on' : ''}">${esc(r.n)}${numP(r.p) ? ` <small>+$${numP(r.p)}</small>` : ''}</button>`).join('')}</div></div>`).join('');
+    const hasTop = o.og.some(g => g.top); let topOK = hasTop && topAllowed(o);
+    const tPrice = () => { const R = topRule(o), m = {}; let f = R.free; tsel.forEach(([gi, i]) => { const g = o.og[gi], p = numP(g.L[i].p); if (f > 0 && R.freeCats.includes(g.label)) { m[gi + ':' + i] = 0; f--; } else m[gi + ':' + i] = p; }); return m; };
+    const calc = () => { let add = 0; const names = [], tp = tPrice(); o.og.forEach((g, gi) => { if (g.top) return; ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); names.push(g.L[i].n); }); });
+      tsel.forEach(([gi, i]) => { const p = tp[gi + ':' + i]; add += p; names.push(o.og[gi].L[i].n + (p === 0 && numP(o.og[gi].L[i].p) ? '(免費)' : '')); }); return {add, names}; };
+    const draw = () => { const R = hasTop ? topRule(o) : null, tp = tPrice(); let firstTop = true;
+      sh.body.innerHTML = o.og.map((g, gi) => { let head = '';
+        if (g.top && firstTop) { firstTop = false; head = `<div class="poTopH"><b>🧋 加料</b><span class="grow small muted">${topOK ? [R.free ? `前 ${R.free} 份免費` : '', R.max ? `最多 ${R.max} 份` : '可加多份', tsel.length ? `已加 ${tsel.length}` : ''].filter(Boolean).join('・') : '這杯不能加料'}</span><button class="btn sm" data-a="topRule">⚙️ 規則</button></div>`; }
+        if (g.top && !topOK) return head;
+        return head + `<div class="poG ${g.top ? 'top' : ''}"><div class="lbl">${esc(g.label)}${g.tag ? ` <span class="tag">${esc(g.tag)}</span>` : ''}</div><div class="whoRow">${g.multi ? '' : `<button data-g="${gi}" data-i="-1" class="${ch[gi][0] === -1 ? 'on' : ''}">不選</button>`}${g.L.map((r, i) => { const on = g.top ? tsel.some(([a, b]) => a === gi && b === i) : ch[gi].includes(i), pp = g.top && on ? tp[gi + ':' + i] : numP(r.p); return `<button data-g="${gi}" data-i="${i}" class="${on ? 'on' : ''}">${esc(r.n)}${g.top && on && pp === 0 && numP(r.p) ? ' <small>免費</small>' : numP(r.p) ? ` <small>+$${pp}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('');
       const c = calc(); $('#poT', sh.foot).innerHTML = `單價 <b>${money(numP(v.p) + c.add)}</b>${c.names.length ? ' · ' + esc(c.names.join('，')) : ''}`; };
     draw();
-    sh.body.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const gi = +b.dataset.g, i = +b.dataset.i, g = o.og[gi]; buzz(8);
+    sh.body.onclick = async e => { if (e.target.closest('[data-a="topRule"]')) { buzz(10); await topRuleEdit(o); topOK = topAllowed(o); if (!topOK) tsel = []; draw(); return; }
+      const b = e.target.closest('[data-g]'); if (!b) return; const gi = +b.dataset.g, i = +b.dataset.i, g = o.og[gi]; buzz(8);
+      if (g.top) { const k = tsel.findIndex(([a, c]) => a === gi && c === i); if (k >= 0) tsel.splice(k, 1); else { const R = topRule(o); if (R.max && tsel.length >= R.max) { buzz([20, 40, 20]); toast(`這間店每杯最多加 ${R.max} 份料`); return; } tsel.push([gi, i]); } draw(); return; }
       if (g.multi) { const k = ch[gi].indexOf(i); if (k >= 0) ch[gi].splice(k, 1); else if (g.max && ch[gi].length >= g.max) { buzz([20, 40, 20]); toast(`${g.label}最多選 ${g.max} 種，先取消一個再選`); return; } else ch[gi].push(i); } else ch[gi] = [i]; draw(); };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const c = calc(); done = true; sh.close(); res({o: c.names.join('，'), add: c.add}); }; });
 }
