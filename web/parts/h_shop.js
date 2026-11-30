@@ -105,12 +105,13 @@ const wayBox = cur => `<div class="ebF ebWay"><small>購物方式</small><div cl
 async function addWay() { const v = ((await askText('購物方式名稱', '', '例如：全聯線上購、蝦皮')) || '').trim().slice(0, 16); if (!v) return ''; DB.scfg.ways = DB.scfg.ways || SHOP_WAYS.slice(); if (!DB.scfg.ways.includes(v)) { DB.scfg.ways.push(v); saveScfg(); } return v; }
 const billKey = b => Object.keys(DB.bills).find(k => DB.bills[k].includes(b)) || '';
 /* 日期選擇器：和月曆同樣的外觀，點一天就選好 */
-function datePick(k0) {
+/* 選日期：月曆上的紅點＝那天有記帳紀錄（可以傳 dot(k) 自訂，例如對帳只標和那個人有關的） */
+function datePick(k0, dot) { const accDays = new Set(); if (!dot) (DB.acc && DB.acc.recs || []).forEach(r => { if (r.type !== 'tr') accDays.add(r.d); }); dot = dot || (k => accDays.has(k));
   return new Promise(res => { let done = false, sel = k0, d0 = ymdDate(k0), Y = d0.getFullYear(), Mo = d0.getMonth();
     const sh = sheet({title: '選擇日期', onClose() { if (!done) res(null); }}), today = ymd(new Date());
     const draw = () => { const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(); let cells = '';
       for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
-      for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === sel ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${dayBills(k).length ? '<em class="dot"></em>' : ''}</button>`; }
+      for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === sel ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${dot(k) ? '<em class="dot"></em>' : ''}</button>`; }
       sh.body.innerHTML = `<div class="cal dpCal">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div><button class="btn block ymNow" data-a="today">📅 今天</button>`; };
     draw(); sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d]'); if (!t) return; buzz(8);
       const fin = v => { done = true; sh.close(); res(v); };

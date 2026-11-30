@@ -1713,3 +1713,9 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
 .amGS #amAreaBox .amArX{width:2.35rem;height:2.35rem;background:rgba(255,252,246,.97);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 8px rgba(60,40,20,.16)}
 body.amFullOn #accMList{display:none}
 .amMapBox{height:max(360px,calc(100dvh - 15.5rem))!important}
+.pyBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-bottom:.7rem}.pyBtns .btn{padding:.55rem .2rem;white-space:nowrap}
+.pyPick .pyTop{display:none}
+/* 收藏分類：標題列只放返回和標題，收合／分類按鈕和搜尋同一列 */
+#pgFav .pgHead{align-items:center}
+.favBar{display:flex;gap:.45rem;align-items:stretch;margin-bottom:.9rem}.favBar .searchBox{flex:1;min-width:0}
+.favBar .btn{flex:none;padding:0 .7rem;font-size:.86rem;white-space:nowrap;border-radius:6px}

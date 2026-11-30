@@ -11,7 +11,7 @@ function showTab(t) { if (t === 'Map') t = 'AccM'; if (t === 'Shop') t = 'Set'; 
 /* ---------- 全部展開／收合（收藏、食譜共用） ---------- */
 const FOLD = {fav: ['#favList', '#favFold', 'fold'], rec: ['#recList', '#recFold', 'rfold']};
 function foldBtn(k) { const [l, b] = FOLD[k], secs = $$('.sec', $(l)), btn = $(b); if (!btn) return; btn.classList.toggle('hide', secs.length < 2);
-  btn.textContent = secs.some(x => !x.classList.contains('fold')) ? '⊟ 全部收合' : '⊞ 全部展開'; }
+  const op = secs.some(x => !x.classList.contains('fold')); btn.textContent = k === 'fav' ? (op ? '⊟ 收合' : '⊞ 展開') : (op ? '⊟ 全部收合' : '⊞ 全部展開'); }
 function foldAll(k) { const [l, , key] = FOLD[k], secs = $$('.sec', $(l)); if (!secs.length) return; const close = secs.some(x => !x.classList.contains('fold'));
   S[key] = S[key] || {}; secs.forEach(x => { S[key][x.dataset.cat] = close; x.classList.toggle('fold', close); }); saveS(); foldBtn(k); }
 /* ---------- 食譜 ----------
