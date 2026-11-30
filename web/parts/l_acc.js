@@ -626,8 +626,8 @@ function accSettle(p) {
       <div class="acRow2"><button class="btn" data-a="from">從 ${from.replace(/-/g, '/')}</button><button class="btn" data-a="to">到 ${to.replace(/-/g, '/')}</button></div>
       <div class="row" style="gap:.4rem;margin:-.3rem 0 .5rem"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><span class="small muted grow" style="text-align:right">勾選這次要結清的</span></div>
       <div class="acStL card">${L.map(r => { const c = accCat(r), o = accOwe(r, p), on = !off.has(r.id), its = (r.items || []).filter(x => (x.ppl || []).includes(p) || (r.payer === p && (x.ppl || []).includes(accMe()))); return `<div class="acStR v2 ${on ? '' : 'dim'}"><button class="acCk2 ${on ? 'on' : ''}" data-ck="${r.id}" aria-label="勾選"></button><div class="acStM"><div class="acStT" data-o="${r.id}"><b class="acStN"><span class="acStIc">${esc(c.i)}</span>${esc(r.payee || c.n)}</b><b class="acStA ${o >= 0 ? 'pos' : 'neg'}">${o >= 0 ? '' : '-'}${money(Math.abs(o))}</b></div>
-        <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : '我付'}</span></div>
-        <div class="acStB">${its.length ? `<button class="acStI ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項 ${open.has(r.id) ? '▴' : '▾'}</button>` : '<span></span>'}<button class="stDet" data-det="${r.id}">明細 ›</button></div>
+        <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : '我付'}</span>${its.length ? '' : `<button class="stDet" data-det="${r.id}">明細 ›</button>`}</div>
+        ${its.length ? `<div class="acStB"><button class="acStI ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項 ${open.has(r.id) ? '▴' : '▾'}</button><button class="stDet" data-det="${r.id}">明細 ›</button></div>` : ''}
         ${open.has(r.id) && its.length ? `<div class="acStIt">${its.map(x => `<span>${esc(x.n)}<em>${money(x.amt / ((x.ppl || []).length || 1))}</em></span>`).join('')}</div>` : ''}</div></div>`; }).join('') || '<div class="empty">這段期間沒有紀錄</div>'}</div>
       <div class="lbl" style="margin-top:.8rem">勾選的這 ${P.length} 筆：${TP >= 0 ? '錢收進哪個帳戶' : '從哪個帳戶付給他'}<span class="req">必選</span></div>
       <div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-acct="${x.id}" class="${x.id === into ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}<button data-a="addAcct" data-kind="bank" class="add">＋ 新增銀行</button></div>
@@ -689,14 +689,16 @@ function accSettleLog() {
 /* ---------- 從分帳匯入 ---------- */
 function accGuessCat(b) {
   const P = (DB.places || []).find(x => x.id === b.place), cn = P ? (DB.cats.find(c => c.id === P.cat) || {}).name || '' : '', py = DB.acc.payees.find(x => x.n === billStore(b));
-  if (py && py.cat) return py.cat; let hit = ''; const find = n => { DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!hit && s.n === n) hit = s.id; })); return hit; };
+  let hit = ''; const find = n => { DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!hit && s.n === n) hit = s.id; })); return hit; };
+  if ((b.items || []).some(x => x.u === 'L') || /加油站|中油|台塑石化|全國加油|台亞|福懋|山隆/.test(cn + billStore(b))) { const f = find('加油'); if (f) return f; hit = ''; }   /* 加油明細 → 交通・加油 */
+  if (py && py.cat) return py.cat;
   return find(cn) || (/超市|量販|全聯|家樂福|大全聯|好市多/.test(cn + billStore(b)) ? find('食材生鮮') : '') || (/超商|便利/.test(cn) ? find('日用品') : '') || (/外送|foodpanda|uber/i.test((b.way || '') + cn) ? find('晚餐') : '') || find('日用品') || firstCat('out');
 }
 /* 分帳明細 → 備註（日常「模板二」的寫法：每個人列自己的品項和小計；平台費、包材費、整單折扣照分帳方式分攤） */
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 購物方式：${b.way || '實體店購物'}`, ''];
   if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
-  (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}`); });
+  (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}${x.u || ''}`); });
   (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
 }
 /* 記帳的分帳明細 → 匯出（和日常點餐的匯出一樣：三種模板、加上金額、複製文字、Excel） */

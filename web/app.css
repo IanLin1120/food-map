@@ -1739,3 +1739,4 @@ body.amFullOn #accMList{display:none}
 .psBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.7rem}.psBtns .btn{padding:.55rem .15rem;white-space:nowrap;font-size:.84rem}
 .tpCat{margin-bottom:.7rem}.tpCH{display:flex;align-items:baseline;gap:.5rem;width:100%;border:0;background:none;padding:.3rem 0;color:var(--text);text-align:left}
 .tpCH small{color:var(--muted);font-weight:600}.tpCH.on b{color:var(--accent)}.tpCH.part b{color:var(--text-2)}
+.acStS{align-items:center;gap:.5rem}.acStS .stDet{flex:none;margin:0}

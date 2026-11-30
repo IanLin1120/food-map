@@ -212,6 +212,7 @@ const RC_PROMPT = `讀取這筆台灣購物明細（全聯／量販店 App 交�
 總額|消費金額或訂單總額（數字，還沒扣福利扣點）
 福利扣點|數字
 品|品名|數量|這一行的總金額|規格或品項下面的小字
+（加油明細：油品寫阿拉伯數字，例如「九五無鉛汽油」寫成「95無鉛汽油」，數量寫公升數）
 折|折扣活動名稱|折扣金額（正數）|套用到第幾個「品」（從 1 開始，多個用逗號）
 整單|整筆訂單的折扣或優惠券名稱|金額（正數）
 費|平台費、外送服務費、包材費、小費、運費等|金額
@@ -322,10 +323,14 @@ function rcName(n) {
   const o = (s.match(/[（(]/g) || []).length, c = (s.match(/[）)]/g) || []).length; if (o > c) s = s.replace(/\s*[（(]\s*$/, '');
   return s.trim();
 }
+/* 加油明細：「九五無鉛汽油」→「95無鉛汽油」，數量是公升（後面加 L） */
+const FUEL = /無鉛|汽油|柴油|酒精汽油|^9[258]\b|^9[258](?=\D)/;
+function fuelFix(b) { (b.items || []).forEach(x => { x.n = String(x.n || '').replace(/九二/g, '92').replace(/九五/g, '95').replace(/九八/g, '98').replace(/超級柴油|高級柴油/, m => m);
+  if (FUEL.test(x.n) && !/機油|油精|潤滑/.test(x.n)) x.u = 'L'; }); }
 function applyReceipt(b, j) {
   const clean = rcName;
   const its = [], idxMap = {}; (j.items || []).forEach((x, i) => { const n = clean(x.name), amt = numP(x.amount); if (!n || !(amt > 0) || /紅利|點數折抵|印花|福利扣點|福利點|儲值|找零/.test(n)) return; const it = {id: 'x' + uid(), n, q: Math.max(1, numP(x.qty) || 1), amt, o: String(x.options || '').trim(), ppl: []}; its.push(it); idxMap[i] = it.id; });
-  b.items = its;
+  b.items = its; fuelFix(b);
   b.disc = (j.discounts || []).filter(d => numP(d.amount)).map(d => { const ids = (d.itemIndex || d.items || []).map(i => idxMap[i]).filter(Boolean); return {id: 'd' + uid(), n: String(d.name || '折扣').trim(), amt: Math.abs(numP(d.amount)), items: ids, auto: !!ids.length}; });
   b.disc.forEach(d => { if (!d.items.length) { const ids = guessDiscItems(d.n, b.items); if (ids.length) { d.items = ids; d.auto = true; } } });
   let pts = Math.abs(numP(j.points)) || 0; (j.orderDiscounts || []).forEach(d => { if (/福利|扣點/.test(d.name || '') && !pts) pts = Math.abs(numP(d.amount)); });
@@ -398,7 +403,7 @@ function editBill(b, opt = {}) {
       ${(b.imgs || []).length ? `<div class="ebImgs">${b.imgs.map((id, i) => `<button class="ebImg" data-a="img" data-i="${i}"><img data-img="${id}" alt=""></button>`).join('')}<button class="btn sm" data-a="reAI" ${b.aiBusy ? 'disabled' : ''}>🔄 重新辨識</button></div>` : ''}
       <div class="ebSec"><div class="msH"><b class="grow">🛍️ 品項（${b.items.length}）</b><button class="btn sm" data-a="addItem">＋ 品項</button></div>
         ${b.items.length ? `<div class="ebQuick"><span>還沒選人的全部給：</span>${DB.mcfg.people.map(u => `<button data-a="qAll" data-id="${u.id}">${esc(u.icon)}${esc(u.name)}</button>`).join('')}<button data-a="qShare">👥 大家一起分</button></div>` : ''}
-        ${b.items.map(x => { const dsc = c.itemDisc[x.id] || 0; return `<div class="ebR ${(x.ppl || []).length ? '' : 'warn'}" data-x="${x.id}"><div class="grow" data-a="editItem"><b>${esc(x.n)}</b>${x.o ? `<small>${esc(x.o)}</small>` : ''}<small>${x.q > 1 ? `${x.q} × ${money(numP(x.amt) / x.q)} = ` : ''}${money(x.amt)}${dsc ? ` <span class="dscT">折 -${money(dsc)}</span> → <b>${money(numP(x.amt) - dsc)}</b>` : ''}</small></div><button class="ebW" data-a="who">${chips(x.ppl)}</button></div>`; }).join('') || '<div class="empty" style="padding:.8rem">還沒有品項，按「＋ 品項」手動輸入</div>'}</div>
+        ${b.items.map(x => { const dsc = c.itemDisc[x.id] || 0; return `<div class="ebR ${(x.ppl || []).length ? '' : 'warn'}" data-x="${x.id}"><div class="grow" data-a="editItem"><b>${esc(x.n)}</b>${x.o ? `<small>${esc(x.o)}</small>` : ''}<small>${x.q > 1 || x.u ? `${x.q}${x.u || ''} × ${money(numP(x.amt) / x.q)} = ` : ''}${money(x.amt)}${dsc ? ` <span class="dscT">折 -${money(dsc)}</span> → <b>${money(numP(x.amt) - dsc)}</b>` : ''}</small></div><button class="ebW" data-a="who">${chips(x.ppl)}</button></div>`; }).join('') || '<div class="empty" style="padding:.8rem">還沒有品項，按「＋ 品項」手動輸入</div>'}</div>
       <div class="ebSec"><div class="msH"><b class="grow">🏷️ 品項折扣（${(b.disc || []).length}）</b><button class="btn sm" data-a="addDisc">＋ 折扣</button></div><div class="small muted" style="margin:-.2rem 0 .4rem">可以選折扣金額、組合價（例如 2件49）或打折（例如 8 折），勾選套用的品項</div>
         ${(b.disc || []).map(d => `<div class="ebR ${(d.items || []).length ? '' : 'warn'}" data-d="${d.id}"><div class="grow" data-a="editDisc"><b>${esc(d.n)}</b><small class="dscT">${d.kind && d.kind !== 'amt' ? esc(discLabel(d)) + '・' : ''}-${money(d.amt)}</small>${d.auto ? '<small class="muted">AI 自動配對，請確認</small>' : ''}</div><button class="ebW" data-a="discItems">${(d.items || []).length ? `<span class="pplC">${d.items.map(id => { const x = b.items.find(y => y.id === id); return x ? `<i>${esc(x.n.slice(0, 8))}</i>` : ''; }).join('')}</span>` : '<span class="pplC none">勾選品項</span>'}</button></div>`).join('')}</div>
       <div class="ebSec"><div class="msH"><b class="grow">🎟️ 整單折扣・優惠券（${(b.odisc || []).length}）</b><button class="btn sm" data-a="addOd">＋</button></div>
@@ -501,7 +506,7 @@ function ptFix(b, oldAmt, quiet) {
 function billBlock(b) {
   const c = billCalc(b), out = [billStore(b) + (b.way && !/實體/.test(b.way) ? '(' + b.way + ')' : '') + (b.time ? ' ' + b.time : '')], ids = pOrder(Object.keys(c.per));
   ids.forEach(id => { out.push(mWho(id).name + '：');
-    b.items.filter(x => (x.ppl || []).includes(id)).forEach(x => { const n = x.ppl.length, unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) / n)}`); });
+    b.items.filter(x => (x.ppl || []).includes(id)).forEach(x => { const n = x.ppl.length, unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) / n)}${x.u || ''}`); });
     (b.odisc || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：-${ntd(d.amt / d.ppl.length)}`));
     (b.fees || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：${ntd(d.amt / d.ppl.length)}`));
     out.push(`小計：${ntd(c.per[id])}`); });
