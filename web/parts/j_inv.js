@@ -370,6 +370,7 @@ function invItemEdit(v, i) {
       <div class="iGrid"><div class="field"><label>單價</label><input id="ivU" inputmode="decimal" value="${x.amt !== '' && x.q ? esc(Math.round(x.amt / x.q * 100) / 100) : ''}"></div><div class="field"><label>數量</label><input id="ivQ" inputmode="decimal" value="${x.q}"></div><div class="field"><label>小計</label><input id="ivA" inputmode="decimal" value="${esc(x.amt)}"></div></div>
       <div class="small muted">折扣（例如鮮食促）小計填負數，例如 -21</div>`;
     const r2 = n => Math.round(n * 100) / 100, U = $('#ivU', sh.body), Q = $('#ivQ', sh.body), A = $('#ivA', sh.body), num = el => parseFloat(String(el.value).replace(/[^\d.\-]/g, ''));
+    nameSuggest($('#ivN', sh.body), o => { if (o.p && !U.value.trim() && !A.value.trim()) { U.value = o.p; A.value = r2(o.p * (num(Q) || 1)); } });
     sh.body.addEventListener('input', e => { const q = num(Q) || 1; if ((e.target === U || e.target === Q) && !isNaN(num(U))) A.value = r2(num(U) * q); else if (e.target === A && !isNaN(num(A))) U.value = r2(num(A) / q); });
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(8);
       if (t.dataset.a === 'del') { const id = v.items[i].id; v.items.splice(i, 1); (v.disc || []).forEach(d => { d.items = (d.items || []).filter(x => x !== id); }); sh.close(); return; }

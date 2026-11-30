@@ -541,7 +541,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
       else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; accExport(r); }
       else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
-        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false); await nameFixAsk(b);
         r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         editBill(b, {detached: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note; { const tm = String(bb.time || '').match(/^(\d{1,2}):(\d{2})/); if (tm) r.t = tm[1].padStart(2, '0') + ':' + tm[2]; }   /* 明細上選的時間同步到這筆記帳 */ r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat || r.cat === firstCat(r.type)) r.cat = x.cat;
@@ -1419,7 +1419,7 @@ async function accUpload(fs0, p) {
   const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
-  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);
+  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000); await nameFixAsk(b);
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }

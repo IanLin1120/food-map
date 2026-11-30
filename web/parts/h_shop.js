@@ -354,7 +354,7 @@ function fuelFix(b) { (b.items || []).forEach(x => { x.n = String(x.n || '').rep
 function applyReceipt(b, j) {
   const clean = rcName;
   const its = [], idxMap = {}; (j.items || []).forEach((x, i) => { const n = clean(x.name), amt = numP(x.amount); if (!n || !(amt > 0) || /紅利|點數折抵|印花|福利扣點|福利點|儲值|找零/.test(n)) return; const it = {id: 'x' + uid(), n, q: Math.max(1, numP(x.qty) || 1), amt, o: String(x.options || '').trim(), ppl: []}; its.push(it); idxMap[i] = it.id; });
-  b.items = its; fuelFix(b);
+  b.items = its; fuelFix(b); b.items.forEach(x => { x.ai = x.n; });
   b.disc = (j.discounts || []).filter(d => numP(d.amount)).map(d => { const ids = (d.itemIndex || d.items || []).map(i => idxMap[i]).filter(Boolean); return {id: 'd' + uid(), n: String(d.name || '折扣').trim(), amt: Math.abs(numP(d.amount)), items: ids, auto: !!ids.length}; });
   b.disc.forEach(d => { if (!d.items.length) { const ids = guessDiscItems(d.n, b.items); if (ids.length) { d.items = ids; d.auto = true; } } });
   let pts = Math.abs(numP(j.points)) || 0; (j.orderDiscounts || []).forEach(d => { if (/福利|扣點/.test(d.name || '') && !pts) pts = Math.abs(numP(d.amount)); });
@@ -454,7 +454,7 @@ function editBill(b, opt = {}) {
       setTimeout(() => { const el = $(`.bill[data-b="${b.id}"]`); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 80); }
     else if (a === 'pickDate') { const from = billKey(b), k = await datePick(from || Shop.sel); if (!k || k === from) return; if (from) DB.bills[from].splice(DB.bills[from].indexOf(b), 1); (DB.bills[k] = DB.bills[k] || []).push(b); shopChanged(); draw(); toast('已改到 ' + dayLabel(k)); }
     else if (a === 'img') Viewer.open(b.imgs.map((id, i) => ({id, label: `明細圖片 ${i + 1}/${b.imgs.length}`})), +t.dataset.i, billStore(b));
-    else if (a === 'reAI') { if (b.items.length && !await ask('重新辨識會取代目前的品項、折扣和費用（你選的人也會清掉），確定嗎？', '重新辨識')) return; b.aiBusy = true; draw(); try { await runReceipt(b); toast('✅ 已重新辨識'); } catch (er) { toast('❌ ' + aiErrText(er), 6000); } draw(); shopChanged(); }
+    else if (a === 'reAI') { if (b.items.length && !await ask('重新辨識會取代目前的品項、折扣和費用（你選的人也會清掉），確定嗎？', '重新辨識')) return; b.aiBusy = true; draw(); try { await runReceipt(b); toast('✅ 已重新辨識'); await nameFixAsk(b); } catch (er) { toast('❌ ' + aiErrText(er), 6000); } draw(); shopChanged(); }
     else if (a === 'qAll' || a === 'qShare') { const ids = a === 'qAll' ? [t.dataset.id] : null; let L = ids; if (!L) { L = await pickPeople(DB.mcfg.people.map(u => u.id), '👥 這些品項由誰一起分？'); if (!L) return; } b.items.forEach(x => { if (!(x.ppl || []).length) x.ppl = L.slice(); }); buzz(15); draw(); }
     else if (a === 'who' && X) { const L = await pickPeople(X.ppl, `「${X.n}」誰付？`); if (L) { X.ppl = L; draw(); } }
     else if (a === 'odWho' && O) { const L = await pickPeople(O.ppl, `「${O.n}」由誰均攤？`); if (L) { O.ppl = L; draw(); } }
@@ -474,6 +474,40 @@ function pickItems(b, d) {
     draw(); sh.body.onchange = e => { const c = e.target.closest('[data-id]'); if (!c) return; if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); $('#piT', sh.foot).innerHTML = sel.size ? `勾選 ${sel.size} 項，每項折 ${money(d.amt / sel.size)}` : '還沒勾選'; };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; done = true; sh.close(); res(b.items.filter(x => sel.has(x.id)).map(x => x.id)); }; });
 }
+/* ---------- 品名建議：輸入品名時，從以前所有的品項（記帳明細、發票、點餐、購物清單）找最接近的 ---------- */
+let NAME_IDX = null, NAME_T = 0;
+function nameIndex() { if (NAME_IDX && Date.now() - NAME_T < 15000) return NAME_IDX; const M = new Map();
+  const add = (n, p, t) => { n = String(n || '').trim(); if (!n || n.length > 60 || /^[-=*~_.\s]+$/.test(n)) return; const k = n.toLowerCase(), o = M.get(k) || {n, c: 0, p: '', t: ''}; o.c++; if (p !== '' && p != null && numP(p) && (!o.t || (t || '') >= o.t)) { o.p = numP(p); o.t = t || ''; } M.set(k, o); };
+  (DB.acc && DB.acc.recs || []).forEach(r => { ((r.bill && r.bill.items) || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), r.d)); (r.items || []).forEach(x => add(x.n, '', r.d)); });
+  Object.values(DB.invs || {}).forEach(v => (v.items || []).forEach(x => add(x.n, x.p || (numP(x.amt) / (x.q || 1)), v.date)));
+  Object.keys(DB.days || {}).forEach(k => (DB.days[k] || []).forEach(m => (m.items || []).forEach(x => add(x.n, x.p, k))));
+  Object.values(DB.lists || {}).flat().forEach(l => (l.items || []).concat(l.bought || []).forEach(x => add(x.n, x.price, '')));
+  Object.values(DB.bills || {}).flat().forEach(b => (b.items || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), '')));
+  NAME_IDX = [...M.values()]; NAME_T = Date.now(); return NAME_IDX; }
+/* 相似度：完整包含 > 依序出現 > 共同字數；打越多字越接近 */
+function nameScore(n, q) { const a = n.toLowerCase(), b = q.toLowerCase().replace(/\s+/g, ''); if (!b) return 0; if (a === b) return 0;
+  const i = a.replace(/\s+/g, '').indexOf(b); if (i >= 0) return 1000 - i * 5 - (a.length - b.length);
+  let j = 0; for (const ch of a) if (ch === b[j]) j++; if (j === b.length) return 600 - (a.length - b.length);
+  const set = new Set(a); let hit = 0; for (const ch of new Set(b)) if (set.has(ch)) hit++; return hit >= Math.max(2, Math.ceil(new Set(b).size * .6)) ? 200 + hit * 10 - Math.abs(a.length - b.length) : 0; }
+function nameSuggest(inp, onPick) { if (!inp || inp._ns) return; inp._ns = 1; const box = document.createElement('div'); box.className = 'nsBox hide'; (inp.closest('.field') || inp.parentElement).after(box);
+  const draw = () => { const q = inp.value.trim(); if (q.length < 1 || document.activeElement !== inp) { box.classList.add('hide'); return; }
+    const L = nameIndex().map(o => [o, nameScore(o.n, q) + Math.min(o.c, 20)]).filter(([, s]) => s > 20).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([o]) => o);
+    if (!L.length) { box.classList.add('hide'); return; } box.classList.remove('hide');
+    box.innerHTML = `<div class="nsH">以前的品項</div>` + L.map((o, i) => `<button type="button" data-i="${i}"><span class="grow">${esc(o.n)}</span>${o.p ? `<small>${money(o.p)}</small>` : ''}${o.c > 1 ? `<em>${o.c} 次</em>` : ''}</button>`).join(''); box._L = L; };
+  let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 120); }); inp.addEventListener('focus', draw); inp.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) box.classList.add('hide'); }, 250));
+  box.addEventListener('pointerdown', e => e.preventDefault());
+  box.addEventListener('click', async e => { const t = e.target.closest('[data-i]'); if (!t) return; const o = box._L[+t.dataset.i]; buzz(10); box.classList.add('hide');
+    if (!await ask(`帶入「${o.n}」${o.p ? `（上次 ${money(o.p)}）` : ''}？`, '帶入')) { inp.focus(); return; }
+    inp.value = o.n; inp.dispatchEvent(new Event('change')); if (onPick) onPick(o); buzz(15); }); }
+/* ---------- AI 讀明細的品名修正記憶：改過的名稱下次再讀到時，問要不要換成改過的 ---------- */
+function nameFixLearn(x, n) { if (!x || !x.ai || !n || n === x.ai) return; const F = DB.scfg.nameFix = DB.scfg.nameFix || {}; F[x.ai] = n; saveScfg(); }
+function nameFixAsk(b) {
+  const F = DB.scfg.nameFix || {}, L = (b.items || []).filter(x => x.ai && F[x.ai] && F[x.ai] !== x.n); if (!L.length) return Promise.resolve();
+  return new Promise(res => { const on = new Set(L.map(x => x.id)); const sh = sheet({title: '✏️ 你改過這些品名', foot: '<button class="btn" data-a="no">不用</button><button class="btn pri" data-a="ok">換成改過的</button>', onClose() { res(); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">這次讀到的品名，你以前改成別的名稱過。勾選要換成你改過的名稱：</div>${L.map(x => `<button class="nfR ${on.has(x.id) ? 'on' : ''}" data-id="${x.id}"><span class="ihCk ${on.has(x.id) ? 'on' : ''}"></span><span class="grow"><s>${esc(x.n)}</s><b>${esc(F[x.ai])}</b></span></button>`).join('')}`; };
+    draw(); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); const id = t.dataset.id; on.has(id) ? on.delete(id) : on.add(id); draw(); };
+    sh.foot.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(12); if (t.dataset.a === 'ok') { L.forEach(x => { if (on.has(x.id)) x.n = F[x.ai]; }); toast(`✅ 已換成改過的名稱（${on.size} 項）`); } sh.close(); }; });
+}
 function editBillItem(b, x) {
   return new Promise(res => { const isNew = !x, d = x ? Object.assign({}, x) : {n: '', q: 1, amt: '', o: '', ppl: []};
     const sh = sheet({title: isNew ? '新增品項' : '編輯品項', foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
@@ -482,13 +516,14 @@ function editBillItem(b, x) {
       <div class="field"><label>規格／備註</label><input id="iO" value="${esc(d.o || '')}" maxlength="60" placeholder="例如 冰、燉飯"></div>
       <div class="field"><label>誰付（選好幾個人＝平均分攤）</label><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-id="${u.id}" class="${(d.ppl || []).includes(u.id) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}</div></div>`;
     const r2 = v => Math.round(v * 100) / 100, iU = $('#iU', sh.body), iQ = $('#iQ', sh.body), iA = $('#iA', sh.body);
+    nameSuggest($('#iN', sh.body), o => { if (o.p && iU.value.trim() === '' && iA.value.trim() === '') { iU.value = o.p; iA.value = r2(o.p * (numP(iQ.value) || 1)); } });
     sh.body.addEventListener('input', e => { const q = numP(iQ.value) || 1; if (e.target === iU || e.target === iQ) { if (iU.value.trim() !== '') iA.value = r2(numP(iU.value) * q); } else if (e.target === iA) { if (iA.value.trim() !== '') iU.value = r2(numP(iA.value) / q); } });
     const ws = new Set(d.ppl || []); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); if (ws.has(t.dataset.id)) ws.delete(t.dataset.id); else ws.add(t.dataset.id); t.classList.toggle('on', ws.has(t.dataset.id)); };
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return;
       if (t.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; b.items.splice(b.items.indexOf(x), 1); b.disc.forEach(dd => { dd.items = (dd.items || []).filter(id => id !== x.id); }); sh.close(); return; }
       const n = $('#iN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; }
       const o = {n, q: Math.max(1, numP($('#iQ', sh.body).value) || 1), amt: numP($('#iA', sh.body).value), o: $('#iO', sh.body).value.trim(), ppl: pOrder([...ws])};
-      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else Object.assign(x, o); sh.close(); }; });
+      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else { nameFixLearn(x, n); Object.assign(x, o); } sh.close(); }; });
 }
 /* 組合價／打折的折扣金額跟著品項變動重算 */
 const odBase = b => (b.items || []).reduce((t, x) => t + numP(x.amt), 0) - (b.disc || []).reduce((t, d) => t + numP(d.amt), 0);

@@ -113,6 +113,7 @@ function initLists() {
     else if (a === 'lEdit' && x) { const v = await askText('品項（可以加數量，例如 雞蛋 ×2）', x.n + (x.note ? ' ' + x.note : '')); if (v == null) return; const s = v.trim(); if (!s) { l.items.splice(l.items.indexOf(x), 1); } else { const m = s.match(/^(.+?)\s*[x×*]\s*(\d+)$/i); x.n = (m ? m[1] : s).slice(0, 40); x.note = m ? '×' + m[2] : ''; } listsChanged(); redrawList(l); }
     else if (a === 'lStore') { buzz(10); const st = await pickShopStore(l.place); if (st === undefined) return; l.place = st && st.id || ''; l.pname = st ? st.name : ''; listsChanged(); redrawList(l); }
     else if (a === 'lMore') { buzz(10); listMore(l); } }, true);
+  box.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('slIn')) nameSuggest(e.target); });   /* 打字時建議以前買過的品項 */
   box.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.classList.contains('slIn')) return; e.preventDefault(); const card = e.target.closest('.slist'), l = curList(card.dataset.l); if (l && addListItems(l, e.target.value)) { buzz(10); redrawList(l); const n = $(`.slist[data-l="${l.id}"] .slIn`); if (n) n.focus(); } });
   box.addEventListener('paste', e => { if (!e.target.classList.contains('slIn')) return; const t = (e.clipboardData || window.clipboardData).getData('text'); if (!/\n/.test(t)) return; e.preventDefault(); const card = e.target.closest('.slist'), l = curList(card.dataset.l); if (l) { const n = addListItems(l, t); redrawList(l); toast(`已加入 ${n} 項`); } });
 }
