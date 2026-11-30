@@ -110,7 +110,7 @@ var Off = {tjUrl: 'https://tiles.openfreemap.org/planet', st: lsGet('fm.off', {p
   viewBoxes() { const b = M.map.getBounds(); return [[b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]]; },
   card() {
     if (!IS_APP) return `<div class="setR"><div class="t"><b>離線地圖</b><small>只有 Android App 可以下載離線地圖；網頁版需要連線才能顯示地圖。</small></div></div>`;
-    if (!this.native()) return `<div class="setR"><div class="t"><b>離線地圖</b><small>需要 APK v1.2.0 以上。請到下方「版本與更新 → 下載 APK 到手機」安裝新版。</small></div></div>`;
+    if (!this.native()) return `<div class="setR"><div class="t"><b>離線地圖</b><small>需要較新的 APK</small></div></div>`;
     const n = Object.keys(this.st.packs).length, a = S.area, g = a && Area.cur();
     return `<div class="setR col"><div class="t"><b>離線地圖</b><small>從行跡導航的 GitHub 資料庫（每週更新）下載 3D 地圖資料，沒有網路也能看地圖。${n ? `<br>目前已下載 ${n} 個區塊，約 ${(this.bytes() / 1048576).toFixed(0)} MB${this.st.t ? '・資料日期 ' + dateName(this.st.t) : ''}${this.st.extras ? '' : '・⚠️ 字型尚未下載完成'}` : '<br>目前尚未下載。'}</small></div>
       <div class="row wrap">${g ? `<button class="btn sm pri" data-a="offArea">⬇ 下載「${esc(a.t || a.c)}」</button>` : ''}<button class="btn sm ${g ? '' : 'pri'}" data-a="offView">⬇ 下載目前地圖畫面範圍</button><button class="btn sm" data-a="offAll">⬇ 下載全台灣</button>${n ? '<button class="btn sm danger" data-a="offDel">刪除離線地圖</button>' : ''}<button class="btn sm danger ${this.job ? '' : 'hide'}" id="offStop" data-a="offStop">停止</button></div>

@@ -1680,3 +1680,36 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
 .stAGc svg{width:1.05rem;height:1.05rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s cubic-bezier(.3,.7,.3,1);display:block}
 .stAG.on .stAGc{transform:none;background:var(--accent);border-color:var(--accent);color:#fff}.stAG.on .stAGc svg{transform:rotate(180deg)}
 .stAGh{padding:.75rem .2rem}.stAG.on .stAGh b{color:var(--accent)}
+/* 購物清單：新增列融入清單（像清單的最後一列），不再是另一塊色塊 */
+.slAdd{align-items:center;gap:.7rem;padding:.3rem .8rem .3rem .95rem;background:transparent;border-top:1px dashed var(--border)}
+.slItems:empty+.slAdd{border-top:0}
+.slPlus{flex:none;width:1.65rem;height:1.65rem;border-radius:50%;border:2px dashed color-mix(in srgb,var(--accent) 55%,var(--border));position:relative}
+.slPlus::before,.slPlus::after{content:'';position:absolute;left:50%;top:50%;width:.62rem;height:2px;background:var(--accent);transform:translate(-50%,-50%);border-radius:1px}.slPlus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.slAdd input.slIn,.slAdd input.slIn:focus{border:0!important;box-shadow:none!important;background:transparent!important;padding:.75rem 0;font-size:.95rem;border-radius:0}
+.slAdd .btn{padding:.45rem .9rem}
+.slHint{margin:0;padding:.1rem .9rem .6rem}
+/* 對帳清單 v2：店名完整顯示（可換行），金額在右，日期等資訊和按鈕放在下面 */
+.acStR.v2{display:flex;align-items:flex-start;gap:.7rem;padding:.8rem .85rem}
+.acStR.v2 .acCk2{margin-top:.1rem}
+.acStM{flex:1;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.acStT{display:flex;align-items:flex-start;gap:.6rem}
+.acStN{flex:1;min-width:0;font-size:.95rem;line-height:1.35;overflow-wrap:anywhere;white-space:normal}
+.acStIc{margin-right:.3rem}
+.acStA{flex:none;font-size:1.05rem;font-variant-numeric:tabular-nums}
+.acStS{display:flex;font-size:.78rem;color:var(--muted)}
+.acStB{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.acStI{border:1px solid var(--border-soft);background:var(--surface-2);border-radius:6px;padding:.25rem .55rem;font-size:.76rem;font-weight:700;color:var(--text-2)}
+.acStI.on{border-color:var(--accent);color:var(--accent)}
+.acStR.v2 .stDet{margin:0}
+.acStR.v2 .acStIt{display:flex;flex-direction:column;gap:.2rem;margin-top:.15rem;padding:.5rem .6rem;border-radius:6px;background:var(--surface-2);font-size:.8rem}
+.acStR.v2 .acStIt span{display:flex;justify-content:space-between;gap:.6rem}.acStR.v2 .acStIt em{font-style:normal;font-weight:700;flex:none}
+/* 地點地圖：右上「收藏」按鈕對齊標題；分類列在地圖上方；縣市鄉鎮在地圖搜尋框下面 */
+#pgAccM .pgHead{align-items:flex-start}
+.amFavBtn{flex:none;display:flex;align-items:center;gap:.4rem;height:2.75rem;margin-top:.15rem;padding:0 .95rem 0 .75rem;font-size:1rem;font-weight:800;border-radius:6px}
+.amFavI{font-size:1.35rem;line-height:1}
+#accMList{margin-bottom:.15rem}#accMList .amChips{padding:.05rem .05rem .6rem}
+.amGS #amAreaBox .amArea{margin:.45rem 0 0;gap:.4rem}
+.amGS #amAreaBox select{height:2.35rem;background:rgba(255,252,246,.97);border:1px solid var(--line);box-shadow:0 2px 8px rgba(60,40,20,.16);font-size:.86rem}
+.amGS #amAreaBox .amArX{width:2.35rem;height:2.35rem;background:rgba(255,252,246,.97);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 8px rgba(60,40,20,.16)}
+body.amFullOn #accMList{display:none}
+.amMapBox{height:max(360px,calc(100dvh - 15.5rem))!important}

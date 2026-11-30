@@ -125,11 +125,11 @@ var Upd = {
   card() {
     const last = lsGet('fm.updLast', null), apk = this.apk(), ota = window.__OTA || (lsGet('fm.ota', null) || {}).ver;
     const row = (a, ic, t, s, extra) => `<button class="setR" data-a="${a}" style="width:100%;text-align:left"><span style="font-size:1.3rem">${ic}</span><div class="t"><b>${t}</b><small>${s}</small>${extra || ''}</div><span class="muted">›</span></button>`;
-    return `<div class="setR"><div class="t"><b>自動更新</b><small>開啟 App 時從 GitHub 下載最新版介面與功能（不用重新安裝 APK）；大改版才需要下載新 APK</small></div><button class="sw2 ${this.autoOn() ? 'on' : ''}" data-sw="autoUpd" role="switch" aria-checked="${this.autoOn()}"></button></div>` +
+    return `<div class="setR"><div class="t"><b>自動更新</b><small>開啟時自動更新介面</small></div><button class="sw2 ${this.autoOn() ? 'on' : ''}" data-sw="autoUpd" role="switch" aria-checked="${this.autoOn()}"></button></div>` +
       row('updChk', '🔄', '檢查更新', '目前版本 v' + APP_VERSION + (IS_APP ? '・APK v' + (apk || '?') : '・網頁版') + (window.__OTA ? '（已線上更新）' : ''),
         `<small id="updSt">${last ? '上次檢查 ' + new Date(last.t).toLocaleString('zh-TW', {hour12: false}).slice(0, -3) + (last.v && this.gt(last.v.app, APP_VERSION) ? '・有新版本 v' + esc(last.v.app) : '') : ''}</small>`) +
       (IS_APP ? row('updApk', '⬇', '下載 APK 到手機', '可選最新版或任一舊版本') : row('updWeb', '🌐', '開啟線上最新網頁版', 'GitHub Pages 上永遠是最新版')) +
       (IS_APP && ota ? row('updBack', '↩️', '還原為 APK 內建版本', '線上更新後有問題時使用（v' + esc(window.APP_BUILTIN || '') + '）') : '') +
-      row('updShare', '📤', '分享這個 App', '傳下載網址給朋友：網址固定不變，打開永遠是最新版 APK');
+      row('updShare', '📤', '分享這個 App', '傳最新版 APK 下載網址');
   }
 };

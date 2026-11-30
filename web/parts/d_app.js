@@ -162,40 +162,40 @@ function renderSet() {
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
   $('#setBody').innerHTML = `
   <div class="setG"><h3>使用說明</h3><div class="setC">
-    <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析 圖解說明</b><small>記一筆、上傳明細分帳、常用、對帳、記一餐點餐、購物清單、分析報告</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單 圖解說明</b><small>找地點、管理分類、滿版與 3D、菜單辨識、地點的消費紀錄</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票 圖解說明</b><small>帳戶餘額、手機條碼、掃 QR、截圖、記成一筆帳</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份 圖解說明</b><small>上鎖、防誤刪、備份換機、金鑰、食譜分享、小工具</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析 圖解說明</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單 圖解說明</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票 圖解說明</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份 圖解說明</b><small>上鎖、備份換機、金鑰</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="welcome" style="width:100%;text-align:left"><span class="gRi">👋</span><div class="t"><b>歡迎畫面與金鑰教學</b><small>第一次打開時看到的介紹</small></div><span class="muted">›</span></button></div></div>
   <div id="accCBody"></div>
-  <div class="setG"><h3>日常點餐</h3><div class="setC"><button class="setR" data-a="mealSet" style="width:100%;text-align:left"><span class="gRi">🍱</span><div class="t"><b>點餐設定</b><small>餐別（早餐、午餐…）、點餐的人、預設份量</small></div><span class="chev">›</span></button></div></div>
-  <div class="setG"><h3>食譜</h3><div class="setC"><button class="recCard" data-a="rec"><span class="rcI">📖</span><span class="rcT"><b>我的食譜</b><small>${(DB.recipes || []).length ? '共 ' + DB.recipes.length + ' 道・' : ''}記錄做法和食材，可以用圖片 AI 匯入</small></span><span class="rcGo">進入食譜 ›</span></button></div></div>
+  <div class="setG"><h3>日常點餐</h3><div class="setC"><button class="setR" data-a="mealSet" style="width:100%;text-align:left"><span class="gRi">🍱</span><div class="t"><b>點餐設定</b><small>餐別、點餐的人、份量</small></div><span class="chev">›</span></button></div></div>
+  <div class="setG"><h3>食譜</h3><div class="setC"><button class="recCard" data-a="rec"><span class="rcI">📖</span><span class="rcT"><b>我的食譜</b><small>${(DB.recipes || []).length ? '共 ' + DB.recipes.length + ' 道・' : ''}做法和食材</small></span><span class="rcGo">進入食譜 ›</span></button></div></div>
   <div class="setG"><h3>外觀</h3><div class="setC">
     <div class="setR"><div class="t"><b>主題</b></div>${seg('theme', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']], S.theme)}</div>
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
     <div class="setR"><div class="t"><b>介面大小</b></div>${seg('scale', [[90, '小'], [100, '標準'], [112, '大'], [125, '特大']], S.scale)}</div>
     <div class="setR col"><div class="t"><b>震動強度</b><small>點按鈕、拖曳排序時的震動回饋${IS_APP && !NB.vibrate2 ? '（安裝 APK v1.2.0 以上，強弱差異會更明顯）' : ''}</small></div>${seg('hapLv', [[0, '關閉'], [1, '弱'], [2, '中'], [3, '強']], S.haptic === false ? 0 : S.hapLv)}</div></div></div>
   <div class="setG"><h3>地圖與導航</h3><div class="setC">
-    <div class="setR"><div class="t"><b>3D 立體地圖</b><small>以傾斜視角顯示立體建築（地圖右側也可切換）</small></div>${sw('map3d', S.map3d)}</div>
+    <div class="setR"><div class="t"><b>3D 立體地圖</b><small>傾斜視角、立體建築</small></div>${sw('map3d', S.map3d)}</div>
     <div class="setR"><div class="t"><b>旗子旁顯示店名</b><small>地圖放大時在旗子旁顯示名稱</small></div>${sw('labels', S.labels)}</div>
     <div class="setR"><div class="t"><b>導航軟體</b><small>按「導航」時要用哪個 App</small></div><select id="sNav"><option value="ask">每次詢問</option>${navs.map(n => `<option value="${n.id}" ${S.navApp === n.id ? 'selected' : ''}>${n.name}</option>`).join('')}</select></div>
     ${Off.card()}</div></div>
   <div class="setG"><h3>Google 地圖搜尋金鑰</h3><div class="setC">
-    <div class="setR col"><div class="t"><small>填入後，搜尋地點會和 Google 地圖一樣準確，並能自動帶入營業時間、電話。${S.gkey ? '' : '<br>沒有金鑰也能用，只是搜尋改用 OpenStreetMap，地點較不齊全。'}<br>💡 行跡導航用的那把金鑰可以直接貼過來共用。</small></div>
+    <div class="setR col"><div class="t"><small>搜尋更準、自動帶入營業時間</small></div>
       <div class="keyBox"><input id="sG" type="password" value="${esc(S.gkey)}" placeholder="貼上 Google Maps API 金鑰（AIza…）" autocomplete="off"><button class="btn sm" data-a="eyeG">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutG">📘 圖文教學</button><button class="btn sm" data-a="getG">申請金鑰 ↗</button><button class="btn sm olive" data-a="testG">測試金鑰</button></div><div class="testOut" id="outG"></div></div></div></div>
   <div class="setG"><h3>AI 圖片辨識金鑰（Gemini）</h3><div class="setC">
-    <div class="setR col"><div class="t"><small>用來把菜單照片、食譜截圖轉成表格。金鑰可在 Google AI Studio 免費申請。</small></div>
+    <div class="setR col"><div class="t"><small>菜單、食譜圖片轉表格</small></div>
       <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 Gemini API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutA">📘 圖文教學</button><button class="btn sm" data-a="getA">申請金鑰 ↗</button><button class="btn sm olive" data-a="testA">測試金鑰</button></div><div class="testOut" id="outA"></div></div>
-    <div class="setR"><div class="t"><b>辨識模型</b><small>自動＝先用 Flash-Lite（快、每天約 500 次），額度用完自動換 Flash（較準、每天約 20 次）</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
+    <div class="setR"><div class="t"><b>辨識模型</b><small>自動：先 Flash-Lite，用完換 Flash</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
     ${aiUsageCard()}
-    <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>看哪些菜單已經用 Claude 建立、一間一間補齊；或用 Gemini 找出可能辨識錯的店家一次重新辨識（顯示今天剩餘免費次數）</small></div><span class="muted">›</span></button></div></div>
-  <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>自訂名稱、圖示、旗子顏色與排序（共 ${DB.cats.length} 個）</small></div><span class="muted">›</span></button>
-    <button class="setR" data-a="rcats" style="width:100%;text-align:left"><div class="t"><b>管理食譜分類</b><small>煎、炒、電鍋、湯…自訂名稱、圖示與排序（共 ${DB.rcats.length} 個）</small></div><span class="muted">›</span></button></div></div>
+    <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>Claude 進度、Gemini 重新辨識</small></div><span class="muted">›</span></button></div></div>
+  <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>共 ${DB.cats.length} 個</small></div><span class="muted">›</span></button>
+    <button class="setR" data-a="rcats" style="width:100%;text-align:left"><div class="t"><b>管理食譜分類</b><small>共 ${DB.rcats.length} 個</small></div><span class="muted">›</span></button></div></div>
   <div class="setG"><h3>版本與更新</h3><div class="setC" id="updCard">${Upd.card()}</div></div>
   <div class="setG"><h3>關於</h3><div class="setC">
-    <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''} · 地圖資料 © OpenFreeMap、© OpenStreetMap 貢獻者</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除這台手機上的所有收藏、菜單、食譜、記帳和設定。清除前請先備份（上面的「備份與換機」）。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
+    <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''}</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除所有資料，請先備份。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
   renderAccCfg();
 }
 function initSet() {
@@ -283,10 +283,10 @@ function welcome() {
   const sh = sheet({title: '歡迎使用 日日帳本', full: true, foot: '<button class="btn pri" data-a="go">開始使用</button>', onClose() { if (!S.onboard) { S.onboard = true; saveS(); } }});
   sh.body.innerHTML = `<div class="gHero" style="margin-top:.2rem"><div class="gIcon">${APP_ICON}</div><h2 style="font-size:1.35rem;font-weight:800;margin:.2rem 0 0">日日帳本</h2><span class="muted small">花了多少、吃了什麼、誰付多少，每天都記在這一本</span></div>
     <div class="h3">📘 圖解使用說明（第一次用請先看）</div>
-    <div class="gPick"><button data-g="acc"><i>📒</i><b>記帳・日常・分析</b><small>記一筆、上傳明細分帳、記一餐點餐、購物清單、消費分析</small><span>看說明 ›</span></button>
+    <div class="gPick"><button data-g="acc"><i>📒</i><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small><span>看說明 ›</span></button>
       <button data-g="map"><i>🗺️</i><b>地圖・收藏・菜單</b><small>找地點、收藏分類、AI 菜單表格、每個地點的消費紀錄</small><span>看說明 ›</span></button>
       <button data-g="inv"><i>🎫</i><b>資產・發票</b><small>每個帳戶剩多少、手機條碼、掃發票、記成一筆帳</small><span>看說明 ›</span></button>
-      <button data-g="set"><i>⚙️</i><b>設定・備份</b><small>上鎖、防誤刪、備份換機、金鑰、食譜分享</small><span>看說明 ›</span></button></div>
+      <button data-g="set"><i>⚙️</i><b>設定・備份</b><small>上鎖、備份換機、金鑰</small><span>看說明 ›</span></button></div>
     <div class="h3">🔑 建議先完成的設定</div>
     <div class="row wrap" style="gap:.5rem"><button class="btn olive grow" data-t="ai">AI 辨識金鑰教學</button><button class="btn grow" data-t="maps">Google 搜尋金鑰教學</button></div>
     <div class="small muted" style="margin-top:.6rem">不設定也可以先使用；之後隨時能到「設定」頁完成，或在「設定 → 使用說明」再看一次。</div>`;
