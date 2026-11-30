@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.47.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.47.2'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1761,6 +1761,16 @@ body.amFullOn #accMList{display:none}
 #pgFav .pgHead{align-items:center}
 .favBar{display:flex;gap:.45rem;align-items:stretch;margin-bottom:.9rem}.favBar .searchBox{flex:1;min-width:0}
 .favBar .btn{flex:none;padding:0 .7rem;font-size:.86rem;white-space:nowrap;border-radius:6px}
+/* v3.47.2 字放不下的地方：金額依螢幕寬度縮小、發票號碼列不換行 */
+.stKpi b{font-size:min(1.05rem,4.3vw)}
+.acSum .acT b{font-size:min(1.2rem,4.8vw);white-space:nowrap}
+.acSum .acT small{white-space:nowrap}
+.ihNo{font-size:1.1rem;flex-wrap:nowrap;white-space:nowrap}.ihNo .chip{flex:none;font-size:.7rem}
+.acDH b{white-space:nowrap}
+.setR>.t>b{white-space:nowrap}
+.stH>b{white-space:nowrap}
+.favBar .btn{padding:0 .6rem}
+.acCal .cd .acN{font-size:min(.6rem,2.9vw)}.acCal .cd .acN.n7{font-size:min(.54rem,2.45vw)}.acCal .cd .acN.n8{font-size:min(.48rem,2.15vw)}.acCal .cd .acN.n10{font-size:min(.41rem,1.85vw)}
 </style>
 </head>
 <body>
@@ -1793,7 +1803,7 @@ body.amFullOn #accMList{display:none}
   <section class="page" id="pgFav">
     <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地點地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div></div>
     <div class="pgBody"><div class="pgInner">
-      <div class="favBar"><div class="searchBox"><input id="favQ" type="search" placeholder="搜尋名稱、地址、菜單…"></div><button class="btn foldAll" id="favFold">全部收合</button><button class="btn" id="favCats">⚙️ 分類</button></div>
+      <div class="favBar"><div class="searchBox"><input id="favQ" type="search" placeholder="搜尋"></div><button class="btn foldAll" id="favFold">全部收合</button><button class="btn" id="favCats">⚙️ 分類</button></div>
       <div id="favList" class="noSel"></div>
     </div></div>
   </section>
@@ -4223,7 +4233,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.47.1';
+const APP_VERSION = '3.47.2';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -4955,7 +4965,7 @@ const AIQ = {
 const CQ = {log() { return lsGet('fm.cq', []).filter(t => Date.now() - t < 5 * 3600e3); }, hit() { const L = this.log(); L.push(Date.now()); lsSet('fm.cq', L); },
   lim() { return +lsGet('fm.cqLim', 0) || 0; }, next() { const L = this.log(); return L.length ? new Date(L[0] + 5 * 3600e3) : null; }};
 const cqHtml = () => { const n = CQ.log().length, lim = CQ.lim(), nx = CQ.next();
-  return `<div class="cqBox"><div class="cqT"><b>最近 5 小時已從這裡傳給 Claude ${n} 次</b>${lim ? `<span class="${lim - n <= 2 ? 'neg' : ''}">估計還剩 ${Math.max(0, lim - n)} 次</span>` : ''}</div>
+  return `<div class="cqBox"><div class="cqT"><b>近 5 小時傳給 Claude ${n} 次</b>${lim ? `<span class="${lim - n <= 2 ? 'neg' : ''}">估計還剩 ${Math.max(0, lim - n)} 次</span>` : ''}</div>
     <small>依傳送次數估算，實際額度依方案而定${nx && n ? `；最早的一次在 ${nx.getHours()}:${String(nx.getMinutes()).padStart(2, '0')} 後不再計入` : ''}。</small>
     <button class="btn sm" data-a="cqLim">${lim ? `✎ 我估計每 5 小時可以傳 ${lim} 次` : '＋ 設定我估計的 5 小時上限'}</button></div>`; };
 async function cqSetLim(after) { const v = await askText('你的 Claude 大約每 5 小時可以傳幾次菜單？（留空＝不估算）', CQ.lim() ? String(CQ.lim()) : '', '例如 10'); if (v == null) return; lsSet('fm.cqLim', Math.max(0, parseInt(v, 10) || 0)); after && after(); }
@@ -6107,10 +6117,10 @@ function renderSet() {
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
   $('#setBody').innerHTML = `
   <div class="setG"><h3>使用說明</h3><div class="setC">
-    <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析 圖解說明</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單 圖解說明</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票 圖解說明</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
-    <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份 圖解說明</b><small>上鎖、備份換機、金鑰</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份</b><small>上鎖、備份換機、金鑰</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="welcome" style="width:100%;text-align:left"><span class="gRi">👋</span><div class="t"><b>歡迎畫面與金鑰教學</b><small>第一次打開時看到的介紹</small></div><span class="muted">›</span></button></div></div>
   <div id="accCBody"></div>
   <div class="setG"><h3>日常點餐</h3><div class="setC"><button class="setR" data-a="mealSet" style="width:100%;text-align:left"><span class="gRi">🍱</span><div class="t"><b>點餐設定</b><small>餐別、點餐的人、份量</small></div><span class="chev">›</span></button></div></div>
@@ -6118,7 +6128,7 @@ function renderSet() {
   <div class="setG"><h3>外觀</h3><div class="setC">
     <div class="setR"><div class="t"><b>主題</b></div>${seg('theme', [['auto', '跟隨系統'], ['light', '淺色'], ['dark', '深色']], S.theme)}</div>
     <div class="setR col"><div class="t"><b>重點顏色</b><small>底色維持大地色系，只換按鈕與標題的顏色</small></div><div class="pal">${Object.keys(PALETTES).map(k => `<button data-pal="${k}" class="${S.palette === k ? 'on' : ''}"><i style="--c:${dark ? PALETTES[k].sd : PALETTES[k].sw}"></i>${PALETTES[k].name}</button>`).join('')}</div></div>
-    <div class="setR"><div class="t"><b>介面大小</b></div>${seg('scale', [[90, '小'], [100, '標準'], [112, '大'], [125, '特大']], S.scale)}</div>
+    <div class="setR"><div class="t"><b style="white-space:nowrap">介面大小</b></div>${seg('scale', [[90, '小'], [100, '標準'], [112, '大'], [125, '特大']], S.scale)}</div>
     <div class="setR col"><div class="t"><b>震動強度</b><small>點按鈕、拖曳排序時的震動回饋${IS_APP && !NB.vibrate2 ? '（安裝 APK v1.2.0 以上，強弱差異會更明顯）' : ''}</small></div>${seg('hapLv', [[0, '關閉'], [1, '弱'], [2, '中'], [3, '強']], S.haptic === false ? 0 : S.hapLv)}</div></div></div>
   <div class="setG"><h3>地圖與導航</h3><div class="setC">
     <div class="setR"><div class="t"><b>3D 立體地圖</b><small>傾斜視角、立體建築</small></div>${sw('map3d', S.map3d)}</div>
@@ -6127,11 +6137,11 @@ function renderSet() {
     ${Off.card()}</div></div>
   <div class="setG"><h3>Google 地圖搜尋金鑰</h3><div class="setC">
     <div class="setR col"><div class="t"><small>搜尋更準、自動帶入營業時間</small></div>
-      <div class="keyBox"><input id="sG" type="password" value="${esc(S.gkey)}" placeholder="貼上 Google Maps API 金鑰（AIza…）" autocomplete="off"><button class="btn sm" data-a="eyeG">顯示</button></div>
+      <div class="keyBox"><input id="sG" type="password" value="${esc(S.gkey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeG">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutG">📘 圖文教學</button><button class="btn sm" data-a="getG">申請金鑰 ↗</button><button class="btn sm olive" data-a="testG">測試金鑰</button></div><div class="testOut" id="outG"></div></div></div></div>
   <div class="setG"><h3>AI 圖片辨識金鑰（Gemini）</h3><div class="setC">
     <div class="setR col"><div class="t"><small>菜單、食譜圖片轉表格</small></div>
-      <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 Gemini API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
+      <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutA">📘 圖文教學</button><button class="btn sm" data-a="getA">申請金鑰 ↗</button><button class="btn sm olive" data-a="testA">測試金鑰</button></div><div class="testOut" id="outA"></div></div>
     <div class="setR"><div class="t"><b>辨識模型</b><small>自動：先 Flash-Lite，用完換 Flash</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
     ${aiUsageCard()}
@@ -7003,7 +7013,7 @@ function personBlock(m, amt) { const per = perOf(m), out = [];
   return out; }
 function openMealSearch() {
   let q = '', tab = 'meal'; const sh = sheet({title: '🔍 搜尋日常紀錄', full: true});
-  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="msQ" type="search" placeholder="店名或品項，例如：鴨香飯、雞蛋"></div><div class="dkSeg" style="grid-template-columns:1fr 1fr"><button data-t="meal" class="on">🍱 餐點</button><button data-t="list">🛒 購物清單</button></div><div id="msR"></div>`;
+  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="msQ" type="search" placeholder="搜尋店名或品項"></div><div class="dkSeg" style="grid-template-columns:1fr 1fr"><button data-t="meal" class="on">🍱 餐點</button><button data-t="list">🛒 購物清單</button></div><div id="msR"></div>`;
   sh.body.addEventListener('click', e => { const t = e.target.closest('[data-t]'); if (!t) return; buzz(8); tab = t.dataset.t; $$('[data-t]', sh.body).forEach(b => b.classList.toggle('on', b === t)); draw(); });
   const draw = () => { const by = {};
     if (tab === 'list') { const R = []; Object.keys(DB.lists).sort().reverse().forEach(k => DB.lists[k].forEach(l => { const nm = listStore(l) || '購物清單', all = (l.items || []).concat(l.bought || []), hits = q ? all.filter(x => x.n.toLowerCase().includes(q)) : all; if (q && !nm.toLowerCase().includes(q) && !hits.length) return; R.push({k, l, nm, hits}); }));
@@ -8464,9 +8474,9 @@ function listHistory(place) {
 function listCard(l) {
   const its = l.items || [], bt = l.bought || [], hist = listHistory(l.place).filter(n => !its.some(x => x.n === n));
   return `<div class="slist card" data-l="${l.id}">
-    <div class="slH"><span class="slIc">🛒</span><div class="grow" data-a="lStore"><b>${esc(listStore(l) || '購物清單')}</b><small>${its.length ? `還要買 ${its.length} 項` : bt.length ? '✅ 全部買齊了' : '還沒有品項'}${bt.length ? `・已買 ${bt.length}` : ''}${listPaid(l) ? `・已花 ${money(listPaid(l))}` : ''}</small></div><button class="ic" data-a="lMore" aria-label="更多">⋯</button></div>
+    <div class="slH"><span class="slIc">🛒</span><div class="grow" data-a="lStore"><b>${esc(listStore(l) || '購物清單')}</b><small>${its.length ? `還要買 ${its.length} 項` : bt.length ? '✅ 買齊了' : '還沒有品項'}${its.length && bt.length ? `・已買 ${bt.length}` : ''}${listPaid(l) ? `・已花 ${money(listPaid(l))}` : ''}</small></div><button class="ic" data-a="lMore" aria-label="更多">⋯</button></div>
     <div class="slItems">${its.map(x => `<div class="slR swp" data-i="${x.id}"><button class="slDel" data-a="lDel">🗑 刪除</button><div class="slRi"><button class="slCk" data-a="lCheck" aria-label="買到了"></button><span class="slN" data-a="lEdit">${esc(x.n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span class="grip" aria-label="拖曳排序"></span></div></div>`).join('') }</div>
-    <div class="slAdd"><span class="slPlus" aria-hidden="true"></span><input class="slIn" placeholder="新增要買的東西（可貼多行）" enterkeyhint="done"><button class="btn sm pri" data-a="lAdd">加入</button></div>
+    <div class="slAdd"><span class="slPlus" aria-hidden="true"></span><input class="slIn" placeholder="新增要買的東西" enterkeyhint="done"><button class="btn sm pri" data-a="lAdd">加入</button></div>
     ${its.length ? '<div class="slHint">← 品項往左滑可以刪除</div>' : ''}
     ${bt.length ? `<details class="slDone"><summary><span>✅ 已買 ${bt.length} 項</span>${listPaid(l) ? `<b class="slSumT">合計 ${money(listPaid(l))}</b>` : ''}</summary>${bt.map(x => `<div class="slR done swp" data-b="${x.id}"><button class="slDel" data-a="lDel">🗑 刪除</button><div class="slRi"><span class="slCk on"></span><span class="slN">${esc(x.n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><button class="slP ${x.price != null ? '' : 'none'}" data-a="lPrice">${x.price != null ? money(x.price) : '＋ 金額'}</button><button class="btn sm" data-a="lUndo">放回</button></div></div>`).join('')}
       <div class="slSum"><span>已買合計<small>${bt.filter(x => x.price != null).length}／${bt.length} 項有填金額</small></span><b>${money(listPaid(l))}</b></div>${listPaid(l) ? `<div class="slSumA"><button class="btn block" data-a="lAcc">📒 ${listAccRec(l) ? '打開這次購物的記帳' : '把已買的記成一筆帳'}</button></div>` : ''}</details>` : ''}
@@ -8835,8 +8845,8 @@ function renderAcc() {
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
   $('#accSub').textContent = `${Mo + 1}月・${mon.length} 筆`;
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
-    <div class="acSum card"><div class="acT out" data-a="outBk"><small>支出（我的）ⓘ</small><b>${money(out)}</b></div><div class="acT in"><small>收入</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
-    ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 還沒結清的欠款</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
+    <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in"><small>收入</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
+    ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
     ${Acc.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(Acc.day)}</span><button class="btn sm" data-a="allDays">看整個月</button></div>` : ''}
     ${days.map(g => { const s = g.L.reduce((t, r) => t + accSign(r) * accMine(r), 0); return `<div class="acDay"><span>${dayLabel(g.d)}</span>${s ? `<b class="${s > 0 ? 'pos' : 'neg'}">${s > 0 ? '+' : ''}${money(s)}</b>` : ''}</div>${g.L.map(accCard).join('')}`; }).join('')
@@ -9048,7 +9058,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
           <div class="lbl">誰付的錢</div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-payer="${u.id}" class="${payer === u.id ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}</div>
           <div class="lbl">誰要分（點選）</div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-who="${u.id}" class="${who.includes(u.id) ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}<button data-a="addP">＋ 新增</button></div>
-          ${who.length ? `<div class="dkSeg acMode"><button data-mode="even" class="${mode === 'even' ? 'on' : ''}">平均分</button><button data-mode="custom" class="${mode === 'custom' ? 'on' : ''}">自己填金額</button></div>
+          ${who.length ? `<div class="dkSeg acMode"><button data-mode="even" class="${mode === 'even' ? 'on' : ''}">平均分</button><button data-mode="custom" class="${mode === 'custom' ? 'on' : ''}">自訂金額</button></div>
             <div class="acShares">${sp.map(s => `<div class="acShR"><span>${esc(aWho(s.p).icon)} ${esc(aWho(s.p).name)}</span>${mode === 'custom' ? `<input data-cu="${s.p}" value="${custom[s.p] != null ? custom[s.p] : ''}" inputmode="decimal" placeholder="0">` : `<b>${money(s.amt)}</b>`}</div>`).join('')}</div>
             ${mode === 'custom' && Math.abs(sumSp - A) > 0.01 ? `<div class="blWarn">⚠️ 分攤合計 ${money(sumSp)}，和金額 ${money(A)} 差 ${money(A - sumSp)}</div>` : ''}
             <div class="acOwe">${sp.filter(s => s.p !== payer).map(s => `<span>${esc(aWho(s.p).name)} → ${esc(aWho(payer).name)}　<b>${money(s.amt)}</b></span>`).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>` : ''}</div>` : ''}
@@ -9308,7 +9318,7 @@ function accImportBills() {
 /* ---------- 搜尋 ---------- */
 function accSearch() {
   let q = '', only = false; const sh = sheet({title: '🔍 搜尋記帳', full: true});
-  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="aq" type="search" placeholder="商家、備註、類別、金額、人名"></div><div class="whoRow" style="margin-bottom:.6rem"><button data-a="only">🤝 只看未結清</button></div><div id="aqS"></div><div id="aqL"></div>`;
+  sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="aq" type="search" placeholder="搜尋商家、備註、金額"></div><div class="whoRow" style="margin-bottom:.6rem"><button data-a="only">🤝 只看未結清</button></div><div id="aqS"></div><div id="aqL"></div>`;
   const draw = () => { const me = accMe(), L = DB.acc.recs.filter(r => { if (only && !(r.split || []).concat(r.payer && r.payer !== me ? [{p: r.payer}] : []).some(s => s.p !== me && !(r.settled || {})[s.p] && accOwe(r, s.p))) return false; if (!q) return true;
       const c = accCat(r), s = [c.n, c.pn, r.payee, r.note, String(r.amt), acctName(r.acct), ...(r.split || []).map(x => aWho(x.p).name), ...(r.items || []).map(x => x.n)].join(' ').toLowerCase(); return s.includes(q); }).sort(recSort);
     const o = L.reduce((s, r) => s + (r.type === 'out' ? accMine(r) : 0), 0), i = L.reduce((s, r) => s + (r.type === 'in' ? +r.amt || 0 : 0), 0);
@@ -9427,12 +9437,12 @@ function renderAccStat() {
     const lab = k => byM ? `${+k.slice(0, 4)}年${+k.slice(5, 7)}月` : `${+k.slice(5, 7)}/${+k.slice(8, 10)}（${'日一二三四五六'[new Date(k + 'T00:00:00').getDay()]}）`;
     const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
       return `<button class="stAR" data-r="${r.id}"><span class="stARi">${esc(c.i)}</span><span class="grow"><b>${esc(r.payee || c.n)}${out && isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</b><small>${byM ? r.d.slice(5).replace('-', '/') + ' ' : ''}${esc(r.t || '')}${r.t || byM ? '・' : ''}${esc(c.n)}${r.type === 'loss' ? '・遺失' : ''}${out && Math.abs(mine - tot) > .005 ? `・總額 ${money(tot)}` : ''}</small></span><b class="${out ? 'neg' : 'pos'}">${out ? '-' : '+'}${money(mine)}</b></button>`; };
-    return `<div class="stCard card"><div class="stH"><b>📋 全部消費紀錄<small class="muted" style="font-weight:600"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
+    return `<div class="stCard card"><div class="stH"><b>📋 全部紀錄<small class="muted" style="font-weight:600;white-space:nowrap"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
       ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + accMine(r), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
         return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
   box.innerHTML = `<div class="spSeg">${SPU.map(([k, n]) => `<button data-u="${k}" class="${u === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="spNav"><button class="btn" data-a="sp-">◀</button><button class="btn spLab" data-a="spPick">${Rg.lab}</button><button class="btn" data-a="sp+">▶</button></div>
-    <div class="stKpi"><div class="card"><small>支出（我的）</small><b class="neg">${money(tot)}</b><em class="${chg > 0 ? 'neg' : 'pos'}">${last ? `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}% vs ${pN}` : `${pN}沒有資料`}</em></div>
+    <div class="stKpi"><div class="card"><small>我的支出</small><b class="neg">${money(tot)}</b><em class="${chg > 0 ? 'neg' : 'pos'}">${last ? `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}% vs ${pN}` : `${pN}沒有資料`}</em></div>
       <div class="card"><small>收入</small><b class="pos">${money(inc)}</b><em>${inc || tot ? `結餘 ${money(inc - tot)}` : '—'}</em></div>
       <div class="card"><small>${u === 'd' ? '筆數' : '平均每天'}</small><b>${u === 'd' ? outs.length + ' 筆' : money(Math.round(tot / Rg.days))}</b><em>${outs.length} 筆支出</em></div></div>
     ${tips.length ? `<div class="stCard card"><div class="stH"><b>💡 分析重點</b></div><ul class="stTips">${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
@@ -9442,7 +9452,7 @@ function renderAccStat() {
       ${u === 'h' || u === 'y' ? `<div class="stTbl"><div class="th"><span>月份</span><span>支出</span><span>非必要</span><span>收入</span><span>結餘</span></div>${B.map(x => `<div><span>${x.lab}</span><span class="neg">${kMoney(x.v)}</span><span>${kMoney(x.o)}</span><span class="pos">${kMoney(x.inc)}</span><span class="${x.inc - x.v < 0 ? 'neg' : 'pos'}">${kMoney(x.inc - x.v)}</span></div>`).join('')}</div>` : ''}
       <div class="small muted">最高 ${money(Math.max(0, ...B.map(x => x.v)))}・平均每${u === 'h' || u === 'y' ? '月' : '天'} ${money(Math.round(tot / B.length))}</div></div>` : ''}
     ${G.length ? `<div class="stPie card"><div class="stH"><b>🍩 支出分類</b></div>${donut(G, tot, '支出')}<div class="stLeg">${legend(G, tot, 'a')}</div></div>` : `<div class="empty mealEmpty"><span class="big">📊</span>這段期間還沒有支出紀錄</div>`}
-    <div class="stCard card"><div class="stH"><b>🧭 必要／非必要消費</b><button class="btn sm" data-a="optCfg">設定哪些是非必要</button></div>
+    <div class="stCard card"><div class="stH"><b>🧭 必要／非必要</b><button class="btn sm" data-a="optCfg">設定</button></div>
       <div class="stOpt"><div class="stOptBar"><i style="width:${tot ? (ess / tot * 100).toFixed(1) : 100}%"></i></div><div class="stOptL"><span><i class="ess"></i>必要 <b>${money(ess)}</b>（${tot ? (ess / tot * 100).toFixed(0) : 0}%）</span><span><i class="opt"></i>非必要 <b>${money(opt)}</b>（${tot ? (opt / tot * 100).toFixed(0) : 0}%）</span></div></div>
       ${tot ? `<div class="stTwo"><div><div class="lbl">✅ 必要消費的分類佔比</div>${GE.length ? donut(GE, ess, '必要', 150) + `<div class="stLeg">${legend(GE, ess, 'e')}</div>` : '<div class="small muted">沒有必要消費</div>'}</div>
         <div><div class="lbl">🎈 非必要消費的分類佔比</div>${GO.length ? donut(GO, opt, '非必要', 150) + `<div class="stLeg">${legend(GO, opt, 'o')}</div>` : '<div class="small muted">沒有非必要消費 👍</div>'}</div></div>` : ''}
@@ -9569,7 +9579,7 @@ function accMapLocate(auto) { if (!AM.map) return; Loc.start(); const b = $('#am
   go(); }
 /* 記帳地圖的搜尋：像 Google 地圖一樣，輸入店名或「停車場」這類關鍵字，所有結果都標在地圖上，點了就能加入收藏 */
 function accGSInit() { const box = $('.amMapBox'); if (!box || $('#amGQ')) return;
-  box.insertAdjacentHTML('beforeend', `<div class="amGS"><div class="searchBox"><input id="amGQ" type="search" enterkeyhint="search" placeholder="搜尋地點，例如：停車場、咖啡廳"><button class="amGX hide" id="amGX" aria-label="清除">✕</button></div><div id="amAreaBox"></div><div class="amGR hide" id="amGR"></div></div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="amGS"><div class="searchBox"><input id="amGQ" type="search" enterkeyhint="search" placeholder="搜尋地點"><button class="amGX hide" id="amGX" aria-label="清除">✕</button></div><div id="amAreaBox"></div><div class="amGR hide" id="amGR"></div></div>`);
   const inp = $('#amGQ'), x = $('#amGX'), R = $('#amGR');
   inp.addEventListener('input', () => { x.classList.toggle('hide', !inp.value); if (!inp.value.trim()) accGSClear(); });
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); accGSearch(inp.value); } });
@@ -9717,9 +9727,9 @@ function renderAccCfg() {
       <button class="setR" data-a="accts" style="width:100%;text-align:left"><span class="gRi">🏦</span><div class="t"><b>帳戶</b><small>${DB.acc.accts.length} 個・現金、銀行、信用卡、行動支付</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>匯出</h3><div class="setC"><button class="setR" data-a="csv" style="width:100%;text-align:left"><span class="gRi">📤</span><div class="t"><b>匯出 CSV</b><small>依日期匯出消費和資產明細</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>備份與換機（整個日日帳本＋所有圖片）</h3><div class="bkWhat">📦 會備份：${BACKUP_WHAT}。手機、雲端、QR Code 換機都一樣；只有雲端登入和記帳密碼不備份。</div><div class="setC">
+    <div class="setG"><h3>備份與換機</h3><div class="bkWhat">📦 會備份：${BACKUP_WHAT}。手機、雲端、QR Code 換機都一樣；只有雲端登入和記帳密碼不備份。</div><div class="setC">
       <div class="setR col"><div class="t"><b>☁️ Google 雲端硬碟</b><small>${(S.gd || {}).email || gi.email ? '帳戶：' + esc((S.gd || {}).email || gi.email) : '還沒登入'}・資料夾：${esc((S.gd || {}).folder || '日日帳本備份')}${S.gd && S.gd.last ? '・上次備份 ' + new Date(S.gd.last).toLocaleString('zh-TW') : ''}</small></div>
-        <div class="acRow2"><button class="btn pri" data-a="gUp">⬆️ 上傳備份</button><button class="btn" data-a="gDown">⬇️ 從雲端還原</button></div><div class="acRow2"><button class="btn sm" data-a="gFolder">📁 選擇資料夾</button>${gi.email || (S.gd || {}).rt ? '<button class="btn sm" data-a="gOut">換帳戶／登出</button>' : '<button class="btn sm" data-a="gIn">🌐 登入 Google</button>'}</div><div class="gwBox"><b>🌐 網頁版雲端硬碟（免設定）</b><small>登入後自動備份，還原時選備份${S.gd && S.gd.wEmail ? '<br>已登入：' + esc(S.gd.wEmail) : ''}</small><div class="acRow2"><button class="btn" data-a="gwUp">⬆️ 上傳備份</button><button class="btn" data-a="gwDown">⬇️ 從雲端還原</button></div><button class="btn sm" data-a="gwMan" style="margin-top:.3rem">🖥️ 開電腦版網頁自己上傳／下載</button></div></div>
+        <div class="acRow2"><button class="btn pri" data-a="gUp">⬆️ 上傳備份</button><button class="btn" data-a="gDown">⬇️ 從雲端還原</button></div><div class="acRow2"><button class="btn sm" data-a="gFolder">📁 選擇資料夾</button>${gi.email || (S.gd || {}).rt ? '<button class="btn sm" data-a="gOut">換帳戶／登出</button>' : '<button class="btn sm" data-a="gIn">🌐 登入 Google</button>'}</div><div class="gwBox"><b>🌐 網頁版雲端硬碟</b><small>登入後自動備份，還原時選備份${S.gd && S.gd.wEmail ? '<br>已登入：' + esc(S.gd.wEmail) : ''}</small><div class="acRow2"><button class="btn" data-a="gwUp">⬆️ 上傳備份</button><button class="btn" data-a="gwDown">⬇️ 從雲端還原</button></div><button class="btn sm" data-a="gwMan" style="margin-top:.3rem">🖥️ 開電腦版網頁自己上傳／下載</button></div></div>
       <div class="setR col"><div class="t"><b>☁️ pCloud</b><small>${pc.auth ? '帳戶：' + esc(pc.email || '') + '・資料夾：' + esc((pc.folder || {}).path || '/日日帳本備份') + (pc.last ? '・上次備份 ' + new Date(pc.last).toLocaleString('zh-TW') : '') : '還沒登入'}</small></div>
         <div class="acRow2"><button class="btn pri" data-a="pUp">⬆️ 上傳備份</button><button class="btn" data-a="pDown">⬇️ 從雲端還原</button></div><div class="acRow2"><button class="btn sm" data-a="pFolder">📁 選擇資料夾</button>${pc.auth ? '<button class="btn sm" data-a="pOut">登出 pCloud</button>' : '<button class="btn sm" data-a="pIn">🌐 登入 pCloud</button>'}</div></div>
       <div class="setR col"><div class="t"><b>📱 手機內建儲存</b><small>存到手機「下載」資料夾</small></div>
