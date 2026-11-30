@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.49.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.50.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1785,6 +1785,14 @@ body.amFullOn #accMList{display:none}
 .wyL .msR{gap:.55rem}.wyI{flex:none;width:2.5rem;height:2.5rem;display:grid;place-items:center;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:1.25rem}
 .wyN{border:0;background:none;text-align:left;font-weight:800;font-size:.95rem;color:var(--text);padding:.5rem .2rem}.wyN::after{content:' ✎';color:var(--muted);font-weight:600;font-size:.8rem}
 .stSel{display:flex;align-items:center;gap:.4rem;margin:-.3rem 0 .5rem}.stSel .btn{flex:none;padding:.45rem .7rem;white-space:nowrap}.stSel span{text-align:right;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 品名建議 */
+.nsBox{margin:-.55rem 0 .9rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-shadow:0 6px 18px rgba(60,40,20,.12);overflow:hidden}
+.nsH{padding:.45rem .8rem .3rem;font-size:.72rem;font-weight:800;color:var(--muted)}
+.nsBox button{display:flex;align-items:center;gap:.5rem;width:100%;padding:.62rem .8rem;border:0;border-top:1px solid var(--border-soft);background:none;color:var(--text);text-align:left;font-size:.92rem}
+.nsBox button .grow{min-width:0;overflow-wrap:anywhere;font-weight:700}.nsBox small{flex:none;color:var(--text-2);font-weight:700}.nsBox em{flex:none;font-style:normal;font-size:.7rem;color:var(--muted)}
+.slAdd+.nsBox,.ordCus .nsBox{margin:.1rem .6rem .6rem}
+.nfR{display:flex;align-items:center;gap:.7rem;width:100%;padding:.7rem .8rem;margin-bottom:.45rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left;color:var(--text)}
+.nfR .grow{display:flex;flex-direction:column;min-width:0}.nfR s{color:var(--muted);font-size:.8rem}.nfR b{font-size:.95rem}.nfR.on{border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -4247,7 +4255,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.49.1';
+const APP_VERSION = '3.50.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -6987,6 +6995,7 @@ function openOrder(m, opt = {}) {
         : `<div class="empty" style="padding:1.2rem">${!P ? (m.pname ? '這家店不在收藏裡，可以用下面的「自訂品項」輸入' : '還沒有選店家，可以用下面的「自訂品項」輸入') : !(P.menu || []).length ? '這家店還沒有菜單表格<br><span class="small">到收藏打開店家，用「✨ Gemini 辨識」或「🤖 Claude 辨識」建立菜單；或用下面的「自訂品項」</span>' : '找不到符合的品項'}</div>`}</div>
       <div class="ordCus"><div class="lbl">自訂品項（菜單沒有的，會記住下次可以直接點）</div><div class="row" style="gap:.4rem"><input id="cN" placeholder="品名" maxlength="30" class="grow"><input id="cP" placeholder="單價" inputmode="decimal" style="width:5.5rem"><button class="btn sm pri" data-a="cusAdd">加入</button></div></div>`;
     $('#oTot', sh.foot).innerHTML = `這餐 ${m.items.reduce((s, x) => s + x.q, 0)} 份 · <b>${money(tot)}</b>`;
+    nameSuggest($('#cN', sh.body), o => { const pi = $('#cP', sh.body); if (o.p && pi && !pi.value) pi.value = o.p; });
     const qi = $('#oQ', sh.body); if (qi) qi.oninput = debounce(e => { q = e.target.value.trim().toLowerCase(); const pos = qi.selectionStart; draw(); const n = $('#oQ', sh.body); n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} }, 250); };
   draw();
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
@@ -7019,6 +7028,7 @@ function editMealItem(m, x) {
     <div class="row" style="gap:.6rem"><div class="field grow"><label>尺寸／備註</label><input id="eS" value="${esc(x.s || '')}" maxlength="12" placeholder="例如 L、大碗、去冰"></div><div class="field" style="width:6rem"><label>單價</label><input id="eP" value="${esc(x.p)}" inputmode="decimal"></div><div class="field" style="width:5rem"><label>數量</label><input id="eQ" value="${x.q}" inputmode="numeric"></div></div>
     <div class="field"><label>選項</label><input id="eO" value="${esc(x.o || '')}" maxlength="40" placeholder="例如 漢堡、辣味、熱"></div>
     <div class="field"><label>誰要吃（選 2 人以上＝一起吃，金額平均分攤）</label><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-who="${u.id}" class="${(isShare(x) ? x.share.includes(u.id) : u.id === x.who) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}</div></div>`;
+  nameSuggest($('#eN', sh.body));
   const ws = new Set(isShare(x) ? x.share : [x.who]); sh.body.onclick = e => { const b = e.target.closest('[data-who]'); if (!b) return; buzz(8); const id = b.dataset.who; if (ws.has(id)) { if (ws.size > 1) ws.delete(id); } else ws.add(id); $$('[data-who]', sh.body).forEach(k => k.classList.toggle('on', ws.has(k.dataset.who))); };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; m.items.splice(m.items.indexOf(x), 1); }
@@ -7542,7 +7552,7 @@ function fuelFix(b) { (b.items || []).forEach(x => { x.n = String(x.n || '').rep
 function applyReceipt(b, j) {
   const clean = rcName;
   const its = [], idxMap = {}; (j.items || []).forEach((x, i) => { const n = clean(x.name), amt = numP(x.amount); if (!n || !(amt > 0) || /紅利|點數折抵|印花|福利扣點|福利點|儲值|找零/.test(n)) return; const it = {id: 'x' + uid(), n, q: Math.max(1, numP(x.qty) || 1), amt, o: String(x.options || '').trim(), ppl: []}; its.push(it); idxMap[i] = it.id; });
-  b.items = its; fuelFix(b);
+  b.items = its; fuelFix(b); b.items.forEach(x => { x.ai = x.n; });
   b.disc = (j.discounts || []).filter(d => numP(d.amount)).map(d => { const ids = (d.itemIndex || d.items || []).map(i => idxMap[i]).filter(Boolean); return {id: 'd' + uid(), n: String(d.name || '折扣').trim(), amt: Math.abs(numP(d.amount)), items: ids, auto: !!ids.length}; });
   b.disc.forEach(d => { if (!d.items.length) { const ids = guessDiscItems(d.n, b.items); if (ids.length) { d.items = ids; d.auto = true; } } });
   let pts = Math.abs(numP(j.points)) || 0; (j.orderDiscounts || []).forEach(d => { if (/福利|扣點/.test(d.name || '') && !pts) pts = Math.abs(numP(d.amount)); });
@@ -7642,7 +7652,7 @@ function editBill(b, opt = {}) {
       setTimeout(() => { const el = $(`.bill[data-b="${b.id}"]`); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 80); }
     else if (a === 'pickDate') { const from = billKey(b), k = await datePick(from || Shop.sel); if (!k || k === from) return; if (from) DB.bills[from].splice(DB.bills[from].indexOf(b), 1); (DB.bills[k] = DB.bills[k] || []).push(b); shopChanged(); draw(); toast('已改到 ' + dayLabel(k)); }
     else if (a === 'img') Viewer.open(b.imgs.map((id, i) => ({id, label: `明細圖片 ${i + 1}/${b.imgs.length}`})), +t.dataset.i, billStore(b));
-    else if (a === 'reAI') { if (b.items.length && !await ask('重新辨識會取代目前的品項、折扣和費用（你選的人也會清掉），確定嗎？', '重新辨識')) return; b.aiBusy = true; draw(); try { await runReceipt(b); toast('✅ 已重新辨識'); } catch (er) { toast('❌ ' + aiErrText(er), 6000); } draw(); shopChanged(); }
+    else if (a === 'reAI') { if (b.items.length && !await ask('重新辨識會取代目前的品項、折扣和費用（你選的人也會清掉），確定嗎？', '重新辨識')) return; b.aiBusy = true; draw(); try { await runReceipt(b); toast('✅ 已重新辨識'); await nameFixAsk(b); } catch (er) { toast('❌ ' + aiErrText(er), 6000); } draw(); shopChanged(); }
     else if (a === 'qAll' || a === 'qShare') { const ids = a === 'qAll' ? [t.dataset.id] : null; let L = ids; if (!L) { L = await pickPeople(DB.mcfg.people.map(u => u.id), '👥 這些品項由誰一起分？'); if (!L) return; } b.items.forEach(x => { if (!(x.ppl || []).length) x.ppl = L.slice(); }); buzz(15); draw(); }
     else if (a === 'who' && X) { const L = await pickPeople(X.ppl, `「${X.n}」誰付？`); if (L) { X.ppl = L; draw(); } }
     else if (a === 'odWho' && O) { const L = await pickPeople(O.ppl, `「${O.n}」由誰均攤？`); if (L) { O.ppl = L; draw(); } }
@@ -7662,6 +7672,40 @@ function pickItems(b, d) {
     draw(); sh.body.onchange = e => { const c = e.target.closest('[data-id]'); if (!c) return; if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); $('#piT', sh.foot).innerHTML = sel.size ? `勾選 ${sel.size} 項，每項折 ${money(d.amt / sel.size)}` : '還沒勾選'; };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; done = true; sh.close(); res(b.items.filter(x => sel.has(x.id)).map(x => x.id)); }; });
 }
+/* ---------- 品名建議：輸入品名時，從以前所有的品項（記帳明細、發票、點餐、購物清單）找最接近的 ---------- */
+let NAME_IDX = null, NAME_T = 0;
+function nameIndex() { if (NAME_IDX && Date.now() - NAME_T < 15000) return NAME_IDX; const M = new Map();
+  const add = (n, p, t) => { n = String(n || '').trim(); if (!n || n.length > 60 || /^[-=*~_.\s]+$/.test(n)) return; const k = n.toLowerCase(), o = M.get(k) || {n, c: 0, p: '', t: ''}; o.c++; if (p !== '' && p != null && numP(p) && (!o.t || (t || '') >= o.t)) { o.p = numP(p); o.t = t || ''; } M.set(k, o); };
+  (DB.acc && DB.acc.recs || []).forEach(r => { ((r.bill && r.bill.items) || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), r.d)); (r.items || []).forEach(x => add(x.n, '', r.d)); });
+  Object.values(DB.invs || {}).forEach(v => (v.items || []).forEach(x => add(x.n, x.p || (numP(x.amt) / (x.q || 1)), v.date)));
+  Object.keys(DB.days || {}).forEach(k => (DB.days[k] || []).forEach(m => (m.items || []).forEach(x => add(x.n, x.p, k))));
+  Object.values(DB.lists || {}).flat().forEach(l => (l.items || []).concat(l.bought || []).forEach(x => add(x.n, x.price, '')));
+  Object.values(DB.bills || {}).flat().forEach(b => (b.items || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), '')));
+  NAME_IDX = [...M.values()]; NAME_T = Date.now(); return NAME_IDX; }
+/* 相似度：完整包含 > 依序出現 > 共同字數；打越多字越接近 */
+function nameScore(n, q) { const a = n.toLowerCase(), b = q.toLowerCase().replace(/\s+/g, ''); if (!b) return 0; if (a === b) return 0;
+  const i = a.replace(/\s+/g, '').indexOf(b); if (i >= 0) return 1000 - i * 5 - (a.length - b.length);
+  let j = 0; for (const ch of a) if (ch === b[j]) j++; if (j === b.length) return 600 - (a.length - b.length);
+  const set = new Set(a); let hit = 0; for (const ch of new Set(b)) if (set.has(ch)) hit++; return hit >= Math.max(2, Math.ceil(new Set(b).size * .6)) ? 200 + hit * 10 - Math.abs(a.length - b.length) : 0; }
+function nameSuggest(inp, onPick) { if (!inp || inp._ns) return; inp._ns = 1; const box = document.createElement('div'); box.className = 'nsBox hide'; (inp.closest('.field') || inp.parentElement).after(box);
+  const draw = () => { const q = inp.value.trim(); if (q.length < 1 || document.activeElement !== inp) { box.classList.add('hide'); return; }
+    const L = nameIndex().map(o => [o, nameScore(o.n, q) + Math.min(o.c, 20)]).filter(([, s]) => s > 20).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([o]) => o);
+    if (!L.length) { box.classList.add('hide'); return; } box.classList.remove('hide');
+    box.innerHTML = `<div class="nsH">以前的品項</div>` + L.map((o, i) => `<button type="button" data-i="${i}"><span class="grow">${esc(o.n)}</span>${o.p ? `<small>${money(o.p)}</small>` : ''}${o.c > 1 ? `<em>${o.c} 次</em>` : ''}</button>`).join(''); box._L = L; };
+  let tm; inp.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 120); }); inp.addEventListener('focus', draw); inp.addEventListener('blur', () => setTimeout(() => { if (!box.contains(document.activeElement)) box.classList.add('hide'); }, 250));
+  box.addEventListener('pointerdown', e => e.preventDefault());
+  box.addEventListener('click', async e => { const t = e.target.closest('[data-i]'); if (!t) return; const o = box._L[+t.dataset.i]; buzz(10); box.classList.add('hide');
+    if (!await ask(`帶入「${o.n}」${o.p ? `（上次 ${money(o.p)}）` : ''}？`, '帶入')) { inp.focus(); return; }
+    inp.value = o.n; inp.dispatchEvent(new Event('change')); if (onPick) onPick(o); buzz(15); }); }
+/* ---------- AI 讀明細的品名修正記憶：改過的名稱下次再讀到時，問要不要換成改過的 ---------- */
+function nameFixLearn(x, n) { if (!x || !x.ai || !n || n === x.ai) return; const F = DB.scfg.nameFix = DB.scfg.nameFix || {}; F[x.ai] = n; saveScfg(); }
+function nameFixAsk(b) {
+  const F = DB.scfg.nameFix || {}, L = (b.items || []).filter(x => x.ai && F[x.ai] && F[x.ai] !== x.n); if (!L.length) return Promise.resolve();
+  return new Promise(res => { const on = new Set(L.map(x => x.id)); const sh = sheet({title: '✏️ 你改過這些品名', foot: '<button class="btn" data-a="no">不用</button><button class="btn pri" data-a="ok">換成改過的</button>', onClose() { res(); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">這次讀到的品名，你以前改成別的名稱過。勾選要換成你改過的名稱：</div>${L.map(x => `<button class="nfR ${on.has(x.id) ? 'on' : ''}" data-id="${x.id}"><span class="ihCk ${on.has(x.id) ? 'on' : ''}"></span><span class="grow"><s>${esc(x.n)}</s><b>${esc(F[x.ai])}</b></span></button>`).join('')}`; };
+    draw(); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); const id = t.dataset.id; on.has(id) ? on.delete(id) : on.add(id); draw(); };
+    sh.foot.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(12); if (t.dataset.a === 'ok') { L.forEach(x => { if (on.has(x.id)) x.n = F[x.ai]; }); toast(`✅ 已換成改過的名稱（${on.size} 項）`); } sh.close(); }; });
+}
 function editBillItem(b, x) {
   return new Promise(res => { const isNew = !x, d = x ? Object.assign({}, x) : {n: '', q: 1, amt: '', o: '', ppl: []};
     const sh = sheet({title: isNew ? '新增品項' : '編輯品項', foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
@@ -7670,13 +7714,14 @@ function editBillItem(b, x) {
       <div class="field"><label>規格／備註</label><input id="iO" value="${esc(d.o || '')}" maxlength="60" placeholder="例如 冰、燉飯"></div>
       <div class="field"><label>誰付（選好幾個人＝平均分攤）</label><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-id="${u.id}" class="${(d.ppl || []).includes(u.id) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}</div></div>`;
     const r2 = v => Math.round(v * 100) / 100, iU = $('#iU', sh.body), iQ = $('#iQ', sh.body), iA = $('#iA', sh.body);
+    nameSuggest($('#iN', sh.body), o => { if (o.p && iU.value.trim() === '' && iA.value.trim() === '') { iU.value = o.p; iA.value = r2(o.p * (numP(iQ.value) || 1)); } });
     sh.body.addEventListener('input', e => { const q = numP(iQ.value) || 1; if (e.target === iU || e.target === iQ) { if (iU.value.trim() !== '') iA.value = r2(numP(iU.value) * q); } else if (e.target === iA) { if (iA.value.trim() !== '') iU.value = r2(numP(iA.value) / q); } });
     const ws = new Set(d.ppl || []); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); if (ws.has(t.dataset.id)) ws.delete(t.dataset.id); else ws.add(t.dataset.id); t.classList.toggle('on', ws.has(t.dataset.id)); };
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return;
       if (t.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; b.items.splice(b.items.indexOf(x), 1); b.disc.forEach(dd => { dd.items = (dd.items || []).filter(id => id !== x.id); }); sh.close(); return; }
       const n = $('#iN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; }
       const o = {n, q: Math.max(1, numP($('#iQ', sh.body).value) || 1), amt: numP($('#iA', sh.body).value), o: $('#iO', sh.body).value.trim(), ppl: pOrder([...ws])};
-      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else Object.assign(x, o); sh.close(); }; });
+      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else { nameFixLearn(x, n); Object.assign(x, o); } sh.close(); }; });
 }
 /* 組合價／打折的折扣金額跟著品項變動重算 */
 const odBase = b => (b.items || []).reduce((t, x) => t + numP(x.amt), 0) - (b.disc || []).reduce((t, d) => t + numP(d.amt), 0);
@@ -8262,6 +8307,7 @@ function invItemEdit(v, i) {
       <div class="iGrid"><div class="field"><label>單價</label><input id="ivU" inputmode="decimal" value="${x.amt !== '' && x.q ? esc(Math.round(x.amt / x.q * 100) / 100) : ''}"></div><div class="field"><label>數量</label><input id="ivQ" inputmode="decimal" value="${x.q}"></div><div class="field"><label>小計</label><input id="ivA" inputmode="decimal" value="${esc(x.amt)}"></div></div>
       <div class="small muted">折扣（例如鮮食促）小計填負數，例如 -21</div>`;
     const r2 = n => Math.round(n * 100) / 100, U = $('#ivU', sh.body), Q = $('#ivQ', sh.body), A = $('#ivA', sh.body), num = el => parseFloat(String(el.value).replace(/[^\d.\-]/g, ''));
+    nameSuggest($('#ivN', sh.body), o => { if (o.p && !U.value.trim() && !A.value.trim()) { U.value = o.p; A.value = r2(o.p * (num(Q) || 1)); } });
     sh.body.addEventListener('input', e => { const q = num(Q) || 1; if ((e.target === U || e.target === Q) && !isNaN(num(U))) A.value = r2(num(U) * q); else if (e.target === A && !isNaN(num(A))) U.value = r2(num(A) / q); });
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(8);
       if (t.dataset.a === 'del') { const id = v.items[i].id; v.items.splice(i, 1); (v.disc || []).forEach(d => { d.items = (d.items || []).filter(x => x !== id); }); sh.close(); return; }
@@ -8683,6 +8729,7 @@ function initLists() {
     else if (a === 'lEdit' && x) { const v = await askText('品項（可以加數量，例如 雞蛋 ×2）', x.n + (x.note ? ' ' + x.note : '')); if (v == null) return; const s = v.trim(); if (!s) { l.items.splice(l.items.indexOf(x), 1); } else { const m = s.match(/^(.+?)\s*[x×*]\s*(\d+)$/i); x.n = (m ? m[1] : s).slice(0, 40); x.note = m ? '×' + m[2] : ''; } listsChanged(); redrawList(l); }
     else if (a === 'lStore') { buzz(10); const st = await pickShopStore(l.place); if (st === undefined) return; l.place = st && st.id || ''; l.pname = st ? st.name : ''; listsChanged(); redrawList(l); }
     else if (a === 'lMore') { buzz(10); listMore(l); } }, true);
+  box.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('slIn')) nameSuggest(e.target); });   /* 打字時建議以前買過的品項 */
   box.addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.classList.contains('slIn')) return; e.preventDefault(); const card = e.target.closest('.slist'), l = curList(card.dataset.l); if (l && addListItems(l, e.target.value)) { buzz(10); redrawList(l); const n = $(`.slist[data-l="${l.id}"] .slIn`); if (n) n.focus(); } });
   box.addEventListener('paste', e => { if (!e.target.classList.contains('slIn')) return; const t = (e.clipboardData || window.clipboardData).getData('text'); if (!/\n/.test(t)) return; e.preventDefault(); const card = e.target.closest('.slist'), l = curList(card.dataset.l); if (l) { const n = addListItems(l, t); redrawList(l); toast(`已加入 ${n} 項`); } });
 }
@@ -9230,7 +9277,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
       else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; accExport(r); }
       else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
-        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false); await nameFixAsk(b);
         r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         editBill(b, {detached: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note; { const tm = String(bb.time || '').match(/^(\d{1,2}):(\d{2})/); if (tm) r.t = tm[1].padStart(2, '0') + ':' + tm[2]; }   /* 明細上選的時間同步到這筆記帳 */ r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat || r.cat === firstCat(r.type)) r.cat = x.cat;
@@ -10108,7 +10155,7 @@ async function accUpload(fs0, p) {
   const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
-  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000);
+  busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000); await nameFixAsk(b);
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
