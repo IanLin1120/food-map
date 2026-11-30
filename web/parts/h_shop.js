@@ -10,7 +10,7 @@ const billInvNo = b => { const v = Object.values(DB.invs || {}).find(x => x.bill
            fees:[{id, n, amt, ppl:[人id…]}]}              ← 平台費、外送費、包材費（選誰均攤）
    DB.scfg = {fees:['平台費',…], odisc:['優惠券',…]}
    ============================================================ */
-const SHOP_WAYS = ['實體店購物', 'Foodpanda', 'Uber Eats', '店家外送'], SHOP_FEES = ['平台費', '外送服務費', '包材費', '小費', '運費'], SHOP_OD = ['福利扣點', '優惠券', '整單折扣', '滿額折抵'];
+const SHOP_WAYS = ['現場消費', 'Foodpanda', 'Uber Eats', '店家外送'], SHOP_FEES = ['平台費', '外送服務費', '包材費', '小費', '運費'], SHOP_OD = ['福利扣點', '優惠券', '整單折扣', '滿額折抵'];
 const saveBills = debounce(() => IDB.put('kv', 'bills', DB.bills).catch(saveErr), 200);
 const saveScfg = debounce(() => IDB.put('kv', 'scfg', DB.scfg).catch(saveErr), 200);
 async function loadShop() {
@@ -100,9 +100,33 @@ function renderJobs() {
   box.innerHTML = L.map(({k, b}) => `<button class="sjR" data-k="${k}" data-id="${b.id}"><span class="spin"></span><span class="sjT"><b>🤖 AI 辨識中・${esc((dayLabel(k) || '').slice(5))}${billStore(b) ? '・' + esc(billStore(b)) : ''}</b><small class="rcMsg" data-b="${b.id}">${esc(b.aiMsg || '準備中…')}</small></span><span class="sjGo">查看 ›</span><i class="sjBar"></i></button>`).join('');
 }
 /* 購物方式：實體店購物、Foodpanda、Uber Eats、店家外送…（可自訂） */
-const wayIcon = w => /panda/i.test(w) ? '🐼' : /uber/i.test(w) ? '🛵' : /外送/.test(w) ? '🛵' : /實體|店面|門市/.test(w) ? '🏬' : /網購|線上/.test(w) ? '🛒' : '🧾';
-const wayBox = cur => `<div class="ebF ebWay"><small>購物方式</small><div class="wayG">${(DB.scfg.ways || SHOP_WAYS).map(w => `<button class="${w === cur ? 'on' : ''}" data-a="way" data-w="${esc(w)}"><i>${wayIcon(w)}</i><span>${esc(w)}</span></button>`).join('')}<button class="add" data-a="wayAdd"><i>＋</i><span>自訂</span></button></div></div>`;
-async function addWay() { const v = ((await askText('購物方式名稱', '', '例如：全聯線上購、蝦皮')) || '').trim().slice(0, 16); if (!v) return ''; DB.scfg.ways = DB.scfg.ways || SHOP_WAYS.slice(); if (!DB.scfg.ways.includes(v)) { DB.scfg.ways.push(v); saveScfg(); } return v; }
+const wayIcon = w => { const c = (DB.scfg.wayIcons || {})[w]; if (c) return typeof icoHtml === 'function' ? icoHtml(c) : esc(c); return /panda/i.test(w) ? '🐼' : /uber/i.test(w) ? '🛵' : /外送/.test(w) ? '🛵' : /實體|店面|門市|現場/.test(w) ? '🏬' : /網購|線上/.test(w) ? '🛒' : '🧾'; };
+const wayBox = cur => `<div class="ebF ebWay"><small>消費方式</small><div class="wayG">${(DB.scfg.ways || SHOP_WAYS).map(w => `<button class="${w === cur ? 'on' : ''}" data-a="way" data-w="${esc(w)}"><i>${wayIcon(w)}</i><span>${esc(w)}</span></button>`).join('')}<button class="add" data-a="wayAdd"><i>⚙️</i><span>新增・編輯</span></button></div></div>`;
+/* 消費方式改名：所有明細、記帳備註、發票裡用到的名稱一起改 */
+const WAY_REN = {};
+function renameWay(a, b) { if (!a || !b || a === b) return; WAY_REN[a] = b; Object.keys(WAY_REN).forEach(k => { if (WAY_REN[k] === a) WAY_REN[k] = b; }); const L = DB.scfg.ways = DB.scfg.ways || SHOP_WAYS.slice(), i = L.indexOf(a); if (i >= 0) { if (L.includes(b)) L.splice(i, 1); else L[i] = b; }
+  const ic = DB.scfg.wayIcons || {}; if (ic[a]) { ic[b] = ic[b] || ic[a]; delete ic[a]; }
+  const fix = x => { if (x && x.way === a) x.way = b; }; Object.values(DB.bills || {}).forEach(B => B.forEach(fix));
+  const re = new RegExp('🛒 (購物|消費)方式：' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\n|$)', 'g');
+  (DB.acc && DB.acc.recs || []).forEach(r => { fix(r.bill); if (r.note && re.test(r.note)) { re.lastIndex = 0; r.note = r.note.replace(re, '🛒 消費方式：' + b); } re.lastIndex = 0; });
+  Object.values(DB.invs || {}).forEach(fix); saveScfg(); saveBills(); saveAcc(); if (typeof saveInvs === 'function') saveInvs(); }
+/* 消費方式：新增、改名、換圖示、刪除、拖曳排序（回傳新增的名稱） */
+function wayManage() {
+  return new Promise(res => { let added = ''; DB.scfg.ways = DB.scfg.ways || SHOP_WAYS.slice(); DB.scfg.wayIcons = DB.scfg.wayIcons || {};
+    const sh = sheet({title: '🛒 消費方式', full: true, foot: '<button class="btn pri block" data-a="add">＋ 新增消費方式</button>', onClose() { res(added); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">點圖示換圖示、點名稱改名（用到這個名稱的明細和記帳備註會一起改），按住 ☰ 拖曳排序</div><div class="msL wyL">${DB.scfg.ways.map((w, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><button class="wyI" data-a="ico">${wayIcon(w)}</button><button class="wyN grow" data-a="ren">${esc(w)}</button><button class="ic" data-a="del" style="color:var(--danger)">✕</button></div>`).join('')}</div>`;
+      sortable($('.wyL', sh.body), {item: '.msR', handle: '.grip', scroller: sh.body, onSort(from, to) { moveItem(DB.scfg.ways, from, to); saveScfg(); draw(); }}); };
+    draw();
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); const i = +t.closest('.msR').dataset.i, w = DB.scfg.ways[i], a = t.dataset.a;
+      if (a === 'ico') { const v = await iconPick(DB.scfg.wayIcons[w] || '', 'cat'); if (v) { DB.scfg.wayIcons[w] = v; saveScfg(); } }
+      else if (a === 'ren') { const v = ((await askText('改名', w, '例如：現場消費、看診')) || '').trim().slice(0, 16); if (v && v !== w) { renameWay(w, v); toast('✅ 已改名，用到的明細也一起改了'); } }
+      else if (a === 'del') { if (DB.scfg.ways.length <= 1) return; if (!await ask(`刪除「${w}」？（已經用到的明細不會改）`, '刪除', true)) return; DB.scfg.ways.splice(i, 1); saveScfg(); }
+      draw(); });
+    sh.foot.onclick = async e => { if (!e.target.closest('[data-a="add"]')) return; buzz(10); const v = ((await askText('消費方式名稱', '', '例如：看診、蝦皮、全聯線上購')) || '').trim().slice(0, 16); if (!v) return; if (!DB.scfg.ways.includes(v)) { DB.scfg.ways.push(v); saveScfg(); } added = v; draw(); }; });
+}
+async function addWay() { return wayManage(); }
+/* v3.49：「實體店購物」改名「現場消費」（看診、餐廳、店裡消費都適用），舊資料一起改 */
+function wayMigrate() { if (DB.scfg.wayMig49) return; DB.scfg.wayMig49 = 1; const L = DB.scfg.ways; if (L && L.includes('實體店購物')) renameWay('實體店購物', '現場消費'); else { const fix = x => { if (x && x.way === '實體店購物') x.way = '現場消費'; }; Object.values(DB.bills || {}).forEach(B => B.forEach(fix)); (DB.acc && DB.acc.recs || []).forEach(r => { fix(r.bill); if (r.note) r.note = r.note.replace(/🛒 購物方式：實體店購物/g, '🛒 消費方式：現場消費'); }); saveBills(); saveAcc(); } saveScfg(); }
 const billKey = b => Object.keys(DB.bills).find(k => DB.bills[k].includes(b)) || '';
 /* 日期選擇器：和月曆同樣的外觀，點一天就選好 */
 /* 選日期：月曆上的紅點＝那天有記帳紀錄（可以傳 dot(k) 自訂，例如對帳只標和那個人有關的） */
@@ -339,7 +363,7 @@ function applyReceipt(b, j) {
   if (pts > 0) b.odisc.unshift({id: 'o' + uid(), n: '福利扣點', amt: pts, ppl: []});
   if (j.total != null && j.total !== '' && numP(j.total) > 0) b.total = Math.round((numP(j.total) - pts) * 100) / 100;
   if (/^\d{1,2}:\d{2}/.test(j.time || '')) b.time = String(j.time).slice(0, 5);
-  if (!b.way && j.platform) b.way = /panda/i.test(j.platform) ? 'Foodpanda' : /uber/i.test(j.platform) ? 'Uber Eats' : /實體|店/.test(j.platform) ? '實體店購物' : '';
+  if (!b.way && j.platform) b.way = /panda/i.test(j.platform) ? 'Foodpanda' : /uber/i.test(j.platform) ? 'Uber Eats' : /實體|店/.test(j.platform) ? '現場消費' : '';
   if (!b.way && (b.fees || []).some(f => /平台|外送/.test(f.n))) b.way = 'Foodpanda';
   if (j.store && !b.place) { const st = matchShopStore(String(j.store)); if (st) { b.place = st.id; b.pname = st.name; } else b.pname = String(j.store).trim(); }
   /* 明細上的日期 → 放到那一天 */
@@ -424,7 +448,7 @@ function editBill(b, opt = {}) {
     const X = row && row.dataset.x && b.items.find(x => x.id === row.dataset.x), D = row && row.dataset.d && b.disc.find(d => d.id === row.dataset.d), O = row && row.dataset.o && b.odisc.find(d => d.id === row.dataset.o), F = row && row.dataset.f && b.fees.find(d => d.id === row.dataset.f);
     if (a === 'store') { const st = await pickShopStore(b.place); if (st === undefined) return; b.place = st ? st.id || '' : ''; b.pname = st ? st.name : ''; $('.shTitle', sh.el).textContent = '🧾 ' + (billStore(b) || '消費明細'); draw(); }
     else if (a === 'way') { buzz(8); b.way = b.way === t.dataset.w ? '' : t.dataset.w; saveBills(); draw(); return; }
-    else if (a === 'wayAdd') { const v = await addWay(); if (v) { b.way = v; saveBills(); draw(); } return; }
+    else if (a === 'wayAdd') { const v = await addWay(); if (WAY_REN[b.way]) b.way = WAY_REN[b.way]; if (v) b.way = v; saveBills(); draw(); return; }
     else if (a === 'pickTime') { const v = await timePick(b.time); if (v == null) return; b.time = v; saveBills(); shopChanged(); draw(); }
     else if (a === 'goDay') { const k = billKey(b); if (!k) return; while (sheets.length) sheets[sheets.length - 1].close(); const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; showTab('Shop'); buzz(15);
       setTimeout(() => { const el = $(`.bill[data-b="${b.id}"]`); if (el) el.scrollIntoView({behavior: 'smooth', block: 'center'}); }, 80); }
@@ -577,12 +601,13 @@ function openShopSettings() {
         <div class="msL" data-k="people">${DB.mcfg.people.map(u => `<div class="msR" data-id="${u.id}"><span class="grip"></span><span class="msI">${esc(u.icon)}</span><b class="grow">${esc(u.name)}</b><button class="btn sm" data-a="editP">✎ 編輯</button></div>`).join('')}</div></div>
       <div class="msSec"><div class="msH"><b class="grow">小數點處理</b></div><div class="small muted" style="margin:-.2rem 0 .6rem">分到的金額有小數時，每個人各自怎麼算（例如 $144.5 進位成 $145、捨去成 $144）</div>
         ${DB.mcfg.people.map(u => { const m = (DB.scfg.round || {})[u.id] || ''; return `<div class="rdR"><b><span class="msI">${esc(u.icon)}</span>${esc(u.name)}</b><div class="seg rdSeg">${[['', '保留小數'], ['up', '無條件進位'], ['down', '無條件捨去'], ['round', '四捨五入']].map(([k, t]) => `<button data-rd="${u.id}" data-m="${k}" class="${m === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>`; }).join('')}</div>
-      ${list('ways', '購物方式', '明細裡選擇在哪裡買的：實體店購物、Foodpanda、Uber Eats…')}${list('fees', '費用名稱', '新增費用時可以一鍵選，例如平台費、外送服務費、包材費')}${list('odisc', '整單折扣名稱', '例如優惠券、整單折扣')}
+      <div class="msSec"><button class="setR" data-a="wayMng" style="width:100%;text-align:left"><div class="t"><b>消費方式</b><small>現場消費、Foodpanda、Uber Eats…</small></div><span class="chev">›</span></button></div>${list('fees', '費用名稱', '新增費用時可以一鍵選，例如平台費、外送服務費、包材費')}${list('odisc', '整單折扣名稱', '例如優惠券、整單折扣')}
 `;
     $$('.msL', sh.body).forEach(l => sortable(l, {item: '.msR', handle: '.grip', scroller: sh.body, onSort(from, to) { const k = l.dataset.k; moveItem(k === 'people' ? DB.mcfg.people : DB.scfg[k], from, to); k === 'people' ? saveMcfg() : saveScfg(); draw(); }})); };
   draw();
   sh.body.addEventListener('click', e => { const r = e.target.closest('[data-rd]'); if (!r) return; buzz(10); DB.scfg.round = DB.scfg.round || {}; if (r.dataset.m) DB.scfg.round[r.dataset.rd] = r.dataset.m; else delete DB.scfg.round[r.dataset.rd]; saveScfg(); draw(); });
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a, row = t.closest('.msR'), k = (t.closest('.msL') || t).dataset.k;
+    if (a === 'wayMng') { await wayManage(); draw(); return; }
     if (a === 'addP') editMealCfg('people', null, draw); else if (a === 'editP') editMealCfg('people', DB.mcfg.people.find(u => u.id === row.dataset.id), draw);
     else if (a === 'add') { const v = ((await askText('名稱', '')) || '').trim(); if (v) { DB.scfg[k].push(v); saveScfg(); draw(); } }
     else if (a === 'ren') { const i = +row.dataset.i, v = ((await askText('名稱', DB.scfg[k][i])) || '').trim(); if (v) { DB.scfg[k][i] = v; saveScfg(); draw(); } }

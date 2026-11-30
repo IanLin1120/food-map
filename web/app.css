@@ -1740,3 +1740,5 @@ body.amFullOn #accMList{display:none}
 .tpCat{margin-bottom:.7rem}.tpCH{display:flex;align-items:baseline;gap:.5rem;width:100%;border:0;background:none;padding:.3rem 0;color:var(--text);text-align:left}
 .tpCH small{color:var(--muted);font-weight:600}.tpCH.on b{color:var(--accent)}.tpCH.part b{color:var(--text-2)}
 .acStS{align-items:center;gap:.5rem}.acStS .stDet{flex:none;margin:0}
+.wyL .msR{gap:.55rem}.wyI{flex:none;width:2.5rem;height:2.5rem;display:grid;place-items:center;border:1px solid var(--border);border-radius:6px;background:var(--surface-2);font-size:1.25rem}
+.wyN{border:0;background:none;text-align:left;font-weight:800;font-size:.95rem;color:var(--text);padding:.5rem .2rem}.wyN::after{content:' ✎';color:var(--muted);font-weight:600;font-size:.8rem}

@@ -164,7 +164,7 @@ function mealBillObj(m) {
 const mealAccRec = m => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.meal === m.id);
 async function mealToAcc(m, k) {
   if (!await AccLock.need()) return; const b = mealBillObj(m); if (!b) { toast('這一餐還沒有點任何東西'); return; }
-  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 購物方式：.*\n\n?/, '\n');
+  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 (購物|消費)方式：.*\n\n?/, '\n');
   let pc = ''; (DB.acc.cats.out || []).forEach(p => (p.subs || []).forEach(c => { if (!pc && c.n === T.name) pc = c.id; })); if (!pc) { const py = DB.acc.payees.find(y => y.n === x.payee); if (py && py.cat) pc = py.cat; } if (pc) x.cat = pc;
   if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（按「取消」只打開那筆記帳）', '用點餐內容更新');
     if (!up) { accEdit(old); return; }

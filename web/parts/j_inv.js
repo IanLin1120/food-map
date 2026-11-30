@@ -127,7 +127,7 @@ function parseInvQR(left, right) {
     if (!n && isNaN(q)) continue; if (enc === '2') { try { n = new TextDecoder('utf-8').decode(Uint8Array.from(atob(n), c => c.charCodeAt(0))); } catch (e) {} }
     if (!n || isNaN(q) || isNaN(p)) continue; items.push({n, q: q || 1, p, amt: Math.round(q * p * 100) / 100});
   }
-  return {no, rnd: /^\d{4}$/.test(L.slice(17, 21)) ? L.slice(17, 21) : '', way: '實體店購物', date: `${y}-${m}-${d}`, sellerId: /^\d{8}$/.test(sellerId) ? sellerId : '', total: isNaN(total) ? 0 : total, items, src: 'qr', need: +(f[3] || 0)};
+  return {no, rnd: /^\d{4}$/.test(L.slice(17, 21)) ? L.slice(17, 21) : '', way: '現場消費', date: `${y}-${m}-${d}`, sellerId: /^\d{8}$/.test(sellerId) ? sellerId : '', total: isNaN(total) ? 0 : total, items, src: 'qr', need: +(f[3] || 0)};
 }
 /* 辨識放到背景執行緒（Web Worker）：畫面、相機預覽不會被卡住，120Hz 也順。
    worker 收到 RGBA 影像，找出最多 n 個 QR（找到一個就塗白再找下一個），回傳解好的文字 */
