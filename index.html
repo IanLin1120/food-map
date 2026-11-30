@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.47.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.47.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1755,6 +1755,12 @@ body.amFullOn .amMapBox.full .amFabs{bottom:calc(3.4rem + env(safe-area-inset-bo
 .amGS #amAreaBox .amArX{width:2.35rem;height:2.35rem;background:rgba(255,252,246,.97);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 8px rgba(60,40,20,.16)}
 body.amFullOn #accMList{display:none}
 .amMapBox{height:max(360px,calc(100dvh - 15.5rem))!important}
+.pyBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-bottom:.7rem}.pyBtns .btn{padding:.55rem .2rem;white-space:nowrap}
+.pyPick .pyTop{display:none}
+/* 收藏分類：標題列只放返回和標題，收合／分類按鈕和搜尋同一列 */
+#pgFav .pgHead{align-items:center}
+.favBar{display:flex;gap:.45rem;align-items:stretch;margin-bottom:.9rem}.favBar .searchBox{flex:1;min-width:0}
+.favBar .btn{flex:none;padding:0 .7rem;font-size:.86rem;white-space:nowrap;border-radius:6px}
 </style>
 </head>
 <body>
@@ -1785,9 +1791,9 @@ body.amFullOn #accMList{display:none}
   </section>
 
   <section class="page" id="pgFav">
-    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地點地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div><div class="phBtns"><button class="btn sm foldAll" id="favFold">全部收合</button><button class="btn sm" id="favCats">管理分類</button></div></div>
+    <div class="pgHead"><button class="favBack" id="favBack" aria-label="回地點地圖"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="grow"><h1 id="favTitle">收藏分類</h1><div class="sub" id="favSub"></div></div></div>
     <div class="pgBody"><div class="pgInner">
-      <div class="searchBox" style="margin-bottom:.9rem"><input id="favQ" type="search" placeholder="搜尋名稱、地址、菜單品項…"></div>
+      <div class="favBar"><div class="searchBox"><input id="favQ" type="search" placeholder="搜尋名稱、地址、菜單…"></div><button class="btn foldAll" id="favFold">全部收合</button><button class="btn" id="favCats">⚙️ 分類</button></div>
       <div id="favList" class="noSel"></div>
     </div></div>
   </section>
@@ -4217,7 +4223,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.47.0';
+const APP_VERSION = '3.47.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5950,7 +5956,7 @@ function showTab(t) { if (t === 'Map') t = 'AccM'; if (t === 'Shop') t = 'Set'; 
 /* ---------- 全部展開／收合（收藏、食譜共用） ---------- */
 const FOLD = {fav: ['#favList', '#favFold', 'fold'], rec: ['#recList', '#recFold', 'rfold']};
 function foldBtn(k) { const [l, b] = FOLD[k], secs = $$('.sec', $(l)), btn = $(b); if (!btn) return; btn.classList.toggle('hide', secs.length < 2);
-  btn.textContent = secs.some(x => !x.classList.contains('fold')) ? '⊟ 全部收合' : '⊞ 全部展開'; }
+  const op = secs.some(x => !x.classList.contains('fold')); btn.textContent = k === 'fav' ? (op ? '⊟ 收合' : '⊞ 展開') : (op ? '⊟ 全部收合' : '⊞ 全部展開'); }
 function foldAll(k) { const [l, , key] = FOLD[k], secs = $$('.sec', $(l)); if (!secs.length) return; const close = secs.some(x => !x.classList.contains('fold'));
   S[key] = S[key] || {}; secs.forEach(x => { S[key][x.dataset.cat] = close; x.classList.toggle('fold', close); }); saveS(); foldBtn(k); }
 /* ---------- 食譜 ----------
@@ -7175,12 +7181,13 @@ const wayBox = cur => `<div class="ebF ebWay"><small>購物方式</small><div cl
 async function addWay() { const v = ((await askText('購物方式名稱', '', '例如：全聯線上購、蝦皮')) || '').trim().slice(0, 16); if (!v) return ''; DB.scfg.ways = DB.scfg.ways || SHOP_WAYS.slice(); if (!DB.scfg.ways.includes(v)) { DB.scfg.ways.push(v); saveScfg(); } return v; }
 const billKey = b => Object.keys(DB.bills).find(k => DB.bills[k].includes(b)) || '';
 /* 日期選擇器：和月曆同樣的外觀，點一天就選好 */
-function datePick(k0) {
+/* 選日期：月曆上的紅點＝那天有記帳紀錄（可以傳 dot(k) 自訂，例如對帳只標和那個人有關的） */
+function datePick(k0, dot) { const accDays = new Set(); if (!dot) (DB.acc && DB.acc.recs || []).forEach(r => { if (r.type !== 'tr') accDays.add(r.d); }); dot = dot || (k => accDays.has(k));
   return new Promise(res => { let done = false, sel = k0, d0 = ymdDate(k0), Y = d0.getFullYear(), Mo = d0.getMonth();
     const sh = sheet({title: '選擇日期', onClose() { if (!done) res(null); }}), today = ymd(new Date());
     const draw = () => { const first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(); let cells = '';
       for (let i = 0; i < first.getDay(); i++) cells += '<span class="cd emp"></span>';
-      for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === sel ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${dayBills(k).length ? '<em class="dot"></em>' : ''}</button>`; }
+      for (let d = 1; d <= nd; d++) { const k = ymd(new Date(Y, Mo, d)), dow = (first.getDay() + d - 1) % 7; cells += `<button class="cd ${k === sel ? 'sel' : ''} ${k === today ? 'tdy' : ''} ${dow === 0 || dow === 6 ? 'we' : ''}" data-d="${k}"><b>${d}</b>${dot(k) ? '<em class="dot"></em>' : ''}</button>`; }
       sh.body.innerHTML = `<div class="cal dpCal">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG">${cells}</div></div><button class="btn block ymNow" data-a="today">📅 今天</button>`; };
     draw(); sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d]'); if (!t) return; buzz(8);
       const fin = v => { done = true; sh.close(); res(v); };
@@ -8959,8 +8966,8 @@ const payFromKey = (k, type) => { if (k[0] === 'p') { const P = DB.places.find(x
 function pickPayee(type, cur) {
   payMigrate();
   return new Promise(res => { let done = false, q = ''; const sh = sheet({title: '🏪 商家／對象', full: true, onClose() { if (!done) res(undefined); }});
-    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="pyQ" type="search" placeholder="搜尋或直接輸入新名稱"></div><div class="row" style="gap:.5rem;margin-bottom:.7rem"><button class="btn sm" data-a="new">＋ 新增名稱</button><button class="btn sm" data-a="none">不填</button><button class="btn sm" data-a="mng">⚙️ 管理</button></div><div id="pyL"></div>`;
-    const draw = () => { const r = payListHtml(q, cur); $('#pyL', sh.body).innerHTML = `<div class="pyW">${q && !r.G.some(g => g.L.some(it => it.n.toLowerCase() === q)) ? `<button class="acPy new" data-add="1">＋ 新增「${esc($('#pyQ', sh.body).value.trim())}」</button>` : ''}${r.html}</div>`; if (!q) payBindSort($('.pyW', sh.body), sh.body, draw); };
+    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="pyQ" type="search" placeholder="搜尋或直接輸入新名稱"></div><div class="pyBtns"><button class="btn sm" data-a="new">＋ 新增</button><button class="btn sm" data-a="none">不填</button><button class="btn sm" data-a="mng">⚙️ 管理</button><button class="btn sm" data-a="foldAll" id="pyFA">⊟ 收合</button></div><div id="pyL" class="pyPick"></div>`;
+    const draw = () => { const r = payListHtml(q, cur); $('#pyL', sh.body).innerHTML = `<div class="pyW">${q && !r.G.some(g => g.L.some(it => it.n.toLowerCase() === q)) ? `<button class="acPy new" data-add="1">＋ 新增「${esc($('#pyQ', sh.body).value.trim())}」</button>` : ''}${r.html}</div>`; if (!q) payBindSort($('.pyW', sh.body), sh.body, draw); const F = S.pyFold || {}, fa = $('#pyFA', sh.body), all = r.G.length && r.G.every(g => F[g.id || '_']); fa.textContent = all ? '⊞ 展開' : '⊟ 收合'; fa.style.visibility = q || !r.G.length ? 'hidden' : ''; };
     draw(); $('#pyQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     const fin = v => { done = true; sh.close(); res(v); };
     sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
@@ -9186,7 +9193,8 @@ function accSettle(p) {
     if (d.kind && !d.a) { acctPickerHtml.k.into = d.kind; draw(); return; }
     if (d.a === 'addAcct') { const a = await newAcct(d.kind); if (a) { into = a.id; draw(); } return; }
     if (d.a === 'all') { off.clear(); draw(); return; } if (d.a === 'none') { list().forEach(r => off.add(r.id)); draw(); return; }
-    if (d.a === 'from') { const k = await datePick(from); if (k) { from = k; draw(); } } else if (d.a === 'to') { const k = await datePick(to); if (k) { to = k; draw(); } } });
+    const pd = new Set(pend().map(r => r.d)), dot = k => pd.has(k);   /* 月曆紅點＝和這個人還沒結清的記帳 */
+    if (d.a === 'from') { const k = await datePick(from, dot); if (k) { from = k; draw(); } } else if (d.a === 'to') { const k = await datePick(to, dot); if (k) { to = k; draw(); } } });
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, L = picked(), T = sum(L);
     if (a === 'copy') copyText(text());
     else if (a === 'csv') { const rows = [['日期', '類別', '商家／對象', '總額', '誰付', '欠款', '品項']].concat(L.map(r => [r.d, accCat(r).n, r.payee || '', r.amt, r.payer === p ? u.name : '我', accOwe(r, p), (r.items || []).filter(x => (x.ppl || []).includes(p)).map(x => x.n + ' ' + r2(x.amt / ((x.ppl || []).length || 1))).join('；')])).concat([[], [T >= 0 ? `${u.name} 欠我` : `我欠 ${u.name}`, '', '', '', '', Math.abs(T)]]);
