@@ -1751,3 +1751,4 @@ body.amFullOn #accMList{display:none}
 .slAdd+.nsBox,.ordCus .nsBox{margin:.1rem .6rem .6rem}
 .nfR{display:flex;align-items:center;gap:.7rem;width:100%;padding:.7rem .8rem;margin-bottom:.45rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left;color:var(--text)}
 .nfR .grow{display:flex;flex-direction:column;min-width:0}.nfR s{color:var(--muted);font-size:.8rem}.nfR b{font-size:.95rem}.nfR.on{border-color:var(--accent)}
+.acWay{margin:.2rem 0 .3rem}.acWay .ebWay{margin:0}
