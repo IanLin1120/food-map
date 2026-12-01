@@ -1752,3 +1752,4 @@ body.amFullOn #accMList{display:none}
 .nfR{display:flex;align-items:center;gap:.7rem;width:100%;padding:.7rem .8rem;margin-bottom:.45rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left;color:var(--text)}
 .nfR .grow{display:flex;flex-direction:column;min-width:0}.nfR s{color:var(--muted);font-size:.8rem}.nfR b{font-size:.95rem}.nfR.on{border-color:var(--accent)}
 .acWay{margin:.2rem 0 .3rem}.acWay .ebWay{margin:0}
+.acRow3{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.5rem}.acRow3 .btn{padding:.6rem .2rem;white-space:nowrap}
