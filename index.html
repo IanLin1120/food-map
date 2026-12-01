@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.51.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.51.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4256,7 +4256,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.51.0';
+const APP_VERSION = '3.51.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9929,7 +9929,7 @@ function renderAccCfg() {
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.out.length > 4 ? ` 等 ${DB.acc.cats.out.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.in.length > 4 ? ` 等 ${DB.acc.cats.in.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC">
+    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? (DB.acc.phones || []).map(p => phoneFmt(p.n)).join("、") : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="payees" style="width:100%;text-align:left"><span class="gRi">🏪</span><div class="t"><b>商家／對象名稱</b><small>${DB.acc.payees.length ? DB.acc.payees.length + ' 個・' : ''}例如台灣自來水公司，各自歸到分類</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="accts" style="width:100%;text-align:left"><span class="gRi">🏦</span><div class="t"><b>帳戶</b><small>${DB.acc.accts.length} 個・現金、銀行、信用卡、行動支付</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
@@ -9950,6 +9950,7 @@ async function accCfgClick(e) {
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
   if (a === 'billCfg') { openShopSettings(); return; }
+  if (a === 'phones') { phoneManage(); return; }
   if (a === 'oldBillBtn') { S.accOldBill = !S.accOldBill; saveS(); buzz(15); const w = t.querySelector('.sw2'); if (w) w.classList.toggle('on', !!S.accOldBill); toast(S.accOldBill ? '已顯示「從以前的分帳帶入」按鈕' : '已隱藏「從以前的分帳帶入」按鈕'); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
   if (a === 'link') { if (await accLinkAsk()) renderAccCfg(); return; }
@@ -10187,18 +10188,33 @@ async function accUpload(fs0, p) {
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
 /* ---------- 水費／電費／電話費帳單模板 ---------- */
 const UTIL_IC = {水費: '💧', 電費: '💡', 電話費: '📱'};
+/* 我的手機號碼：帳單上被遮住的門號（0921*8*5*5）用記下的號碼猜出完整號碼 */
+const phoneFmt = n => { const d = String(n || '').replace(/\D/g, ''); return d.length === 10 ? `${d.slice(0, 4)}-${d.slice(4, 7)}-${d.slice(7)}` : n; };
+function phoneMatch(masked) { const m = String(masked || '').replace(/[\s-]/g, ''); if (!/[*＊xX●○]/.test(m)) return null; const pat = m.replace(/[＊xX●○]/g, '*');
+  const L = (DB.acc.phones || []).filter(p => { const d = String(p.n).replace(/\D/g, ''); return d.length === pat.length && [...pat].every((c, i) => c === '*' || c === d[i]); }); return L.length === 1 ? L[0] : null; }
+function phoneManage() {
+  DB.acc.phones = DB.acc.phones || []; const sh = sheet({title: '📱 我的手機號碼', full: true, foot: '<button class="btn pri block" data-a="add">＋ 新增號碼</button>'});
+  const edit = async p => { const n = ((await askText('手機號碼', p ? p.n : '', '例如 0912345678')) || '').replace(/\D/g, ''); if (!n) return; if (!/^09\d{8}$/.test(n) && !await ask('號碼不是 09 開頭的 10 碼，還是要存嗎？', '存')) return;
+    const lb = ((await askText('名稱（選填）', p ? p.label || '' : '', '例如 我的、公司、家人')) ?? '').trim().slice(0, 12); if (p) Object.assign(p, {n, label: lb}); else DB.acc.phones.push({id: 'ph' + uid(), n, label: lb}); saveAcc(); buzz(15); draw(); };
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">電信帳單上的門號常被遮住幾碼（例如 0921*8*5*5），上傳帳單時會用這裡的號碼對出完整號碼。可以記好幾支。</div>${DB.acc.phones.length ? `<div class="msL">${DB.acc.phones.map((p, i) => `<div class="msR" data-i="${i}"><span class="gRi">📱</span><button class="wyN grow" data-a="ed"><b>${esc(phoneFmt(p.n))}</b>${p.label ? `<small class="muted" style="margin-left:.4rem">${esc(p.label)}</small>` : ''}</button><button class="ic" data-a="del" style="color:var(--danger)">✕</button></div>`).join('')}</div>` : '<div class="empty">還沒有記錄號碼</div>'}`; };
+  draw();
+  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); const i = +t.closest('.msR').dataset.i, p = DB.acc.phones[i];
+    if (t.dataset.a === 'ed') edit(p); else if (await ask(`刪除 ${phoneFmt(p.n)}？`, '刪除', true)) { DB.acc.phones.splice(i, 1); saveAcc(); draw(); } });
+  sh.foot.onclick = e => { if (e.target.closest('[data-a="add"]')) { buzz(10); edit(null); } };
+}
+/* 帳單模板：標題、公司、號碼、計費期間、用量、（水費的費用明細）、應繳總金額 */
 function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.replace(/-/g, '/') : '';
+  if (u.kind === '電話費') { if (!j.store) j.store = '中華電信'; const ph = phoneMatch(u.acct); if (ph) { u.acct = phoneFmt(ph.n) + (ph.label ? `（${ph.label}）` : ''); } }
   const L = [`${UTIL_IC[u.kind] || '🧾'} ${u.kind}${u.month ? `・${+u.month.slice(0, 4)}年${+u.month.slice(5, 7)}月帳單` : ''}`];
-  if (j.store) L.push(`🏢 ${j.store}`); if (u.acct) L.push(`🔢 ${u.kind === '電話費' ? '門號' : u.kind === '水費' ? '水號' : '電號'}：${u.acct}`);
+  if (j.store && u.kind !== '電話費') L.push(`🏢 ${j.store}`); if (u.acct) L.push(`🔢 ${u.kind === '電話費' ? '門號' : u.kind === '水費' ? '水號' : '電號'}：${u.acct}`);
   if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
   if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
-  if (u.due) L.push(`⏰ 繳費期限：${md(u.due)}`); if (u.status || u.paid) L.push(`${u.status === '待繳費' ? '🔴' : '✅'} ${u.status || '已繳費'}${u.paid ? `（${md(u.paid)}）` : ''}`);
-  const its = (j.items || []).filter(x => x.amount && x.name !== u.kind); if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); }
-  if (u.formula) L.push(`計算式：${u.formula}`); L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
+  const its = u.kind === '水費' ? (j.items || []).filter(x => x.amount && x.name !== u.kind) : []; if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); if (u.formula) L.push(`計算式：${u.formula}`); }
+  L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
 async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;
   let cat = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!cat && (s.n === u.kind || (u.kind === '電話費' && /電話|網路|手機|電信/.test(s.n)))) cat = s.id; }));
   const d = u.paid || (u.status === '待繳費' ? ymd(new Date()) : '') || (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : '') || Acc.day || ymd(new Date());
-  const x = {type: 'out', d, t: j.time || '', amt: tot, payee: j.store || u.kind, cat, note: utilNote(j), items: (j.items || []).filter(i => i.amount).map(i => ({n: i.name, amt: i.amount, q: 1, ppl: []})), imgs: (b.imgs || []).slice(), util: u};
+  const note = utilNote(j); const x = {type: 'out', d, t: j.time || '', amt: tot, payee: j.store || u.kind, cat, note, items: (j.items || []).filter(i => i.amount).map(i => ({n: i.name, amt: i.amount, q: 1, ppl: []})), imgs: (b.imgs || []).slice(), util: u};
   toast(`✅ 讀到${u.kind}帳單 ${money(tot)}，已用帳單模板整理`, 3000);
   const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }
 /* ---------- 🍱 記日常 的兩個選項 ---------- */
