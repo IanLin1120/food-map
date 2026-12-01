@@ -241,6 +241,18 @@ const RC_PROMPT = `讀取這筆台灣購物明細（全聯／量販店 App 交�
 整單|整筆訂單的折扣或優惠券名稱|金額（正數）
 費|平台費、外送服務費、包材費、小費、運費等|金額
 平台|Foodpanda、Uber Eats 或 實體店（看得出來才寫）
+如果是水費、電費、電話費（電信）帳單，另外輸出這些行（店寫台灣自來水公司／台灣電力公司／電信公司名稱，總額寫應繳總金額，每個不是 0 元的費用項目寫成一行「品」，數量寫 1）：
+帳單|水費、電費 或 電話費
+帳單月|YYYY-MM（帳單所屬月份；民國年加 1911 換成西元，例如 115年12月份→2026-12）
+計費期間|YYYY-MM-DD~YYYY-MM-DD
+度數|用了幾度（電話費不用寫）
+指針|本期指針|上期指針
+繳費期限|YYYY-MM-DD（代收期限或繳費期限）
+繳費日|YYYY-MM-DD（已繳費、銷帳日期才寫）
+狀態|已繳費 或 待繳費
+號碼|水號、電號或門號（照圖片抄，有遮蔽符號就照遮蔽抄）
+均價|當期每度平均電價
+算式|用水費或電費的計算式（例如 (20*7.35+5*9.45)=194.25）
 規則：
 1. 看不清楚或不確定的欄位直接留空白，馬上處理下一行，不要猶豫、不要猜。
 2. 品名照圖片上的字抄，被截斷就照截斷抄；品名前面的兩位數商品代碼不要寫（「68 礦泉水1500」→「礦泉水1500」）。
@@ -300,11 +312,19 @@ function rcParse(t) {
     if (k === '店') j.store = f[1]; else if (k === '日期') { const m = f[1].match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) j.date = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; }
     else if (k === '時間') { const m = f[1].match(/(\d{1,2}):(\d{2})/); if (m) j.time = m[1].padStart(2, '0') + ':' + m[2]; }
     else if (k === '平台') j.platform = f[1] || '';
+    else if (/^(帳單|帳單月|計費期間|度數|指針|繳費期限|繳費日|狀態|號碼|均價|算式)$/.test(k)) { const u = j.util = j.util || {}, dt = v => { const m = String(v || '').match(/(\d{3,4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (!m) return ''; let y = +m[1]; if (y < 1911) y += 1911; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; };
+      if (k === '帳單') u.kind = /水/.test(f[1]) ? '水費' : /電話|電信|手機|門號/.test(f[1]) ? '電話費' : /電/.test(f[1]) ? '電費' : f[1];
+      else if (k === '帳單月') { const m = f[1].match(/(\d{3,4})\D+(\d{1,2})/); if (m) { let y = +m[1]; if (y < 1911) y += 1911; u.month = `${y}-${m[2].padStart(2, '0')}`; } }
+      else if (k === '計費期間') { const P = f[1].split(/[~～至]/).map(dt).filter(Boolean); if (P.length) u.period = P.join(' ~ '); }
+      else if (k === '度數') u.usage = num(f[1]) || ''; else if (k === '指針') { u.mNow = f[1] || ''; u.mPrev = f[2] || ''; }
+      else if (k === '繳費期限') u.due = dt(f[1]); else if (k === '繳費日') u.paid = dt(f[1]); else if (k === '狀態') u.status = /已/.test(f[1]) ? '已繳費' : /待|未/.test(f[1]) ? '待繳費' : f[1];
+      else if (k === '號碼') u.acct = f[1] || ''; else if (k === '均價') u.avg = num(f[1]) || ''; else if (k === '算式') u.formula = f.slice(1).join('|'); }
     else if (k === '總額') j.total = num(f[1]); else if (k === '福利扣點') j.points = Math.abs(num(f[1]));
     else if (k === '品') { const amt = num(f[3]); j.items.push({name: f[1] || (amt > 0 ? '（看不清楚的品項）' : ''), qty: num(f[2]) || 1, amount: amt, options: f[4] || ''}); }
     else if (k === '折') { if (num(f[2])) j.discounts.push({name: f[1] || '折扣', amount: Math.abs(num(f[2])), itemIndex: String(f[3] || '').split(/[,，、\s]+/).map(x => parseInt(x, 10) - 1).filter(x => x >= 0)}); }
     else if (k === '整單') { if (num(f[2])) j.orderDiscounts.push({name: f[1] || '整單折扣', amount: Math.abs(num(f[2]))}); }
     else if (k === '費') { if (num(f[2]) > 0) j.fees.push({name: f[1] || '費用', amount: num(f[2])}); } });
+  if (j.util && !j.util.kind) delete j.util; if (j.util && !j.items.length && j.total) j.items.push({name: j.util.kind, qty: 1, amount: j.total, options: ''});   /* 帳單只有總額時當成一個品項 */
   return j;
 }
 async function receiptAI(b, onMsg) {

@@ -541,8 +541,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
       else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; accExport(r); }
       else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
-        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); try { await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false); await nameFixAsk(b);
-        r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); return; }   /* 水費、電費、電話費帳單 */
+        await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'way') { r.way = t.dataset.w; if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
       else if (a === 'wayAdd') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; const v = await wayManage(); if (WAY_REN[r.way]) r.way = WAY_REN[r.way]; if (v) r.way = v; if (r.bill && r.way) r.bill.way = r.way; draw(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
@@ -1422,10 +1423,27 @@ async function accUpload(fs0, p) {
   const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  if (j.util) { busy(false); buzz(40); return utilToAcc(b, j); }   /* 水費、電費、電話費帳單 → 用帳單模板記帳 */
   busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000); await nameFixAsk(b);
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* ---------- 水費／電費／電話費帳單模板 ---------- */
+const UTIL_IC = {水費: '💧', 電費: '💡', 電話費: '📱'};
+function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.replace(/-/g, '/') : '';
+  const L = [`${UTIL_IC[u.kind] || '🧾'} ${u.kind}${u.month ? `・${+u.month.slice(0, 4)}年${+u.month.slice(5, 7)}月帳單` : ''}`];
+  if (j.store) L.push(`🏢 ${j.store}`); if (u.acct) L.push(`🔢 ${u.kind === '電話費' ? '門號' : u.kind === '水費' ? '水號' : '電號'}：${u.acct}`);
+  if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
+  if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
+  if (u.due) L.push(`⏰ 繳費期限：${md(u.due)}`); if (u.status || u.paid) L.push(`${u.status === '待繳費' ? '🔴' : '✅'} ${u.status || '已繳費'}${u.paid ? `（${md(u.paid)}）` : ''}`);
+  const its = (j.items || []).filter(x => x.amount && x.name !== u.kind); if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); }
+  if (u.formula) L.push(`計算式：${u.formula}`); L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
+async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;
+  let cat = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!cat && (s.n === u.kind || (u.kind === '電話費' && /電話|網路|手機|電信/.test(s.n)))) cat = s.id; }));
+  const d = u.paid || (u.status === '待繳費' ? ymd(new Date()) : '') || (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : '') || Acc.day || ymd(new Date());
+  const x = {type: 'out', d, t: j.time || '', amt: tot, payee: j.store || u.kind, cat, note: utilNote(j), items: (j.items || []).filter(i => i.amount).map(i => ({n: i.name, amt: i.amount, q: 1, ppl: []})), imgs: (b.imgs || []).slice(), util: u};
+  toast(`✅ 讀到${u.kind}帳單 ${money(tot)}，已用帳單模板整理`, 3000);
+  const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }
 /* ---------- 🍱 記日常 的兩個選項 ---------- */
 function dailyMenu() {
   const sh = sheet({title: '🍱 記日常', html: `<div class="optCards">
