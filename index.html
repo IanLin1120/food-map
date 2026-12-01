@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.51.2'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.51.3'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1794,6 +1794,7 @@ body.amFullOn #accMList{display:none}
 .nfR{display:flex;align-items:center;gap:.7rem;width:100%;padding:.7rem .8rem;margin-bottom:.45rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);text-align:left;color:var(--text)}
 .nfR .grow{display:flex;flex-direction:column;min-width:0}.nfR s{color:var(--muted);font-size:.8rem}.nfR b{font-size:.95rem}.nfR.on{border-color:var(--accent)}
 .acWay{margin:.2rem 0 .3rem}.acWay .ebWay{margin:0}
+.acRow3{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.5rem}.acRow3 .btn{padding:.6rem .2rem;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -4256,7 +4257,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.51.2';
+const APP_VERSION = '3.51.3';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9252,7 +9253,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="lbl">商家／對象</div><button class="acPayee" data-a="payee">${r.payee ? `<b>${esc(r.payee)}</b>` : '<span class="muted">選擇店名，或自訂名稱（例如：台灣電力公司）</span>'}<i>›</i></button>${r.payee && !isPcatPayee(r.payee) && r.type !== 'tr' ? (storeLoc(r.payee) ? `<div class="pyLocT on">📍 已連結地圖${storeLoc(r.payee).addr ? '・' + esc(storeLoc(r.payee).addr) : ''}</div>` : '<button class="pyLocT" data-a="pinP">📌 這個地點還沒有地圖位置，點這裡釘選</button>') : ''}
         <div class="lbl">${r.type === 'in' ? '收進哪個帳戶' : '付款帳戶'}</div>${r.type === 'out' && payer !== me && sp.length ? `<div class="acOther">👤 這筆是 <b>${esc(aWho(payer).name)}</b> 先付的，<b>不會從你的帳戶扣錢</b>，也不用選付款帳戶。<small>之後要還錢時按「🤝 對帳」，再選從哪個帳戶、用什麼方式付（例如行動支付轉帳）。</small></div>` : acctPickerHtml(r.acct, 'acct', r.fund)}`}
         ${r0 && Object.keys(r.settled || {}).length ? `<div class="acSetl">${Object.keys(r.settled).map(p => `<div class="row" style="gap:.5rem"><span class="grow">✓ 已和 ${esc(aWho(p).name)} 結清</span><button class="btn sm" data-unst="${p}">改回未結清</button></div>`).join('')}</div>` : ''}
-        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow2" style="margin-bottom:.5rem"><button class="btn" data-a="billEd">🧾 ${r.bill ? '編輯明細（' + (r.bill.items || []).length + ' 項）' : '輸入品項'}</button>${r.bill && (r.bill.items || []).length ? '<button class="btn" data-a="accExp">📤 匯出</button>' : '<button class="btn" data-a="upBill">📷 上傳明細照片</button>'}</div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
+        <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow3"><button class="btn" data-a="billEd">${r.bill && (r.bill.items || []).length ? '編輯品項' : '輸入品項'}</button><button class="btn" data-a="upBill">上傳照片</button><button class="btn" data-a="accExp">匯出</button></div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
         ${tr ? '' : accInvHtml(r)}
         <div class="lbl">圖片</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入圖片</small></button></div>
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
@@ -9296,8 +9297,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addImg') { const fs = await pickImages(true); if (!fs.length) return; busy('加入圖片…'); try { for (const f of fs) r.imgs.push(await imgStore(f, 2000)); } finally { busy(false); } draw(); }
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
-      else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; accExport(r); }
-      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
+      else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; if (r.bill && (r.bill.items || []).length) accExport(r); else accNoteExport(r); }
+      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
         const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
         if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); return; }   /* 水費、電費、電話費帳單 */
         await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
@@ -9468,6 +9469,10 @@ function accBillMeal(r) { const b = r.bill || {}, its = b.items || [], ids = sor
   const items = its.map(x => { const q = +x.q || 1, P = x.ppl && x.ppl.length ? x.ppl : ids, it = {id: x.id, n: x.n, q, p: Math.round((+x.amt || 0) / q * 100) / 100};
     if (P.length > 1) { it.who = SHARE; it.share = sortIds(P); } else it.who = P[0] || '_'; return it; });
   return {id: 'acc_' + r.id, type: '__acc', place: b.place || '', pname: r.payee || b.pname || '', items, t: b.time || r.t || ''}; }
+/* 沒有品項明細時（例如帳單）：匯出備註文字 */
+function accNoteExport(r) { const txt = [`${r.d.replace(/-/g, '/')}${r.t ? ' ' + r.t : ''}　${r.payee || accCat(r).n}　${money(r.amt)}`, r.note || ''].filter(Boolean).join('\n');
+  const sh = sheet({title: '📤 匯出', foot: '<button class="btn pri block" data-a="copy">📋 複製文字</button>'}); sh.body.innerHTML = `<div class="lbl">文字（可以直接貼到 LINE）</div><textarea id="exT" class="exT" rows="10">${esc(txt)}</textarea>`;
+  sh.foot.onclick = e => { if (e.target.closest('[data-a="copy"]')) { buzz(12); copyText($('#exT', sh.body).value); } }; }
 function accExport(r) {
   const m = accBillMeal(r), b = r.bill, k = r.d || ymd(new Date()); let amt = false, tpl = [1, 2, 3].includes(S.exTpl) ? S.exTpl : 1;
   const sh = sheet({title: '📤 匯出明細', full: true, foot: '<button class="btn" data-a="xlsx">📊 匯出 Excel</button><button class="btn pri" data-a="copy">📋 複製文字</button>'});
@@ -10204,7 +10209,7 @@ function phoneManage() {
 }
 /* 帳單模板：標題、公司、號碼、計費期間、用量、（水費的費用明細）、應繳總金額 */
 function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.replace(/-/g, '/') : '';
-  if (u.kind === '電話費') { if (!j.store) j.store = '中華電信'; const ph = phoneMatch(u.acct); if (ph) { u.acct = phoneFmt(ph.n) + (ph.label ? `（${ph.label}）` : ''); } }
+  if (u.kind === '電話費') { if (!j.store) j.store = '中華電信'; const ph = phoneMatch(u.acct); if (ph) { u.acct = phoneFmt(ph.n) + (ph.label ? `(${ph.label})` : ''); } }
   const L = [`${UTIL_IC[u.kind] || '🧾'} ${u.kind}${u.month ? `・${+u.month.slice(0, 4)}年${+u.month.slice(5, 7)}月帳單` : ''}`];
   if (j.store && u.kind !== '電話費') L.push(`🏢 ${j.store}`); if (u.acct) L.push(`🔢 ${u.kind === '電話費' ? '門號' : u.kind === '水費' ? '水號' : '電號'}：${u.acct}`);
   if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
