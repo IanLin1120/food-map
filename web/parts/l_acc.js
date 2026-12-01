@@ -1451,8 +1451,10 @@ function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.rep
   const L = [`${UTIL_IC[u.kind] || '🧾'} ${u.kind}${u.month ? `・${+u.month.slice(0, 4)}年${+u.month.slice(5, 7)}月帳單` : ''}`];
   if (j.store && u.kind !== '電話費') L.push(`🏢 ${j.store}`); if (u.acct) L.push(`🔢 ${u.kind === '電話費' ? '門號' : u.kind === '水費' ? '水號' : '電號'}：${u.acct}`);
   if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
-  if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
-  const its = u.kind === '水費' ? (j.items || []).filter(x => x.amount && x.name !== u.kind) : []; if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); if (u.formula) L.push(`計算式：${u.formula}`); }
+  if (u.usage && u.kind === '水費') { const wf = (j.items || []).find(x => /^用水費/.test(x.name)), av = u.avg || (wf && wf.amount ? Math.round(wf.amount / u.usage * 100) / 100 : '');   /* 每度平均＝用水費 ÷ 度數 */
+    L.push(`📊 用量：${u.usage} 度`); if (u.mNow) L.push(`(本期指針 ${u.mNow}${u.mPrev ? ` / 上期 ${u.mPrev}` : ''})`); if (av) L.push(`每度平均 ${av} 元`); }
+  else if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
+  const its = u.kind === '水費' ? (j.items || []).filter(x => x.amount && x.name !== u.kind) : []; if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); if (u.formula) L.push(`計算式：${u.formula.replace(/\*/g, '×')}`); }
   L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
 async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;
   let cat = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!cat && (s.n === u.kind || (u.kind === '電話費' && /電話|網路|手機|電信/.test(s.n)))) cat = s.id; }));

@@ -312,7 +312,7 @@ function rcParse(t) {
     if (k === '店') j.store = f[1]; else if (k === '日期') { const m = f[1].match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) j.date = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; }
     else if (k === '時間') { const m = f[1].match(/(\d{1,2}):(\d{2})/); if (m) j.time = m[1].padStart(2, '0') + ':' + m[2]; }
     else if (k === '平台') j.platform = f[1] || '';
-    else if (/^(帳單|帳單月|計費期間|度數|指針|繳費期限|繳費日|狀態|號碼|均價|算式)$/.test(k)) { const u = j.util = j.util || {}, dt = v => { const m = String(v || '').match(/(\d{3,4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (!m) return ''; let y = +m[1]; if (y < 1911) y += 1911; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; };
+    else if (/^(帳單|帳單月|計費期間|度數|指針|繳費期限|繳費日|狀態|號碼|均價|算式)$/.test(k)) { const u = j.util = j.util || {}, dt = v => { const m = String(v || '').match(/(\d{3,4})[-/.](\d{1,2})[-/.](\d{1,2})/) || String(v || '').match(/\b(\d{3,4})(\d{2})(\d{2})\b/); if (!m) return '';   /* 也接受 1150829 這種民國年連寫 */ let y = +m[1]; if (y < 1911) y += 1911; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; };
       if (k === '帳單') u.kind = /水/.test(f[1]) ? '水費' : /電話|電信|手機|門號/.test(f[1]) ? '電話費' : /電/.test(f[1]) ? '電費' : f[1];
       else if (k === '帳單月') { const m = f[1].match(/(\d{3,4})\D+(\d{1,2})/); if (m) { let y = +m[1]; if (y < 1911) y += 1911; u.month = `${y}-${m[2].padStart(2, '0')}`; } }
       else if (k === '計費期間') { const P = f[1].split(/[~～至]/).map(dt).filter(Boolean); if (P.length) u.period = P.join(' ~ '); }
