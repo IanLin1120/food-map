@@ -311,6 +311,7 @@ function openInvDetail(no) {
       <div class="ihWay">${wayBox(v.way)}</div>
       <button class="btn block" data-a="qr" style="margin-top:.5rem">🔳 發票證明聯・QR Code・存成圖片</button>
       <button class="ihAmt card" data-a="total"><span>💲 消費金額</span><b>${money(v.total)} <i class="ed">✎</i></b></button>
+      ${v.note ? `<div class="lbl ihLbl" style="margin-top:.8rem"><span>📝 備註</span><span class="ihBtns"><button class="btn sm" data-a="noteEd">編輯</button></span></div><div class="ivNote card">${esc(v.note)}</div>` : ''}
       <div class="lbl ihLbl" style="margin-top:.8rem"><span>🛍️ 消費品項${its.length ? `<small class="muted"> ${its.length} 項</small>` : ''}</span><span class="ihBtns">${its.length > 1 ? `<button class="btn sm ${sel ? 'pri' : ''}" data-a="selM">${sel ? '完成' : '☑ 選取刪除'}</button>` : ''}${sel ? '' : '<button class="btn sm" data-a="addIt">＋ 品項</button>'}</span></div>
       ${its.length ? `${sel ? `<div class="ihSelBar card"><button class="ihAll" data-a="selAll"><span class="ihCk ${sel.size === its.length ? 'on' : sel.size ? 'part' : ''}"></span>全選</button><button class="btn sm" data-a="sel0">選 $0 的</button><span class="grow small muted">已選 ${sel.size} 項</span><button class="btn sm danger" data-a="selDel" ${sel.size ? '' : 'disabled'}>🗑 刪除</button></div>` : ''}<div class="ihT card ${sel ? 'selM' : ''}"><div class="ihTr h">${sel ? '<span></span>' : ''}<span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => sel ? `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''} ${sel.has(i) ? 'on' : ''}" data-si="${i}"><span class="ihCk ${sel.has(i) ? 'on' : ''}"></span><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>` : `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🏷️ 折扣</span><button class="btn sm" data-a="addDs">＋ 折扣</button></div>
@@ -329,6 +330,8 @@ function openInvDetail(no) {
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-si],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
     /* 選取刪除：勾選多個品項一次刪掉 */
     if (t.dataset.si != null) { const i = +t.dataset.si; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); return; }
+    if (a === 'noteEd') { const s2 = sheet({title: '📝 備註', foot: '<button class="btn" data-a="del">清除</button><button class="btn pri" data-a="ok">儲存</button>'}); s2.body.innerHTML = `<textarea id="ivNt" rows="10">${esc(v.note || '')}</textarea>`;
+      s2.foot.onclick = e2 => { const b2 = e2.target.closest('[data-a]'); if (!b2) return; buzz(12); v.note = b2.dataset.a === 'ok' ? $('#ivNt', s2.body).value.trim() : ''; s2.close(); save(); }; return; }
     if (a === 'selM') { sel = sel ? null : new Set(); draw(); return; }
     if (a === 'selAll') { const n = (v.items || []).length; sel = sel.size === n ? new Set() : new Set(v.items.map((x, i) => i)); draw(); return; }
     if (a === 'sel0') { sel = new Set(); (v.items || []).forEach((x, i) => { if (!+x.amt) sel.add(i); }); if (!sel.size) toast('沒有 $0 的品項'); draw(); return; }
@@ -342,7 +345,8 @@ function openInvDetail(no) {
     if (t.dataset.fk != null) { await editAmtRow(v, 'fees', v.fees[+t.dataset.fk]); save(); return; }
     if (a === 'addOd') { v.odisc = v.odisc || []; await editAmtRow(v, 'odisc'); save(); return; }
     if (a === 'addFe') { v.fees = v.fees || []; await editAmtRow(v, 'fees'); save(); return; }
-    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
+    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && bb._note != null) { if (v.note && !await ask('這張發票已經有備註，要用記帳的備註取代嗎？', '取代')) return; v.note = bb._note; const r = DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); toast('✅ 已帶入備註'); return; }
+      if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
     if (a === 'qr') { invQrCard(v.no); return; }
     if (a === 'way') { v.way = v.way === t.dataset.w ? '' : t.dataset.w; save(); return; }
     if (a === 'wayAdd') { const w = await addWay(); if (w) { v.way = w; save(); } return; }
@@ -486,12 +490,13 @@ function pickInvFor(b) {
 }
 /* 選一筆記帳裡的消費明細（記一筆「上傳明細」或分帳方式輸入的品項）帶進發票 */
 function pickBillFor(v) {
-  const all = (DB.acc && DB.acc.recs || []).filter(r => r.bill && (r.bill.items || []).length);
-  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || billStore(r.bill)) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
+  const hasIt = r => r.bill && (r.bill.items || []).length, noteOnly = r => !hasIt(r) && r.type === 'out' && String(r.note || '').trim() && (r.util || /^[💧💡📱⛽]/u.test(r.note) || /加油|中油|台塑|水費|電費|電話/.test((r.payee || '') + r.note));   /* 帳單、加油這類只有備註文字的也能帶入 */
+  const all = (DB.acc && DB.acc.recs || []).filter(r => hasIt(r) || noteOnly(r));
+  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || (r.bill ? billStore(r.bill) : '')) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
   return new Promise(res => { let done = false; const sh = sheet({title: '📥 選擇消費明細', full: true, onClose() { if (!done) res(null); }});
     const L = all.sort((x, y) => score(y) - score(x) || (y.d + (y.t || '')).localeCompare(x.d + (x.t || ''))).slice(0, 80);
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆有品項明細的紀錄，用它的品項、折扣、整單折扣和費用取代這張發票的內容（發票號碼、統編、日期時間和金額不變），兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || billStore(r.bill) || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${(r.bill.items || []).length} 項${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
-    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? Object.assign({}, r.bill, {_rec: r.id}) : null); }); });
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆紀錄：有品項的會取代這張發票的品項和折扣；帳單、加油這類只有備註的，會把備註文字帶進發票。兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || (r.bill ? billStore(r.bill) : '') || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${hasIt(r) ? (r.bill.items || []).length + ' 項' : '備註'}${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
+    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? (hasIt(r) ? Object.assign({}, r.bill, {_rec: r.id}) : {_rec: r.id, _note: r.note}) : null); }); });
 }
 async function applyBillToInv(b, v) {
   if (!await ask(`用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, '取代')) return false;

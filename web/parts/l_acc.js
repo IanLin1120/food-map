@@ -977,8 +977,13 @@ async function renderAccMap() {
   /* 縣市／鄉鎮篩選放在地圖裡、搜尋框下面 */
   AM.areaHtml = TW.ready ? `<div class="amArea"><select id="amC" aria-label="選擇縣市"><option value="">全部縣市</option>${TW.names.map(n => `<option ${AM.area && AM.area.c === n ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="amT" aria-label="選擇鄉鎮市區" ${AM.area ? '' : 'disabled'}><option value="">全部鄉鎮市區</option>${towns.map(t => `<option ${AM.area && AM.area.t === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}</select>${AM.area ? '<button class="ic amArX" data-a="arX" aria-label="清除地區">✕</button>' : ''}</div>` : '';
   { const ch = $('#accMList .amChips'); if (ch) { ch.scrollLeft = chX; const on = $('.chip.on', ch); if (on && (on.offsetLeft < ch.scrollLeft || on.offsetLeft + on.offsetWidth > ch.scrollLeft + ch.clientWidth)) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.offsetWidth / 2; } }
-  await accMapInit(); amAreaDraw(); accMapMarks(V);
+  amFitH(); await accMapInit(); amAreaDraw(); accMapMarks(V);
 }
+/* 地圖高度：下方和分頁列之間的距離＝上方和分類列之間的距離（上下對稱） */
+function amFitH() { const box = $('#accMBody .amMapBox'), tb = $('#tabbar'), ch = $('#accMList .chip') || $('#accMList'); if (!box || !tb || box.classList.contains('full') || !$('#pgAccM.on')) return;
+  const top = box.getBoundingClientRect().top, gap = Math.max(8, top - (ch ? ch.getBoundingClientRect().bottom : top - 12)), h = Math.round(tb.getBoundingClientRect().top - top - gap);
+  if (h > 280) { box.style.setProperty('height', h + 'px', 'important'); if (AM.map) AM.map.resize(); } }
+addEventListener('resize', () => setTimeout(amFitH, 80));
 function amAreaDraw() { const box = $('#amAreaBox'); if (!box) return; box.innerHTML = AM.areaHtml || '';
   const cs = $('#amC'), ts = $('#amT'); if (cs) { cs.onchange = () => { AM.area = cs.value ? {c: cs.value, t: ''} : null; AM.fit = true; buzz(10); renderAccMap(); }; ts.onchange = () => { AM.area = cs.value ? {c: cs.value, t: ts.value} : null; AM.fit = true; buzz(10); renderAccMap(); }; }
   const x = $('[data-a="arX"]', box); if (x) x.onclick = () => { buzz(10); AM.area = null; AM.fit = true; renderAccMap(); }; }
@@ -1012,7 +1017,7 @@ async function accMapInit() {
   } catch (e) { $('#accMap').innerHTML = '<div class="empty">這台裝置不支援地圖</div>'; }
 }
 /* 地圖滿版：整個手機螢幕都是地圖；再按一次或按返回鍵回來 */
-function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on);
+function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on); if (on) bx.style.removeProperty('height'); else setTimeout(amFitH, 30);
   const b = $('#amFull'); if (b) b.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   setTimeout(() => AM.map && AM.map.resize(), 60); setTimeout(() => AM.map && AM.map.resize(), 320); }
 function accMapMarks(L) { if (!AM.map) return; AM.marks.forEach(m => m.remove()); AM.marks = [];
@@ -1176,7 +1181,7 @@ function renderAccCfg() {
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.out.length > 4 ? ` 等 ${DB.acc.cats.out.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.in.length > 4 ? ` 等 ${DB.acc.cats.in.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? (DB.acc.phones || []).map(p => phoneFmt(p.n)).join("、") : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
+    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? `已記 ${(DB.acc.phones || []).length} 支號碼` : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="payees" style="width:100%;text-align:left"><span class="gRi">🏪</span><div class="t"><b>商家／對象名稱</b><small>${DB.acc.payees.length ? DB.acc.payees.length + ' 個・' : ''}例如台灣自來水公司，各自歸到分類</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="accts" style="width:100%;text-align:left"><span class="gRi">🏦</span><div class="t"><b>帳戶</b><small>${DB.acc.accts.length} 個・現金、銀行、信用卡、行動支付</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
