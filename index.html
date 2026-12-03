@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.51.3'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.51.4'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1795,6 +1795,7 @@ body.amFullOn #accMList{display:none}
 .nfR .grow{display:flex;flex-direction:column;min-width:0}.nfR s{color:var(--muted);font-size:.8rem}.nfR b{font-size:.95rem}.nfR.on{border-color:var(--accent)}
 .acWay{margin:.2rem 0 .3rem}.acWay .ebWay{margin:0}
 .acRow3{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.5rem}.acRow3 .btn{padding:.6rem .2rem;white-space:nowrap}
+.ivNote{white-space:pre-wrap;padding:.8rem .95rem;font-size:.9rem;line-height:1.55;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4257,7 +4258,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.51.3';
+const APP_VERSION = '3.51.4';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8270,6 +8271,7 @@ function openInvDetail(no) {
       <div class="ihWay">${wayBox(v.way)}</div>
       <button class="btn block" data-a="qr" style="margin-top:.5rem">🔳 發票證明聯・QR Code・存成圖片</button>
       <button class="ihAmt card" data-a="total"><span>💲 消費金額</span><b>${money(v.total)} <i class="ed">✎</i></b></button>
+      ${v.note ? `<div class="lbl ihLbl" style="margin-top:.8rem"><span>📝 備註</span><span class="ihBtns"><button class="btn sm" data-a="noteEd">編輯</button></span></div><div class="ivNote card">${esc(v.note)}</div>` : ''}
       <div class="lbl ihLbl" style="margin-top:.8rem"><span>🛍️ 消費品項${its.length ? `<small class="muted"> ${its.length} 項</small>` : ''}</span><span class="ihBtns">${its.length > 1 ? `<button class="btn sm ${sel ? 'pri' : ''}" data-a="selM">${sel ? '完成' : '☑ 選取刪除'}</button>` : ''}${sel ? '' : '<button class="btn sm" data-a="addIt">＋ 品項</button>'}</span></div>
       ${its.length ? `${sel ? `<div class="ihSelBar card"><button class="ihAll" data-a="selAll"><span class="ihCk ${sel.size === its.length ? 'on' : sel.size ? 'part' : ''}"></span>全選</button><button class="btn sm" data-a="sel0">選 $0 的</button><span class="grow small muted">已選 ${sel.size} 項</span><button class="btn sm danger" data-a="selDel" ${sel.size ? '' : 'disabled'}>🗑 刪除</button></div>` : ''}<div class="ihT card ${sel ? 'selM' : ''}"><div class="ihTr h">${sel ? '<span></span>' : ''}<span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => sel ? `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''} ${sel.has(i) ? 'on' : ''}" data-si="${i}"><span class="ihCk ${sel.has(i) ? 'on' : ''}"></span><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>` : `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🏷️ 折扣</span><button class="btn sm" data-a="addDs">＋ 折扣</button></div>
@@ -8288,6 +8290,8 @@ function openInvDetail(no) {
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-i],[data-si],[data-dk],[data-ok],[data-fk]'); if (!t) return; buzz(8); const a = t.dataset.a;
     /* 選取刪除：勾選多個品項一次刪掉 */
     if (t.dataset.si != null) { const i = +t.dataset.si; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); return; }
+    if (a === 'noteEd') { const s2 = sheet({title: '📝 備註', foot: '<button class="btn" data-a="del">清除</button><button class="btn pri" data-a="ok">儲存</button>'}); s2.body.innerHTML = `<textarea id="ivNt" rows="10">${esc(v.note || '')}</textarea>`;
+      s2.foot.onclick = e2 => { const b2 = e2.target.closest('[data-a]'); if (!b2) return; buzz(12); v.note = b2.dataset.a === 'ok' ? $('#ivNt', s2.body).value.trim() : ''; s2.close(); save(); }; return; }
     if (a === 'selM') { sel = sel ? null : new Set(); draw(); return; }
     if (a === 'selAll') { const n = (v.items || []).length; sel = sel.size === n ? new Set() : new Set(v.items.map((x, i) => i)); draw(); return; }
     if (a === 'sel0') { sel = new Set(); (v.items || []).forEach((x, i) => { if (!+x.amt) sel.add(i); }); if (!sel.size) toast('沒有 $0 的品項'); draw(); return; }
@@ -8301,7 +8305,8 @@ function openInvDetail(no) {
     if (t.dataset.fk != null) { await editAmtRow(v, 'fees', v.fees[+t.dataset.fk]); save(); return; }
     if (a === 'addOd') { v.odisc = v.odisc || []; await editAmtRow(v, 'odisc'); save(); return; }
     if (a === 'addFe') { v.fees = v.fees || []; await editAmtRow(v, 'fees'); save(); return; }
-    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
+    if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && bb._note != null) { if (v.note && !await ask('這張發票已經有備註，要用記帳的備註取代嗎？', '取代')) return; v.note = bb._note; const r = DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); toast('✅ 已帶入備註'); return; }
+      if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
     if (a === 'qr') { invQrCard(v.no); return; }
     if (a === 'way') { v.way = v.way === t.dataset.w ? '' : t.dataset.w; save(); return; }
     if (a === 'wayAdd') { const w = await addWay(); if (w) { v.way = w; save(); } return; }
@@ -8445,12 +8450,13 @@ function pickInvFor(b) {
 }
 /* 選一筆記帳裡的消費明細（記一筆「上傳明細」或分帳方式輸入的品項）帶進發票 */
 function pickBillFor(v) {
-  const all = (DB.acc && DB.acc.recs || []).filter(r => r.bill && (r.bill.items || []).length);
-  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || billStore(r.bill)) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
+  const hasIt = r => r.bill && (r.bill.items || []).length, noteOnly = r => !hasIt(r) && r.type === 'out' && String(r.note || '').trim() && (r.util || /^[💧💡📱⛽]/u.test(r.note) || /加油|中油|台塑|水費|電費|電話/.test((r.payee || '') + r.note));   /* 帳單、加油這類只有備註文字的也能帶入 */
+  const all = (DB.acc && DB.acc.recs || []).filter(r => hasIt(r) || noteOnly(r));
+  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || (r.bill ? billStore(r.bill) : '')) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
   return new Promise(res => { let done = false; const sh = sheet({title: '📥 選擇消費明細', full: true, onClose() { if (!done) res(null); }});
     const L = all.sort((x, y) => score(y) - score(x) || (y.d + (y.t || '')).localeCompare(x.d + (x.t || ''))).slice(0, 80);
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆有品項明細的紀錄，用它的品項、折扣、整單折扣和費用取代這張發票的內容（發票號碼、統編、日期時間和金額不變），兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || billStore(r.bill) || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${(r.bill.items || []).length} 項${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
-    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? Object.assign({}, r.bill, {_rec: r.id}) : null); }); });
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆紀錄：有品項的會取代這張發票的品項和折扣；帳單、加油這類只有備註的，會把備註文字帶進發票。兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || (r.bill ? billStore(r.bill) : '') || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${hasIt(r) ? (r.bill.items || []).length + ' 項' : '備註'}${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
+    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? (hasIt(r) ? Object.assign({}, r.bill, {_rec: r.id}) : {_rec: r.id, _note: r.note}) : null); }); });
 }
 async function applyBillToInv(b, v) {
   if (!await ask(`用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, '取代')) return false;
@@ -9735,8 +9741,13 @@ async function renderAccMap() {
   /* 縣市／鄉鎮篩選放在地圖裡、搜尋框下面 */
   AM.areaHtml = TW.ready ? `<div class="amArea"><select id="amC" aria-label="選擇縣市"><option value="">全部縣市</option>${TW.names.map(n => `<option ${AM.area && AM.area.c === n ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="amT" aria-label="選擇鄉鎮市區" ${AM.area ? '' : 'disabled'}><option value="">全部鄉鎮市區</option>${towns.map(t => `<option ${AM.area && AM.area.t === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}</select>${AM.area ? '<button class="ic amArX" data-a="arX" aria-label="清除地區">✕</button>' : ''}</div>` : '';
   { const ch = $('#accMList .amChips'); if (ch) { ch.scrollLeft = chX; const on = $('.chip.on', ch); if (on && (on.offsetLeft < ch.scrollLeft || on.offsetLeft + on.offsetWidth > ch.scrollLeft + ch.clientWidth)) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.offsetWidth / 2; } }
-  await accMapInit(); amAreaDraw(); accMapMarks(V);
+  amFitH(); await accMapInit(); amAreaDraw(); accMapMarks(V);
 }
+/* 地圖高度：下方和分頁列之間的距離＝上方和分類列之間的距離（上下對稱） */
+function amFitH() { const box = $('#accMBody .amMapBox'), tb = $('#tabbar'), ch = $('#accMList .chip') || $('#accMList'); if (!box || !tb || box.classList.contains('full') || !$('#pgAccM.on')) return;
+  const top = box.getBoundingClientRect().top, gap = Math.max(8, top - (ch ? ch.getBoundingClientRect().bottom : top - 12)), h = Math.round(tb.getBoundingClientRect().top - top - gap);
+  if (h > 280) { box.style.setProperty('height', h + 'px', 'important'); if (AM.map) AM.map.resize(); } }
+addEventListener('resize', () => setTimeout(amFitH, 80));
 function amAreaDraw() { const box = $('#amAreaBox'); if (!box) return; box.innerHTML = AM.areaHtml || '';
   const cs = $('#amC'), ts = $('#amT'); if (cs) { cs.onchange = () => { AM.area = cs.value ? {c: cs.value, t: ''} : null; AM.fit = true; buzz(10); renderAccMap(); }; ts.onchange = () => { AM.area = cs.value ? {c: cs.value, t: ts.value} : null; AM.fit = true; buzz(10); renderAccMap(); }; }
   const x = $('[data-a="arX"]', box); if (x) x.onclick = () => { buzz(10); AM.area = null; AM.fit = true; renderAccMap(); }; }
@@ -9770,7 +9781,7 @@ async function accMapInit() {
   } catch (e) { $('#accMap').innerHTML = '<div class="empty">這台裝置不支援地圖</div>'; }
 }
 /* 地圖滿版：整個手機螢幕都是地圖；再按一次或按返回鍵回來 */
-function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on);
+function amFull(on) { const bx = $('.amMapBox'); if (!bx) return; on = on == null ? !bx.classList.contains('full') : on; bx.classList.toggle('full', on); document.body.classList.toggle('amFullOn', on); if (on) bx.style.removeProperty('height'); else setTimeout(amFitH, 30);
   const b = $('#amFull'); if (b) b.innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   setTimeout(() => AM.map && AM.map.resize(), 60); setTimeout(() => AM.map && AM.map.resize(), 320); }
 function accMapMarks(L) { if (!AM.map) return; AM.marks.forEach(m => m.remove()); AM.marks = [];
@@ -9934,7 +9945,7 @@ function renderAccCfg() {
       <button class="setR" data-a="cats" data-ty="out" style="width:100%;text-align:left"><span class="gRi">📂</span><div class="t"><b>支出分類</b><small>${DB.acc.cats.out.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.out.length > 4 ? ` 等 ${DB.acc.cats.out.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="cats" data-ty="in" style="width:100%;text-align:left"><span class="gRi">💰</span><div class="t"><b>收入分類</b><small>${DB.acc.cats.in.slice(0, 4).map(p => p.n).join('、')}${DB.acc.cats.in.length > 4 ? ` 等 ${DB.acc.cats.in.length} 類` : ''}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
-    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? (DB.acc.phones || []).map(p => phoneFmt(p.n)).join("、") : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
+    <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? `已記 ${(DB.acc.phones || []).length} 支號碼` : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="payees" style="width:100%;text-align:left"><span class="gRi">🏪</span><div class="t"><b>商家／對象名稱</b><small>${DB.acc.payees.length ? DB.acc.payees.length + ' 個・' : ''}例如台灣自來水公司，各自歸到分類</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="accts" style="width:100%;text-align:left"><span class="gRi">🏦</span><div class="t"><b>帳戶</b><small>${DB.acc.accts.length} 個・現金、銀行、信用卡、行動支付</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
