@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.52.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.52.2'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1798,6 +1798,7 @@ body.amFullOn #accMList{display:none}
 .ivNote{white-space:pre-wrap;padding:.8rem .95rem;font-size:.9rem;line-height:1.55;overflow-wrap:anywhere}
 .acFile{background:var(--surface-2);border:1px solid var(--border)}.acFO{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;border:0;background:none;padding:.4rem;color:var(--text)}
 .acFO b{font-size:.95rem;color:var(--accent);letter-spacing:.04em}.acFO small{font-size:.66rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.presetRow .pEd{border-style:dashed;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -4260,7 +4261,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.52.1';
+const APP_VERSION = '3.52.2';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7828,8 +7829,12 @@ function ptFix(b, oldAmt, quiet) {
 /* ---------- 匯出（點餐模板二的格式） ---------- */
 /* 品項折扣說明：「組合優惠(A＋B)：組合價 $49，原價 $60，折 -$11」；只列有套用到 ids 品項的 */
 function discNoteLines(b, ids) { const its = b.items || [];
-  return (b.disc || []).filter(d => (d.items || []).some(i => !ids || ids.includes(i)) && +d.amt).map(d => { const L = its.filter(x => (d.items || []).includes(x.id)), orig = L.reduce((t, x) => t + numP(x.amt), 0);
-    return `${d.n}(${L.map(x => tn(x.n)).join('＋')})：${d.kind === 'bundle' ? `組合價 ${ntd(d.val)}，原價 ${ntd(orig)}，` : d.kind === 'pct' ? `${discLabel(d)}，` : ''}折 -${ntd(d.amt)}`; }); }
+  return (b.disc || []).filter(d => (d.items || []).some(i => !ids || ids.includes(i)) && +d.amt).map(d => { const L = its.filter(x => (d.items || []).includes(x.id));
+    return `${d.n}(${L.map(x => tn(x.n)).join('+')})：${discHow(d)}`; }); }
+/* 折扣方式寫清楚：組合價 NT$ 49、8折、折 NT$ 10 */
+const discHow = d => d.kind === 'bundle' ? `組合價 ${ntd(d.val)}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折(折 ${ntd(d.amt)})` : `折 ${ntd(d.amt)}`;
+/* 備註裡的括號一律用半形，括號旁不留空白 */
+const noteParen = s => String(s).replace(/（/g, '(').replace(/）/g, ')').replace(/[ \t\u3000]+\(/g, '(').replace(/\([ \t\u3000]+/g, '(').replace(/[ \t\u3000]+\)/g, ')');
 function billBlock(b) {
   const c = billCalc(b), out = [billStore(b) + (b.way && !/實體/.test(b.way) ? '(' + b.way + ')' : '') + (b.time ? ' ' + b.time : '')], ids = pOrder(Object.keys(c.per));
   ids.forEach(id => { out.push(mWho(id).name + '：'); const mine = b.items.filter(x => (x.ppl || []).includes(id));
@@ -7839,7 +7844,7 @@ function billBlock(b) {
     (b.fees || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：${ntd(d.amt / d.ppl.length)}`));
     out.push(`小計：${ntd(c.per[id])}`); });
   if (c.unassigned) out.push(`(還沒分配：${ntd(c.unassigned)})`);
-  out.push(`合計：${ntd(c.computed)}`); return out;
+  out.push(`合計：${ntd(c.computed)}`); return out.map(noteParen);
 }
 function openShopExport(k, bid) {
   const bs = dayBills(k); if (!bs.length) { toast('這天沒有消費明細'); return; } let sel = bid || 'all';
@@ -8402,12 +8407,24 @@ function discCalc(v, d) {
   return Math.abs(+d.amt || val || 0);
 }
 const discLabel = d => d.kind === 'bundle' ? `組合價 $${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val} 折` : '';
+/* 折扣名稱清單（可以新增、改名、刪除、排序） */
+const discPresets = () => { if (!DB.scfg.discP) { DB.scfg.discP = [...new Set(['鮮食促', '組合優惠', '第二件折扣', '會員折扣'].concat(DB.scfg.invDisc || []))].filter(n => !/乳酸菌主食貓餐包|珍珠免費加/.test(n)); saveScfg(); } return DB.scfg.discP; };
+function discPresetManage() {
+  return new Promise(res => { const L = discPresets(), sh = sheet({title: '🏷️ 折扣名稱', full: true, foot: '<button class="btn pri block" data-a="add">＋ 新增折扣名稱</button>', onClose() { res(); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">點名稱改名，按 ✕ 刪除，按住 ☰ 拖曳排序（已經用過的明細不會改）</div><div class="msL dpL">${L.map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><button class="wyN grow" data-a="ren">${esc(n)}</button><button class="ic" data-a="del" style="color:var(--danger)">✕</button></div>`).join('') || '<div class="empty">沒有折扣名稱</div>'}</div>`;
+      sortable($('.dpL', sh.body), {item: '.msR', handle: '.grip', scroller: sh.body, onSort(a, b) { moveItem(L, a, b); saveScfg(); draw(); }}); };
+    draw();
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); const i = +t.closest('.msR').dataset.i;
+      if (t.dataset.a === 'ren') { const v = ((await askText('折扣名稱', L[i])) || '').trim().slice(0, 30); if (v) { L[i] = v; saveScfg(); } } else if (await ask(`刪除「${L[i]}」？`, '刪除', true)) { L.splice(i, 1); saveScfg(); } draw(); });
+    sh.foot.onclick = async e => { if (!e.target.closest('[data-a="add"]')) return; buzz(10); const v = ((await askText('折扣名稱', '', '例如 會員日、滿額折')) || '').trim().slice(0, 30); if (v && !L.includes(v)) { L.push(v); saveScfg(); draw(); } }; });
+}
 function invDiscEdit(v, k, title) {
   return new Promise(res => { invIds(v); v.disc = v.disc || []; const isNew = k < 0, d0 = isNew ? {n: '', kind: 'amt', val: '', items: []} : v.disc[k], sel = new Set(d0.items || []), its = (v.items || []).filter(x => +x.amt > 0);
     let kind = d0.kind || 'amt';
     const sh = sheet({title: (isNew ? '新增' : '編輯') + (title || '折扣'), full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
-    const presets = [...new Set(['鮮食促', '組合優惠', '第二件折扣', '會員折扣'].concat((DB.scfg.invDisc || [])))], hint = {amt: '例如 21（直接折掉的金額）', bundle: '例如 49（勾選的品項合起來賣多少錢）', pct: '例如 8 或 6.5（8 折、6.5 折）'};
-    sh.body.innerHTML = `<div class="whoRow presetRow" style="margin-bottom:.6rem">${presets.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    let presets = discPresets(), hint = {amt: '例如 21（直接折掉的金額）', bundle: '例如 49（勾選的品項合起來賣多少錢）', pct: '例如 8 或 6.5（8 折、6.5 折）'};
+    const pRow = () => `${presets.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join('')}<button class="pEd" data-pm="1">⚙️ 編輯</button>`;
+    sh.body.innerHTML = `<div class="whoRow presetRow" style="margin-bottom:.6rem">${pRow()}</div>
       <div class="field"><label>折扣名稱</label><input id="idN" value="${esc(d0.n)}" maxlength="40" placeholder="例如 鮮食促、組合優惠"></div>
       <div class="lbl">折扣方式</div><div class="dkSeg">${Object.entries(DK).map(([kk, t]) => `<button data-k="${kk}" class="${kk === kind ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="field"><label id="idL"></label><input id="idA" inputmode="decimal" value="${esc(d0.kind ? d0.val : d0.amt || '')}"></div>
@@ -8421,7 +8438,8 @@ function invDiscEdit(v, k, title) {
       $('#idR', sh.body).innerHTML = !c.items.length ? '<span class="warnT">請勾選套用的品項</span>' : !c.val ? '　' : `勾 ${c.items.length} 項・原價 ${money(orig)} → ${kind === 'amt' ? '' : `${kind === 'bundle' ? '組合價' : discLabel(c)} `}折扣 <b>-${money(dc)}</b>${c.items.length > 1 ? `（每項 -${money(dc / c.items.length)}）` : ''}`; };
     upd(); sh.body.addEventListener('input', upd);
     sh.body.addEventListener('change', e => { const c = e.target.closest('[data-id]'); if (!c) return; buzz(8); if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); upd(); });
-    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-p],[data-k]'); if (!t) return; buzz(8);
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-p],[data-k],[data-pm]'); if (!t) return; buzz(8);
+      if (t.dataset.pm) { await discPresetManage(); presets = discPresets(); $('.presetRow', sh.body).innerHTML = pRow(); return; }
       if (t.dataset.k) { kind = t.dataset.k; upd(); return; }
       $('#idN', sh.body).value = t.dataset.p; if (/組合/.test(t.dataset.p)) kind = 'bundle'; else if (/會員|第二件/.test(t.dataset.p)) kind = 'pct'; else if (kind === 'bundle') kind = 'amt'; upd(); });
     sh.foot.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
@@ -8430,7 +8448,7 @@ function invDiscEdit(v, k, title) {
       if (kind !== 'amt' && !c.items.length) { toast('組合價和打折要勾選套用的品項'); return; }
       const o = Object.assign({id: d0.id || 'v' + uid(), n}, c, d0.auto ? {auto: false} : {}); o.amt = discCalc(v, Object.assign({amt: c.val}, o)); if (kind === 'amt') o.amt = c.val;
       if (isNew) v.disc.push(o); else v.disc[k] = o;
-      if (!presets.includes(n)) { DB.scfg.invDisc = (DB.scfg.invDisc || []).concat(n).slice(-12); saveScfg(); } sh.close(); }; });
+      if (!presets.includes(n)) { presets.push(n); saveScfg(); } sh.close(); }; });
 }
 /* 名稱選擇：輸入關鍵字（任何位置都可以），列出以前用過的店名讓你選 */
 function nameHistory() {
@@ -9517,9 +9535,9 @@ function accGuessCat(b) {
 /* 分帳明細 → 備註（日常「模板二」的寫法：每個人列自己的品項和小計；平台費、包材費、整單折扣照分帳方式分攤） */
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 消費方式：${b.way || '現場消費'}`, ''];
-  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
+  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return noteParen(out.join('\n')); }
   (b.items || []).forEach(x => { const unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}${x.u || ''}`); }); discNoteLines(b).forEach(t => out.push(t));
-  (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
+  (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return noteParen(out.join('\n'));
 }
 /* 記帳的分帳明細 → 匯出（和日常點餐的匯出一樣：三種模板、加上金額、複製文字、Excel） */
 function accBillMeal(r) { const b = r.bill || {}, its = b.items || [], ids = sortIds([...new Set(its.flatMap(x => x.ppl || []))]);
@@ -10139,7 +10157,7 @@ function accInvHtml(r) { const v = r.inv ? (DB.invs || {})[r.inv] : null;
    加密驗證欄位只有開立發票的店家能產生，這裡填 0，所以只給「日日帳本」或一般掃描讀取資料用，不能拿去對獎或歸戶。 */
 /* 發票上的折扣：寫出套用的品項（組合價看得出是哪幾項） */
 function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []).length || (v.fees || []).length ? v : (r && r.bill) || {}, its = (src.items || []).length ? src.items : (v.items || []);
-  const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return L.length ? `${d.n}(${L.join('+')}${d.kind === 'bundle' ? ` 組合價$${d.val}` : ''})` : d.n; };
+  const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return `${d.n}${L.length ? `(${L.join('+')})` : ''}：${d.kind === 'bundle' ? `組合價$${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折` : `折$${r2(+d.amt || 0)}`}`; };
   return (src.disc || []).map(d => ({n: nm(d), amt: -(+d.amt || 0)})).concat((src.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (src.fees || []).map(d => ({n: d.n, amt: +d.amt || 0}))).filter(x => x.amt); }
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -10258,12 +10276,18 @@ async function accUpload(fs0, p) {
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* v3.52.2：以前的明細備註重新整理（組合價只寫組合價、折扣寫出方式、括號用半形）；備註後面自己加的文字保留 */
+function noteFix52() { if (DB.scfg.noteFix52) return; let n = 0;
+  (DB.acc && DB.acc.recs || []).forEach(r => { if (!r.note) return; let t = r.note;
+    if (r.bill && (r.bill.items || []).length && /^🏪 /.test(t) && /合計：/.test(t)) { const lines = t.split('\n'), k = lines.findIndex(x => /^合計：/.test(x)); if (k >= 0) { const head = noteParen(accNoteFromBill(r.bill)); t = [head].concat(lines.slice(k + 1)).join('\n'); } }
+    t = t.replace(/(組合價 NT\$ ?[\d,.]+)，原價 NT\$ ?[\d,.]+，折 -NT\$ ?[\d,.]+/g, '$1'); t = noteParen(t); if (t !== r.note) { r.note = t; n++; } });
+  DB.scfg.noteFix52 = 1; saveScfg(); if (n) saveAcc(); }
 /* ---------- 薪資單模板：先收入、再扣款、實發，最後請假和參考數字 ---------- */
 function salNote(j) { const s = j.sal, fm = n => money(n), tin = s.inc.reduce((t, x) => t + x.amt, 0), tde = s.ded.reduce((t, x) => t + x.amt, 0), net = s.net || tin - tde;
   const L = [`💰 薪資・${s.month ? `${+s.month.slice(0, 4)}年${+s.month.slice(5, 7)}月` : ''}`]; if (j.store) L.push(`🏢 ${j.store}`);
-  L.push('', '收入：'); s.inc.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  ${fm(x.amt)}`)); L.push(`收入合計：${fm(tin)}`);
-  if (s.ded.length) { L.push('', '扣款：'); s.ded.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  -${fm(x.amt)}`)); L.push(`扣款合計：-${fm(tde)}`); }
-  L.push('', `實發金額：${fm(net)}`); if (s.net && Math.abs(tin - tde - s.net) > 1) L.push(`（收入合計－扣款合計＝${fm(tin - tde)}，和實發不同，請核對）`);
+  L.push('', '收入：'); s.inc.forEach(x => L.push(`${x.n}${x.free ? '(免稅)' : ''}  ${fm(x.amt)}`)); L.push(`收入合計：${fm(tin)}`);
+  if (s.ded.length) { L.push('', '扣款：'); s.ded.forEach(x => L.push(`${x.n}${x.free ? '(免稅)' : ''}  -${fm(x.amt)}`)); L.push(`扣款合計：-${fm(tde)}`); }
+  L.push('', `實發金額：${fm(net)}`); if (s.net && Math.abs(tin - tde - s.net) > 1) L.push(`(收入合計－扣款合計＝${fm(tin - tde)}，和實發不同，請核對)`);
   if (s.leave.length) L.push('', `請假：${s.leave.map(x => `${x.n} ${x.h} 小時`).join('、')}`); if (s.ot.length) L.push(`加班：${s.ot.map(x => `${x.n} ${x.h} 小時`).join('、')}`);
   if (s.other.length) { L.push('', '其他：'); s.other.forEach(x => L.push(`${x.n}  ${fm(x.v)}`)); } return L.join('\n'); }
 const salCat = () => { let c = ''; (DB.acc.cats.in || []).forEach(p => (p.subs || []).forEach(s => { if (!c && /薪/.test(s.n)) c = s.id; })); if (!c) (DB.acc.cats.in || []).forEach(p => { if (!c && /薪/.test(p.n)) c = (p.subs && p.subs[0] && p.subs[0].id) || p.id; }); return c; };
@@ -10295,7 +10319,7 @@ function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.rep
   if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
   if (u.usage && u.kind === '水費') { const wf = (j.items || []).find(x => /^用水費/.test(x.name)), av = u.avg || (wf && wf.amount ? Math.round(wf.amount / u.usage * 100) / 100 : '');   /* 每度平均＝用水費 ÷ 度數 */
     L.push(`📊 用量：${u.usage} 度`); if (u.mNow) L.push(`(本期指針 ${u.mNow}${u.mPrev ? ` / 上期 ${u.mPrev}` : ''})`); if (av) L.push(`每度平均 ${av} 元`); }
-  else if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
+  else if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `(本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''})` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
   const its = u.kind === '水費' ? (j.items || []).filter(x => x.amount && x.name !== u.kind) : []; if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); if (u.formula) L.push(`計算式：${u.formula.replace(/\*/g, '×')}`); }
   L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
 async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;
@@ -10859,7 +10883,7 @@ async function xferRecv() {
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
-  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
+  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
   $('#fbZin').onclick = () => { buzz(10); if (M.map) M.map.zoomIn({duration: 250}); }; $('#fbZout').onclick = () => { buzz(10); if (M.map) M.map.zoomOut({duration: 250}); };
