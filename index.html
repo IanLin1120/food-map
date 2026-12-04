@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.52.3'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.53.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -363,14 +363,16 @@ h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
 .callout.warn{background:color-mix(in srgb,#e3a13a 20%,var(--surface));border-left-color:#d08a1e}
 
 /* 圖片檢視 */
-#viewer{position:fixed;inset:0;z-index:120;background:#111;display:none;flex-direction:column}
+#viewer{position:fixed;inset:0;z-index:120;background:var(--bg);display:none;flex-direction:column}
 #viewer.on{display:flex}
-#viewer .vTop{display:flex;align-items:center;gap:.5rem;padding:calc(var(--sat) + .5rem) .6rem .5rem;color:#fff;flex:none}
-#viewer .vTop .ic{color:#fff;background:rgba(255,255,255,.12)}
-#vScroll{flex:1;overflow:auto;display:flex;touch-action:pan-x pan-y}
-#vImg{margin:auto;display:block;max-width:none;flex:none}
-#viewer .vBot{display:flex;justify-content:center;gap:.6rem;padding:.6rem;padding-bottom:calc(.6rem + var(--sab));flex:none}
-#viewer .vBot .btn{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+#viewer .vTop{display:flex;align-items:center;gap:.5rem;padding:calc(var(--sat) + .55rem) .7rem .55rem;color:var(--text);flex:none;background:var(--surface);border-bottom:1px solid var(--border-soft)}
+#viewer .vTop b{font-size:1.02rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#viewer .vTop .ic{color:var(--text);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:6px}
+#viewer #vN{color:var(--muted);font-weight:700;white-space:nowrap}
+#vScroll{flex:1;overflow:auto;display:flex;touch-action:pan-x pan-y;padding:.8rem}
+#vImg{margin:auto;display:block;max-width:none;flex:none;border-radius:6px;box-shadow:0 2px 10px rgba(60,40,20,.18);background:#fff}
+#viewer .vBot{display:grid;grid-template-columns:1fr auto auto 1fr;gap:.45rem;padding:.6rem .7rem;padding-bottom:calc(.6rem + var(--sab));flex:none;background:var(--surface);border-top:1px solid var(--border-soft)}
+#viewer .vBot .btn{white-space:nowrap;min-width:3rem}
 
 .maplibregl-ctrl-attrib{display:none}
 @media (min-width:760px){.mapFabs{right:1rem}.dActs{grid-template-columns:repeat(6,1fr)}}
@@ -1809,6 +1811,20 @@ body.amFullOn #accMList{display:none}
 .fvTx{white-space:pre-wrap;font-size:.9rem;line-height:1.65;padding:.9rem 1rem;background:var(--surface);border:1px solid var(--border-soft);border-radius:8px;overflow-wrap:anywhere}
 .fvTW{overflow-x:auto;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface)}
 .fvT{border-collapse:collapse;font-size:.84rem;min-width:100%}.fvT th,.fvT td{border-bottom:1px solid var(--border-soft);padding:.45rem .6rem;text-align:left;white-space:nowrap}.fvT th{background:var(--surface-2);font-weight:800}
+
+/* v3.53 收支總覽・資產成長史・收入明細 */
+.stLbl{font-size:.78rem;font-weight:800;color:var(--muted);margin:-.2rem 0 .35rem .1rem}
+.stKpi.stKpi2{margin-bottom:.35rem}
+.stNote{margin:0 .1rem .8rem;line-height:1.5}
+.spSeg.three{grid-template-columns:repeat(3,1fr)}
+.ahSum{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.4rem;margin:.1rem 0 .7rem;padding:.55rem .6rem;border-radius:8px;background:var(--surface-2)}
+.ahSum>span{display:flex;flex-direction:column;min-width:0}.ahSum>span:last-child{text-align:right}
+.ahSum small{font-size:.68rem;color:var(--muted);font-weight:700;white-space:nowrap}.ahSum b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ahSum .ahArr{text-align:center;font-weight:900;font-size:.82rem;white-space:nowrap}.ahSum .ahArr small{color:inherit;opacity:.8}
+.ahB{width:62%;max-width:1.6rem;border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--olive) 70%,var(--surface))}.ahB.now{background:var(--olive)}.stBars.nm .ahB{width:80%}
+.obRb{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;border-radius:6px}
+.ahInfo{font-size:.82rem;margin:.5rem 0 .3rem;min-height:1.2rem;line-height:1.5}
+.ahBars .stBk .stV{font-size:.56rem}
 </style>
 </head>
 <body>
@@ -4271,7 +4287,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.52.3';
+const APP_VERSION = '3.53.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9152,7 +9168,7 @@ function renderAcc() {
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
   $('#accSub').textContent = `${Mo + 1}月・${mon.length} 筆`;
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
-    <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in"><small>收入</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
+    <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in" data-a="inBk"><small>收入 ⓘ</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
     ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
     ${Acc.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(Acc.day)}</span><button class="btn sm" data-a="allDays">看整個月</button></div>` : ''}
@@ -9209,7 +9225,7 @@ function initAcc() {
     if (a === 'pm' || a === 'nm') { const d = new Date(Y, Mo + (a === 'pm' ? -1 : 1), 1); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = null; renderAcc(); }
     else if (a === 'ymY' || a === 'ymM') { const r = await ymPick(Y, Mo, a === 'ymY' ? 'y' : 'm'); if (r) { Acc.ym = r; Acc.day = null; renderAcc(); } }
     else if (a === 'allDays') { Acc.day = null; renderAcc(); }
-    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'outBk') accOutBreak(); });
+    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'outBk') accOutBreak(); else if (a === 'inBk') accInBreak(); });
   $('#accABody').addEventListener('click', accAssetClick); $('#accEye').onclick = () => { buzz(15); Acc.showAmt = !Acc.showAmt; renderAccAsset(); };
   $('#accSBody').addEventListener('click', accStatClick);
 }
@@ -9747,6 +9763,15 @@ function renderAccStat() {
     if (u !== 'd' && Rg.days > 1) tips.push(`平均每天 ${money(Math.round(tot / Rg.days))}，每筆平均 ${money(Math.round(tot / outs.length))}`);
     if (u !== 'd' && u !== 'w') { const w = WD.indexOf(Math.max(...WD)); tips.push(`星期${'一二三四五六日'[w]}花最多（${money(WD[w])}）`); }
     if (inc) tips.push(`收入 ${money(inc)}，${inc >= tot ? `存下 <b class="pos">${money(inc - tot)}</b>（儲蓄率 ${((inc - tot) / inc * 100).toFixed(0)}%）` : `<b class="neg">超支 ${money(tot - inc)}</b>`}`); }
+  /* 收支總覽：實際付出（含幫別人付的）、結餘、總資產 */
+  const me = accMe(), today = ymd(new Date()), endD = Rg.e < today ? Rg.e : today, preD = ymd(new Date(new Date(Rg.s + 'T00:00:00').getTime() - 864e5));
+  const paid = DB.acc.recs.filter(r => (r.type === 'out' || r.type === 'loss') && inR(r, Rg) && (r.payer || me) === me).reduce((t, r) => t + (+r.amt || 0), 0);
+  const lossR = DB.acc.recs.filter(r => r.type === 'loss' && inR(r, Rg)).reduce((t, r) => t + (+r.amt || 0), 0), bal = inc - tot - lossR, cash = inc - paid;
+  const hasA = DB.acc.accts.some(a => a.kind !== 'pay'), aNow = hasA && Rg.s <= today ? assetAt(endD) : null, aPre = aNow != null ? assetAt(preD) : 0;
+  const ovHtml = u === 'd' ? '' : `<div class="stLbl">💼 收支總覽</div><div class="stKpi stKpi2"><div class="card"><small>實際收支</small><b class="${cash < 0 ? 'neg' : 'pos'}">${cash < 0 ? '-' : '+'}${money(Math.abs(cash))}</b><em>${!paid && !inc ? '—' : cash < 0 ? '支出大於收入' : '收入大於支出'}</em></div>
+      <div class="card"><small>結餘</small><b class="${bal < 0 ? 'neg' : 'pos'}">${money(bal)}</b><em>${inc ? (bal >= 0 ? `存下 ${(bal / inc * 100).toFixed(0)}%` : `超支 ${money(-bal)}`) : tot ? '沒有收入' : '—'}</em></div>
+      <div class="card"><small>總資產</small><b class="${aNow < 0 ? 'neg' : ''}">${aNow == null ? '—' : money(aNow)}</b><em class="${aNow - aPre < 0 ? 'neg' : 'pos'}">${aNow == null ? (hasA ? '還沒到' : '還沒有帳戶') : `${aNow - aPre < 0 ? '▼' : '▲'} ${money(Math.abs(aNow - aPre))}`}</em></div></div>
+    <div class="stNote small muted">實際收支＝收入－我實際付出去的錢（${money(paid)}，包含先幫別人付的）。結餘＝收入－我的支出${lossR ? '－遺失' : ''}。總資產是${Rg.e < today ? '期末' : '到今天'}的帳戶餘額合計，箭頭是和期初相比。</div>`;
   const legend = (L, T, key) => L.map(g => `<button class="stL" data-sp="${key}:${g.id}"><i style="background:${g.c}"></i><span class="grow">${esc(g.i)} ${esc(g.n)}<small class="muted"> ${g.cnt} 筆</small></span><b>${money(g.v)}</b><em>${(g.v / (T || 1) * 100).toFixed(0)}%</em></button>
       ${Acc.statOpen === key + ':' + g.id ? `<div class="stSubs">${Object.values(g.subs).sort((x, y) => y.v - x.v).map(sb => `<div><span class="grow">${esc(sb.i)} ${esc(sb.n)}</span><b>${money(sb.v)}</b><em class="muted">${(sb.v / g.v * 100).toFixed(0)}%</em><span class="stBar"><i style="width:${(sb.v / g.v * 100).toFixed(1)}%;background:${g.c}"></i></span></div>`).join('')}</div>` : ''}`).join('');
   const sel = Acc.bk != null && B[Acc.bk] ? B[Acc.bk] : null;
@@ -9766,7 +9791,9 @@ function renderAccStat() {
     <div class="stKpi"><div class="card"><small>我的支出</small><b class="neg">${money(tot)}</b><em class="${chg > 0 ? 'neg' : 'pos'}">${last ? `${chg > 0 ? '▲' : '▼'} ${Math.abs(chg).toFixed(0)}% vs ${pN}` : `${pN}沒有資料`}</em></div>
       <div class="card"><small>收入</small><b class="pos">${money(inc)}</b><em>${inc || tot ? `結餘 ${money(inc - tot)}` : '—'}</em></div>
       <div class="card"><small>${u === 'd' ? '筆數' : '平均每天'}</small><b>${u === 'd' ? outs.length + ' 筆' : money(Math.round(tot / Rg.days))}</b><em>${outs.length} 筆支出</em></div></div>
+    ${ovHtml}
     ${tips.length ? `<div class="stCard card"><div class="stH"><b>💡 分析重點</b></div><ul class="stTips">${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+    ${assetHistHtml(endD)}
     ${B.length ? `<div class="stCard card"><div class="stH"><b>📊 ${u === 'w' ? '這週每天' : u === 'm' ? '每天' : '每個月'}支出</b><span class="stKey"><i class="ess"></i>必要 <i class="opt"></i>非必要</span></div>
       <div class="stBars n${B.length > 12 ? 'm' : ''}">${B.map((x, k) => `<button class="stBk ${Acc.bk === k ? 'on' : ''}" data-bk="${k}">${B.length <= 12 && x.v ? `<small class="stV">${kMoney(x.v)}</small>` : ''}<span class="stCol"><span class="stStk" style="height:${(x.v / bmx * 100).toFixed(1)}%"><i class="opt" style="flex:${x.o}"></i><i class="ess" style="flex:${x.e}"></i></span></span><em>${x.lab}</em></button>`).join('')}</div>
       <div class="stSel">${sel ? `<b>${sel.tip}</b>　支出 ${money(sel.v)}（必要 ${money(sel.e)}・非必要 ${money(sel.o)}）${u === 'h' || u === 'y' ? `・收入 ${money(sel.inc)}` : ''}` : '<span class="muted">點長條看當天／當月的金額</span>'}</div>
@@ -9788,7 +9815,9 @@ function renderAccStat() {
   $('#accSSub').textContent = Rg.lab;
 }
 async function accStatClick(e) {
-  const t = e.target.closest('[data-a],[data-sp],[data-r],[data-u],[data-bk],[data-ag]'); if (!t) return; buzz(8); const a = t.dataset.a, sp = Acc.sp;
+  const t = e.target.closest('[data-a],[data-sp],[data-r],[data-u],[data-bk],[data-ag],[data-ahu],[data-ah]'); if (!t) return; buzz(8); const a = t.dataset.a, sp = Acc.sp;
+  if (t.dataset.ahu) { Acc.ahU = t.dataset.ahu; Acc.ahSel = null; renderAccStat(); return; }
+  if (t.dataset.ah != null) { const k = +t.dataset.ah; Acc.ahSel = Acc.ahSel === k ? null : k; renderAccStat(); return; }
   if (t.dataset.ag) { const k = t.dataset.ag, op = Acc.agOpen = Acc.agOpen || {}; const cur = op[k] != null ? op[k] : sp.u === 'd'; op[k] = !cur; renderAccStat(); return; }
   if (a === 'agSort') { Acc.agAsc = !Acc.agAsc; renderAccStat(); return; }
   if (a === 'agAll') { const op = Acc.agOpen = Acc.agOpen || {}, hs = [...document.querySelectorAll('#accSBody [data-ag]')].map(x => x.dataset.ag), all = hs.every(k => op[k] != null ? op[k] : sp.u === 'd'); hs.forEach(k => { op[k] = !all; }); renderAccStat(); return; }
@@ -10289,6 +10318,36 @@ function accOutBreak() { const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).pa
     + days.map(g => `<div class="obD"><span>${esc(g.d.slice(5).replace('-', '/'))}</span><b>${money(g.L.reduce((s, r) => s + accMine(r), 0))}</b></div>` + g.L.map(r => { const sp = (r.split || []).length, payer = r.payer || me;
       return `<div class="obR"><span class="grow"><b>${esc(r.payee || accCat(r).n)}</b><small>${sp ? `總額 ${money(r.amt)}・${payer === me ? '我付' : esc(aWho(payer).name) + ' 付'}・${sp} 人分` : '自己的'}</small>${sp ? (payer === me ? (r.split || []).filter(x => x.p !== me).map(x => { const ok = (r.settled || {})[x.p]; return `<span class="acChip ${ok ? 'ok' : 'wait'}">${esc(aWho(x.p).name)} 欠我 ${money(x.amt)}・${ok ? '已收 ✓' : '未收'}</span>`; }).join('') : (() => { const ok = (r.settled || {})[payer]; return `<span class="acChip ${ok ? 'ok' : 'neg'}">我欠 ${esc(aWho(payer).name)} ${money(-accOwe(r, payer))}・${ok ? '已還 ✓' : '未還'}</span>`; })()) : ''}</span><b>${money(accMine(r))}</b></div>`; }).join('')).join('')
     + `<div class="obD tot"><span>合計</span><b>${money(tot)}</b></div>`}); }
+
+function accInBreak() { const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).padStart(2, '0')}`;
+  const L = DB.acc.recs.filter(r => r.d && r.d.startsWith(pre) && r.type === 'in' && +r.amt).sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
+  const tot = L.reduce((s, r) => s + (+r.amt || 0), 0), days = [], byC = {};
+  L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); const c = accCat(r), k = c.i + ' ' + c.n; byC[k] = (byC[k] || 0) + (+r.amt || 0); });
+  const C = Object.entries(byC).sort((a, b) => b[1] - a[1]);
+  sheet({title: `收入 ${Mo + 1} 月 ${money(tot)}`, full: true, html: L.length ? `<div class="small muted" style="margin-bottom:.4rem">這個月所有收入，先看分類合計，下面是每一天的明細。點一筆可以修改。</div>`
+    + (C.length > 1 ? `<div class="obD"><span>依分類</span><b></b></div>` + C.map(([k, v]) => `<div class="obR"><span class="grow"><b>${esc(k)}</b><small>佔 ${(v / tot * 100).toFixed(0)}%</small></span><b class="pos">${money(v)}</b></div>`).join('') : '')
+    + days.map(g => `<div class="obD"><span>${esc(g.d.slice(5).replace('-', '/'))}（${'日一二三四五六'[new Date(g.d + 'T00:00:00').getDay()]}）</span><b>${money(g.L.reduce((s, r) => s + (+r.amt || 0), 0))}</b></div>` + g.L.map(r => { const c = accCat(r);
+      return `<button class="obR obRb" data-r="${r.id}"><span class="grow"><b>${esc(r.payee || c.n)}</b><small>${esc(c.i)} ${esc(c.n)}${r.acct ? '・存入 ' + esc(acctName(r.acct)) : ''}${r.t ? '・' + esc(r.t) : ''}</small></span><b class="pos">${money(r.amt)}</b></button>`; }).join('')).join('')
+    + `<div class="obD tot"><span>合計</span><b class="pos">${money(tot)}</b></div>` : `<div class="empty mealEmpty"><span class="big">💰</span>這個月還沒有收入紀錄</div>`}).body.onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; buzz(8); const r = DB.acc.recs.find(x => x.id === b.dataset.r); if (r) accEdit(r).then(renderAcc); }; }
+
+/* 資產成長史：在某一天結束時，所有帳戶（不含付款方式）餘額加總；信用卡欠款是負數 */
+const assetAt = d => r2(DB.acc.accts.filter(a => a.kind !== 'pay').reduce((s, a) => s + acctBal(a, d), 0));
+function assetHistHtml(endD) {
+  if (!DB.acc.accts.some(a => a.kind !== 'pay')) return `<div class="stCard card"><div class="stH"><b>📈 資產成長史</b></div><div class="small muted">先到「資產」新增銀行、現金或信用卡帳戶，這裡就會畫出總資產的變化。</div></div>`;
+  const m = Acc.ahU = Acc.ahU || 'm', E = new Date(endD + 'T00:00:00'), P = [];
+  if (m === 'd') for (let k = 29; k >= 0; k--) { const d = new Date(E); d.setDate(E.getDate() - k); P.push({d: ymd(d), lab: (k % 5 === 0 || k === 29) ? `${d.getMonth() + 1}/${d.getDate()}` : '', tip: `${d.getMonth() + 1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`}); }
+  else if (m === 'm') for (let k = 11; k >= 0; k--) { const d0 = new Date(E.getFullYear(), E.getMonth() - k + 1, 0), d = k ? d0 : E; P.push({d: ymd(d), lab: `${d.getMonth() + 1}月`, tip: `${d.getFullYear()}年${d.getMonth() + 1}月${k || ymd(d0) === ymd(E) ? '底' : `（到 ${d.getDate()} 號）`}`}); }
+  else { const ds = DB.acc.recs.map(r => r.d).filter(Boolean).sort(), y0 = Math.max(E.getFullYear() - 9, ds.length ? +ds[0].slice(0, 4) : E.getFullYear());
+    for (let y = y0; y <= E.getFullYear(); y++) { const d = y < E.getFullYear() ? new Date(y, 11, 31) : E; P.push({d: ymd(d), lab: String(y), tip: `${y}年${y < E.getFullYear() ? '底' : `（到 ${d.getMonth() + 1}/${d.getDate()}）`}`}); } }
+  P.forEach((p, i) => { p.v = assetAt(p.d); p.dv = i ? p.v - P[i - 1].v : null; });
+  const hi = Math.max(...P.map(p => p.v)), lo0 = Math.min(...P.map(p => p.v)), lo = hi > lo0 && lo0 > 0 ? Math.max(0, lo0 - (hi - lo0) * .35) : 0, H = v => hi > lo ? Math.max(3, (Math.max(lo, v) - lo) / (hi - lo) * 100) : (v > 0 ? 100 : 0), f = P[0], l = P[P.length - 1], gr = l.v - f.v, sel = Acc.ahSel != null && P[Acc.ahSel] ? P[Acc.ahSel] : null, nm = {d: '近 30 天', m: '近 12 個月', y: P.length > 1 ? `近 ${P.length} 年` : '今年'}[m];
+  return `<div class="stCard card"><div class="stH"><b>📈 資產成長史</b><span class="muted small">${nm}</span></div>
+    <div class="spSeg three ahSeg">${[['d', '每天'], ['m', '每月'], ['y', '每年']].map(([k, n]) => `<button data-ahu="${k}" class="${m === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="ahSum"><span><small>${esc(f.tip.replace(/（.*/, ''))}</small><b>${money(f.v)}</b></span><span class="ahArr ${gr < 0 ? 'neg' : 'pos'}">${gr < 0 ? '▼' : '▲'} ${money(Math.abs(gr))}${f.v > 0 ? `<small>${(gr / f.v * 100).toFixed(1)}%</small>` : ''}</span><span><small>${esc(l.tip.replace(/（.*/, ''))}</small><b>${money(l.v)}</b></span></div>
+    <div class="stBars ahBars ${P.length > 12 ? 'nm' : ''}">${P.map((p, k) => `<button class="stBk ${Acc.ahSel === k ? 'on' : ''}" data-ah="${k}">${P.length <= 12 ? `<small class="stV ${p.v < 0 ? 'neg' : ''}">${kMoney(p.v)}</small>` : ''}<span class="stCol"><span class="ahB ${k === P.length - 1 ? 'now' : ''}" style="height:${H(p.v).toFixed(1)}%"></span></span><em>${p.lab}</em></button>`).join('')}</div>
+    <div class="ahInfo">${sel ? `<b>${sel.tip}</b>　總資產 ${money(sel.v)}${sel.dv != null ? `・<span class="${sel.dv < 0 ? 'neg' : 'pos'}">${sel.dv < 0 ? '▼' : '▲'} ${money(Math.abs(sel.dv))}</span>` : ''}` : '<span class="muted">點長條看那個時間點的總資產</span>'}</div>
+    <div class="small muted">總資產＝所有銀行、現金、儲值帳戶的餘額，減掉信用卡欠款（不含別人欠我／我欠別人）。</div></div>`;
+}
 
 /* ---------- ＋記一筆 的兩個選項 ---------- */
 function accNewMenu() {
