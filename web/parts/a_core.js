@@ -302,6 +302,30 @@ async function imgStore(file, max) {
 }
 function pickImages(multi) { return new Promise(res => { const f = $('#filePick'); f.multiple = !!multi; f.value = ''; let done = false;
   f.onchange = () => { done = true; res([...f.files]); }; f.oncancel = () => { if (!done) res([]); }; f.click(); }); }
+/* ---------- 檔案（PDF、Word、Excel…）：原檔存進資料庫，給 AI 讀 ---------- */
+const DOC_ACCEPT = 'image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const isImgFile = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(f.name || '');
+const docKind = f => { const n = String(f.name || '').toLowerCase(), t = f.type || ''; return /pdf/.test(t) || n.endsWith('.pdf') ? 'pdf' : n.endsWith('.docx') || /wordprocessingml/.test(t) ? 'docx' : n.endsWith('.xlsx') || /spreadsheetml/.test(t) ? 'xlsx' : /\.(csv|txt)$/.test(n) || /^text\//.test(t) ? 'txt' : /\.doc$/.test(n) ? 'doc' : /\.xls$/.test(n) ? 'xls' : 'other'; };
+function pickDocs(multi) { return new Promise(res => { let f = $('#docPick'); if (!f) { f = document.createElement('input'); f.type = 'file'; f.id = 'docPick'; f.className = 'hide'; document.body.appendChild(f); }
+  f.accept = DOC_ACCEPT; f.multiple = !!multi; f.value = ''; let done = false; f.onchange = () => { done = true; res([...f.files]); }; f.oncancel = () => { if (!done) res([]); }; f.click(); }); }
+async function docStore(file) { const id = 'f' + uid(), type = file.type || ({pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', txt: 'text/plain'})[docKind(file)] || 'application/octet-stream';
+  await IDB.put('imgs', id, {buf: await file.arrayBuffer(), type, name: file.name}); return {id, name: file.name, type}; }
+/* 圖片和檔案分開存：圖片縮小存，其他存原檔 */
+async function storePicked(fs, max) { const imgs = [], files = []; for (const f of fs) { if (isImgFile(f)) imgs.push(await imgStore(f, max || 2600)); else { const k = docKind(f); if (k === 'doc' || k === 'xls') throw new Error(`「${f.name}」是舊版 ${k === 'doc' ? 'Word（.doc）' : 'Excel（.xls）'}，請另存成 ${k === 'doc' ? '.docx' : '.xlsx'} 或 PDF 再上傳`); files.push(await docStore(f)); } } return {imgs, files}; }
+/* 讀 .docx / .xlsx 的文字（zip 解壓） */
+async function unzipEntries(buf, want) { const u = new Uint8Array(buf), dv = new DataView(buf); let e = u.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('檔案格式不正確');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = {}, dec = new TextDecoder();
+  for (let i = 0; i < n; i++) { const meth = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true), name = dec.decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!want(name)) continue; const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), raw = u.subarray(ds, ds + cs);
+    out[name] = meth === 0 ? dec.decode(raw) : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+  return out; }
+const xmlTxt = s => s.replace(/<[^>]+>/g, '').replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+async function docText(blob, name) { const k = docKind({name, type: blob.type}), buf = await blob.arrayBuffer();
+  if (k === 'txt') return new TextDecoder().decode(buf);
+  if (k === 'docx') { const z = await unzipEntries(buf, n => n === 'word/document.xml'); return xmlTxt((z['word/document.xml'] || '').replace(/<w:tab\/>/g, '\t').replace(/<\/w:p>/g, '\n').replace(/<\/w:tc>/g, '\t')); }
+  if (k === 'xlsx') { const z = await unzipEntries(buf, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n)), ss = [...(z['xl/sharedStrings.xml'] || '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlTxt(m[1]));
+    return Object.keys(z).filter(n => /sheet\d+/.test(n)).sort().map(n => [...z[n].matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(rw => [...rw[1].matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(c => { const v = ((c[2] || '').match(/<v>([\s\S]*?)<\/v>/) || [])[1], t = (c[1].match(/t="(\w+)"/) || [])[1]; return t === 's' ? ss[+v] || '' : t === 'inlineStr' ? xmlTxt(c[2] || '') : v != null ? xmlTxt(v) : ''; }).join('\t')).join('\n')).join('\n\n'); }
+  return ''; }
 const blobB64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
 
 /* ---------- 圖片檢視（雙指縮放、左右滑動切換；items = [{id, label}]，第一張是最新版本） ---------- */

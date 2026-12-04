@@ -241,6 +241,16 @@ const RC_PROMPT = `讀取這筆台灣購物明細（全聯／量販店 App 交�
 整單|整筆訂單的折扣或優惠券名稱|金額（正數）
 費|平台費、外送服務費、包材費、小費、運費等|金額
 平台|Foodpanda、Uber Eats 或 實體店（看得出來才寫）
+如果是薪資單（薪資明細、薪資條），改成只輸出這些行（不要輸出「品」「總額」）：
+薪資|YYYY-MM（計薪月份）
+店|公司名稱
+收入|項目名稱|金額|應稅 或 免稅（本薪、加給、津貼、獎金、加班費…）
+扣款|項目名稱|金額|應稅 或 免稅（所得稅、勞保、健保、福利金、餐費、請假扣款…）
+實發|實發金額
+請假|假別|本期時數（本期有請才列）
+加班|類別|時數（有加班才列）
+其他|項目名稱|數值（公司提撥退休金、年度應稅薪資合計、年度所得稅合計這類參考數字）
+金額或時數是 0 的不要列；不要抄員工編號、姓名、身分證字號、銀行帳號。
 如果是水費、電費、電話費（電信）帳單，另外輸出這些行（店寫台灣自來水公司／台灣電力公司／電信公司名稱，總額寫應繳總金額，每個不是 0 元的費用項目寫成一行「品」，數量寫 1）：
 帳單|水費、電費 或 電話費
 帳單月|YYYY-MM（帳單所屬月份；民國年加 1911 換成西元，例如 115年12月份→2026-12）
@@ -312,6 +322,10 @@ function rcParse(t) {
     if (k === '店') j.store = f[1]; else if (k === '日期') { const m = f[1].match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/); if (m) j.date = `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; }
     else if (k === '時間') { const m = f[1].match(/(\d{1,2}):(\d{2})/); if (m) j.time = m[1].padStart(2, '0') + ':' + m[2]; }
     else if (k === '平台') j.platform = f[1] || '';
+    else if (/^(薪資|收入|扣款|實發|請假|加班|其他)$/.test(k)) { const s = j.sal = j.sal || {month: '', inc: [], ded: [], net: 0, leave: [], ot: [], other: []};
+      if (k === '薪資') { const m = String(f[1]).match(/(\d{3,4})\D+(\d{1,2})/); if (m) { let y = +m[1]; if (y < 1911) y += 1911; s.month = `${y}-${m[2].padStart(2, '0')}`; } }
+      else if (k === '收入' || k === '扣款') { const a = num(f[2]); if (f[1] && a) (k === '收入' ? s.inc : s.ded).push({n: f[1], amt: a, free: /免稅/.test(f[3] || '')}); }
+      else if (k === '實發') s.net = num(f[1]); else if (k === '請假' && num(f[2])) s.leave.push({n: f[1], h: num(f[2])}); else if (k === '加班' && num(f[2])) s.ot.push({n: f[1], h: num(f[2])}); else if (k === '其他' && f[1] && num(f[2])) s.other.push({n: f[1], v: num(f[2])}); }
     else if (/^(帳單|帳單月|計費期間|度數|指針|繳費期限|繳費日|狀態|號碼|均價|算式)$/.test(k)) { const u = j.util = j.util || {}, dt = v => { const m = String(v || '').match(/(\d{3,4})[-/.](\d{1,2})[-/.](\d{1,2})/) || String(v || '').match(/\b(\d{3,4})(\d{2})(\d{2})\b/); if (!m) return '';   /* 也接受 1150829 這種民國年連寫 */ let y = +m[1]; if (y < 1911) y += 1911; return `${y}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`; };
       if (k === '帳單') u.kind = /水/.test(f[1]) ? '水費' : /電話|電信|手機|門號/.test(f[1]) ? '電話費' : /電/.test(f[1]) ? '電費' : f[1];
       else if (k === '帳單月') { const m = f[1].match(/(\d{3,4})\D+(\d{1,2})/); if (m) { let y = +m[1]; if (y < 1911) y += 1911; u.month = `${y}-${m[2].padStart(2, '0')}`; } }
@@ -329,8 +343,11 @@ function rcParse(t) {
 }
 async function receiptAI(b, onMsg) {
   if (!S.aikey) throw new Error('NOKEY'); const say = t => { if (onMsg) onMsg(t); };
-  say('準備圖片…'); const blobs = []; for (const id of b.imgs) { const bl = await imgBlob(id); if (bl) blobs.push(bl); } if (!blobs.length) throw new Error('找不到明細圖片');
-  const imgs = await rcPrep(blobs), parts = [{text: RC_PROMPT}, ...imgs];
+  say('準備檔案…'); const blobs = []; for (const id of b.imgs || []) { const bl = await imgBlob(id); if (bl) blobs.push(bl); }
+  const dparts = []; for (const f of b.docs || []) { const bl = await imgBlob(f.id); if (!bl) continue; const k = docKind(f);   /* PDF 直接給 AI 看；Word、Excel 先轉成文字 */
+    if (k === 'pdf') dparts.push({inlineData: {mimeType: 'application/pdf', data: await blobB64(bl)}}); else { const tx = await docText(new Blob([bl], {type: f.type}), f.name); if (tx.trim()) dparts.push({text: `檔案「${f.name}」的內容：\n${tx.slice(0, 30000)}`}); } }
+  if (!blobs.length && !dparts.length) throw new Error('找不到明細圖片或檔案');
+  const imgs = (await rcPrep(blobs)).concat(dparts), parts = [{text: RC_PROMPT}, ...imgs];
   const order = await aiOrder(), t0 = Date.now(), errs = []; let last = null, best = null;
   const TH = [{thinkingLevel: 'minimal'}, {thinkingBudget: 0}, null];
   S.rcTh = S.rcTh || {};
@@ -338,10 +355,10 @@ async function receiptAI(b, onMsg) {
     if (AIQ.blocked(m)) continue;
     let ti = S.rcTh[m] != null ? S.rcTh[m] : (/gemini-2\./.test(m) ? 1 : 0), tries = 0;
     while (ti < TH.length && tries < 3) {
-      say(`${aiShort(m)} 讀取 ${imgs.length} 張圖中…`);
+      say(`${aiShort(m)} 讀取 ${imgs.length} 份${dparts.length ? '檔案' : '圖'}中…`);
       try { const text = await rcStream(m, parts, TH[ti], t => { const n = (t.match(/^\s*品[|｜]/gm) || []).length; if (n) say(`${aiShort(m)} 已讀到 ${n} 項…`); });
         AIQ.inc(m); if (S.rcTh[m] !== ti) { S.rcTh[m] = ti; saveS(); }
-        const j = rcParse(text); if (j.items.length) { AILOG.add({kind: '明細辨識', place: j.store || b.pname || '', model: m, ms: Date.now() - t0, ok: true, n: j.items.length}); return j; }
+        const j = rcParse(text); if (j.items.length || j.sal) { AILOG.add({kind: '明細辨識', place: j.store || b.pname || '', model: m, ms: Date.now() - t0, ok: true, n: j.items.length}); return j; }
         best = best || j; last = new Error('AI 沒有讀到任何品項'); errs.push(aiShort(m) + '：沒有品項'); break; }
       catch (e) { e.model = e.model || m; last = e; errs.push(aiShort(m) + '#' + ti + '：' + (e.raw || e.message));
         if (e.fatal || e.fatalImg) throw e;
@@ -582,10 +599,15 @@ function ptFix(b, oldAmt, quiet) {
   if (delta && (Math.abs(delta - pts) < 0.01 || Math.abs(delta - (pts - oldAmt)) < 0.01)) { b.total = Math.round(c.computed * 100) / 100; if (!quiet) toast('已把實付金額改成扣完福利扣點的 ' + money(b.total)); return true; }
 }
 /* ---------- 匯出（點餐模板二的格式） ---------- */
+/* 品項折扣說明：「組合優惠(A＋B)：組合價 $49，原價 $60，折 -$11」；只列有套用到 ids 品項的 */
+function discNoteLines(b, ids) { const its = b.items || [];
+  return (b.disc || []).filter(d => (d.items || []).some(i => !ids || ids.includes(i)) && +d.amt).map(d => { const L = its.filter(x => (d.items || []).includes(x.id)), orig = L.reduce((t, x) => t + numP(x.amt), 0);
+    return `${d.n}(${L.map(x => tn(x.n)).join('＋')})：${d.kind === 'bundle' ? `組合價 ${ntd(d.val)}，原價 ${ntd(orig)}，` : d.kind === 'pct' ? `${discLabel(d)}，` : ''}折 -${ntd(d.amt)}`; }); }
 function billBlock(b) {
   const c = billCalc(b), out = [billStore(b) + (b.way && !/實體/.test(b.way) ? '(' + b.way + ')' : '') + (b.time ? ' ' + b.time : '')], ids = pOrder(Object.keys(c.per));
-  ids.forEach(id => { out.push(mWho(id).name + '：');
-    b.items.filter(x => (x.ppl || []).includes(id)).forEach(x => { const n = x.ppl.length, unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) / n)}${x.u || ''}`); });
+  ids.forEach(id => { out.push(mWho(id).name + '：'); const mine = b.items.filter(x => (x.ppl || []).includes(id));
+    mine.forEach(x => { const n = x.ppl.length, unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) / n)}${x.u || ''}`); });   /* 品項顯示原價，折扣寫在下面 */
+    discNoteLines(b, mine.map(x => x.id)).forEach(t => out.push(t));
     (b.odisc || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：-${ntd(d.amt / d.ppl.length)}`));
     (b.fees || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：${ntd(d.amt / d.ppl.length)}`));
     out.push(`小計：${ntd(c.per[id])}`); });

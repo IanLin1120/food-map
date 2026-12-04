@@ -497,7 +497,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         ${r0 && Object.keys(r.settled || {}).length ? `<div class="acSetl">${Object.keys(r.settled).map(p => `<div class="row" style="gap:.5rem"><span class="grow">✓ 已和 ${esc(aWho(p).name)} 結清</span><button class="btn sm" data-unst="${p}">改回未結清</button></div>`).join('')}</div>` : ''}
         <div class="field" style="margin-top:.7rem"><label class="row" style="gap:.4rem"><span class="grow">備註／消費明細</span></label>${tr ? '' : `<div class="acRow3"><button class="btn" data-a="billEd">${r.bill && (r.bill.items || []).length ? '編輯品項' : '輸入品項'}</button><button class="btn" data-a="upBill">上傳照片</button><button class="btn" data-a="accExp">匯出</button></div>`}<textarea id="acNote" rows="${Math.min(10, Math.max(3, String(r.note || '').split('\n').length + 1))}" placeholder="例如：\n鮮奶 ×2  $95\n雞蛋  $60">${esc(r.note || '')}</textarea></div>
         ${tr ? '' : accInvHtml(r)}
-        <div class="lbl">圖片</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入圖片</small></button></div>
+        <div class="lbl">圖片・檔案</div><div class="acImgs">${r.imgs.map((id, i) => `<span class="acImg"><img data-img="${id}" data-i="${i}" alt=""><button data-rmimg="${i}" aria-label="移除">✕</button></span>`).join('')}${(r.files || []).map((f, i) => `<span class="acImg acFile"><button class="acFO" data-fopen="${i}"><b>${esc((docKind(f) === 'other' ? (f.name.split('.').pop() || '檔案') : docKind(f)).toUpperCase())}</b><small>${esc(f.name)}</small></button><button data-rmfile="${i}" aria-label="移除">✕</button></span>`).join('')}<button class="acImgAdd" data-a="addImg">＋<small>加入</small></button></div>
         ${r.type === 'out' ? `<div class="acSplit card"><div class="acSH"><b>🤝 分帳</b><small>${who.length ? '選了 ' + who.length + ' 人分' : '不分帳就不用選'}</small></div>
           <div class="lbl">誰付的錢</div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-payer="${u.id}" class="${payer === u.id ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}</div>
           <div class="lbl">誰要分（點選）</div><div class="whoRow pplGrid">${accPeople().map(u => `<button data-who="${u.id}" class="${who.includes(u.id) ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}<button data-a="addP">＋ 新增</button></div>
@@ -526,6 +526,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.kind && !d.a) { acctPickerHtml.k[d.key] = d.kind; const L = DB.acc.accts.filter(x => x.kind === d.kind); r[d.key] = L.length === 1 ? L[0].id : (L.some(x => x.id === r[d.key]) ? r[d.key] : ''); if (!L.length) { const a = await newAcct(d.kind); if (a) r[d.key] = a.id; } draw(); return; }
       if (d.acct) { r[d.key] = d.acct; const ac = accAcct(d.acct); if (ac && ac.kind === 'pay') r[d.key === 'to' ? 'fund2' : 'fund'] = ac.fund || ''; draw(); return; }
       if (d.fund) { r[d.fk] = d.fund; draw(); return; }
+      if (d.rmfile != null) { if (!await ask('從這筆記帳移除這個檔案？', '移除', true)) return; const f = r.files.splice(+d.rmfile, 1)[0]; if (f && (!r0 || !(r0.files || []).some(x => x.id === f.id))) imgDel(f.id); draw(); return; }
+      if (d.fopen != null) { const f = r.files[+d.fopen]; const bl = f && await imgBlob(f.id); if (bl) { try { const pth = await saveFile(f.name, new Blob([bl], {type: f.type})); toast(IS_APP ? '已存到「下載」資料夾：' + pth : '已下載 ' + f.name, 4000); } catch (er) { toast('❌ ' + er.message); } } return; }
       if (d.rmimg != null) { if (!await ask('從這筆記帳移除這張圖片？', '移除', true)) return; const id = r.imgs.splice(+d.rmimg, 1)[0]; if (!r0 || !(r0.imgs || []).includes(id)) imgDel(id); draw(); return; }
       if (d.payer) { r.payer = d.payer; if (!who.includes(d.payer) && who.length) who.push(d.payer); draw(); return; }
       if (d.who) { const i = who.indexOf(d.who); if (i >= 0) who.splice(i, 1); else who.push(d.who); who = sortIds(who); draw(); return; }
@@ -536,12 +538,13 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'pinP') { if (await accPinStore(r.payee)) draw(); }
       else if (a === 'payee') { const p = await pickPayee(r.type, r.payee); if (p === undefined) return; r.payee = p ? p.n : ''; if (p && p.cat && catFind(r.type, p.cat).p) r.cat = p.cat; openP = ''; draw(); }
       else if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { r[d.key] = ac.id; draw(); } }
-      else if (a === 'addImg') { const fs = await pickImages(true); if (!fs.length) return; busy('加入圖片…'); try { for (const f of fs) r.imgs.push(await imgStore(f, 2000)); } finally { busy(false); } draw(); }
+      else if (a === 'addImg') { const fs = await pickDocs(true); if (!fs.length) return; busy('加入中…'); try { const o = await storePicked(fs, 2000); r.imgs.push(...o.imgs); r.files = (r.files || []).concat(o.files); } catch (er) { toast('❌ ' + er.message, 5000); } finally { busy(false); } draw(); }
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
       else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; if (r.bill && (r.bill.items || []).length) accExport(r); else accNoteExport(r); }
-      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickImages(true); if (!fs.length) return; busy('存入圖片中…'); const im = []; try { for (const f of fs) im.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message); return; }
-        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im}; busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickDocs(true); if (!fs.length) return; busy('存入檔案中…'); let im = [], fl = []; try { ({imgs: im, files: fl} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im, docs: fl}; r.files = (r.files || []).concat(fl); busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+        if (jj && jj.sal) { r.imgs = (r.imgs || []).concat(im); r.type = 'in'; r.note = salNote(jj); if (jj.store) r.payee = jj.store; const c = salCat(); if (c) r.cat = c; expr = String(jj.sal.net || ''); draw(); toast('✅ 讀到薪資單，已用薪資模板整理'); return; }   /* 薪資單 */
         if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); return; }   /* 水費、電費、電話費帳單 */
         await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'way') { r.way = t.dataset.w; if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
@@ -703,7 +706,7 @@ function accGuessCat(b) {
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 消費方式：${b.way || '現場消費'}`, ''];
   if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
-  (b.items || []).forEach(x => { const unit = (numP(x.amt) - (c.itemDisc[x.id] || 0)) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}${x.u || ''}`); });
+  (b.items || []).forEach(x => { const unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}${x.u || ''}`); }); discNoteLines(b).forEach(t => out.push(t));
   (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
 }
 /* 記帳的分帳明細 → 匯出（和日常點餐的匯出一樣：三種模板、加上金額、複製文字、Excel） */
@@ -1322,16 +1325,20 @@ function accInvHtml(r) { const v = r.inv ? (DB.invs || {})[r.inv] : null;
     <div class="acInvB"><button class="btn pri" data-a="invQr">🔳 發票 QR Code</button>${v ? '<button class="btn" data-a="invOpen">查看發票</button>' : ''}<button class="btn" data-a="invPick">換一張</button><button class="btn danger" data-a="invRm">拿掉</button></div></div>`; }
 /* 依財政部電子發票 QR Code 格式產生左右兩個碼：左邊放發票號碼、日期、隨機碼、金額、統編和前幾個品項，右邊放剩下的品項。
    加密驗證欄位只有開立發票的店家能產生，這裡填 0，所以只給「日日帳本」或一般掃描讀取資料用，不能拿去對獎或歸戶。 */
+/* 發票上的折扣：寫出套用的品項（組合價看得出是哪幾項） */
+function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []).length || (v.fees || []).length ? v : (r && r.bill) || {}, its = (src.items || []).length ? src.items : (v.items || []);
+  const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return L.length ? `${d.n}(${L.join('+')}${d.kind === 'bundle' ? ` 組合價$${d.val}` : ''})` : d.n; };
+  return (src.disc || []).map(d => ({n: nm(d), amt: -(+d.amt || 0)})).concat((src.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (src.fees || []).map(d => ({n: d.n, amt: +d.amt || 0}))).filter(x => x.amt); }
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   const tot = Math.round(numP(v.total) || +r.amt || 0), hx = n => n.toString(16).toUpperCase().padStart(8, '0');
   let items = (v.items || []).filter(x => +x.amt > 0).map(x => ({n: x.n, q: x.q || 1, p: x.p != null ? x.p : r2((+x.amt || 0) / (x.q || 1))}));
   if (!items.length) items = ((r.bill && r.bill.items) || r.items || []).map(x => ({n: x.n, q: x.q || 1, p: r2((+x.amt || 0) / (x.q || 1))}));
-  const clean = t => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, 30), seg = items.map(x => `${clean(x.n)}:${x.q}:${x.p}`);
+  const clean = (t, n) => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, n || 30), seg = items.map(x => `${clean(x.n)}:${x.q}:${x.p}`).concat(invDiscRows(v, r).map(x => `${clean(x.n, 60)}:1:${r2(x.amt)}`));   /* 折扣也寫進 QR（負的金額） */
   const head = `${no}${roc}${(v.rnd || '0000').slice(0, 4).padStart(4, '0')}${hx(tot)}${hx(tot)}00000000${/^\d{8}$/.test(v.sellerId || '') ? v.sellerId : '00000000'}${'0'.repeat(24)}`;
   const enc = new TextEncoder(); let left = [], used = enc.encode(head).length + 30; for (const g of seg) { const n = enc.encode(g).length + 1; if (left.length && used + n > 230) break; left.push(g); used += n; }
   const right = seg.slice(left.length);
-  return {L: `${head}:**********:${left.length}:${items.length}:1:${left.join(':')}`, R: '**' + (right.length ? right.join(':') : ''), n: items.length}; }
+  return {L: `${head}:**********:${left.length}:${seg.length}:1:${left.join(':')}`, R: '**' + (right.length ? right.join(':') : ''), n: seg.length}; }
 function qrSvgStr(t, sz = 240) { const q = qrcode(0, 'L'); q.addData(unescape(encodeURIComponent(t))); q.make(); const n = q.getModuleCount(), c = sz / (n + 4); let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${((x + 2) * c).toFixed(2)} ${((y + 2) * c).toFixed(2)}h${c.toFixed(2)}v${c.toFixed(2)}h-${c.toFixed(2)}z`;
   return `<svg viewBox="0 0 ${sz} ${sz}" class="qrSvg"><rect width="${sz}" height="${sz}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
@@ -1339,7 +1346,7 @@ function accInvQr(r) { invQrCard(r.inv, r); }
 /* 發票證明聯卡片：QR Code＋購物明細條列，可以存成 PNG。記帳、發票區、分帳都能打開（r 可省略，直接用發票資料） */
 function invQrData(no, r) { const v = (DB.invs || {})[no] || {}; r = r || {inv: no, d: v.date || ymd(new Date()), t: v.time || '', amt: numP(v.total) || 0, payee: v.seller ? invSeller(v) : '', items: []};
   const its = (v.items || []).length ? (v.items || []).map(x => ({n: x.n, q: x.q || 1, amt: +x.amt || 0})) : ((r.bill && r.bill.items) || r.items || []).map(x => ({n: x.n, q: x.q || 1, amt: +x.amt || 0}));
-  const ds = (v.disc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})).concat((v.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (v.fees || []).map(d => ({n: d.n, amt: +d.amt || 0})));
+  const ds = invDiscRows(v, r);
   const d = new Date((v.date || r.d) + 'T00:00:00'), y = d.getFullYear() - 1911, m = d.getMonth() + 1, a = m % 2 ? m : m - 1;
   return {v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
 function invCardHtml(D) { const {v, r, its, ds, Q} = D, f = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100).toLocaleString('en-US');
@@ -1423,21 +1430,35 @@ function accOutBreak() { const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).pa
 function accNewMenu() {
   const sh = sheet({title: '＋ 記一筆', html: `<div class="optCards">
     <button class="optCard" data-o="man"><span class="ocI">✏️</span><span class="ocT"><b>記一筆</b><small>手動輸入，也可以分帳</small></span><span class="chev">›</span></button>
-    <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>拍收據或截圖，AI 讀品項</small></span><span class="chev">›</span></button></div>`});
+    <button class="optCard" data-o="up"><span class="ocI">📷</span><span class="ocT"><b>上傳明細</b><small>收據、帳單、薪資單（圖片、PDF、Word、Excel）</small></span><span class="chev">›</span></button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
 /* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
 async function accUpload(fs0, p) {
   if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
-  const fs = fs0 && fs0.length ? fs0 : await pickImages(true); if (!fs.length) return;
-  busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; }
-  const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
+  const fs = fs0 && fs0.length ? fs0 : await pickDocs(true); if (!fs.length) return;
+  busy('存入檔案中…'); let imgs = [], docs = []; try { ({imgs, files: docs} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
+  const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, docs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
   try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  if (j.sal) { busy(false); buzz(40); return salToAcc(b, j); }   /* 薪資單 → 薪資模板 */
   if (j.util) { busy(false); buzz(40); return utilToAcc(b, j); }   /* 水費、電費、電話費帳單 → 用帳單模板記帳 */
   busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000); await nameFixAsk(b);
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* ---------- 薪資單模板：先收入、再扣款、實發，最後請假和參考數字 ---------- */
+function salNote(j) { const s = j.sal, fm = n => money(n), tin = s.inc.reduce((t, x) => t + x.amt, 0), tde = s.ded.reduce((t, x) => t + x.amt, 0), net = s.net || tin - tde;
+  const L = [`💰 薪資・${s.month ? `${+s.month.slice(0, 4)}年${+s.month.slice(5, 7)}月` : ''}`]; if (j.store) L.push(`🏢 ${j.store}`);
+  L.push('', '收入：'); s.inc.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  ${fm(x.amt)}`)); L.push(`收入合計：${fm(tin)}`);
+  if (s.ded.length) { L.push('', '扣款：'); s.ded.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  -${fm(x.amt)}`)); L.push(`扣款合計：-${fm(tde)}`); }
+  L.push('', `實發金額：${fm(net)}`); if (s.net && Math.abs(tin - tde - s.net) > 1) L.push(`（收入合計－扣款合計＝${fm(tin - tde)}，和實發不同，請核對）`);
+  if (s.leave.length) L.push('', `請假：${s.leave.map(x => `${x.n} ${x.h} 小時`).join('、')}`); if (s.ot.length) L.push(`加班：${s.ot.map(x => `${x.n} ${x.h} 小時`).join('、')}`);
+  if (s.other.length) { L.push('', '其他：'); s.other.forEach(x => L.push(`${x.n}  ${fm(x.v)}`)); } return L.join('\n'); }
+const salCat = () => { let c = ''; (DB.acc.cats.in || []).forEach(p => (p.subs || []).forEach(s => { if (!c && /薪/.test(s.n)) c = s.id; })); if (!c) (DB.acc.cats.in || []).forEach(p => { if (!c && /薪/.test(p.n)) c = (p.subs && p.subs[0] && p.subs[0].id) || p.id; }); return c; };
+async function salToAcc(b, j) { const s = j.sal, net = s.net || s.inc.reduce((t, x) => t + x.amt, 0) - s.ded.reduce((t, x) => t + x.amt, 0);
+  const x = {type: 'in', d: Acc.day || ymd(new Date()), t: '', amt: Math.round(net * 100) / 100, payee: j.store || '薪資', cat: salCat(), note: salNote(j), items: [], imgs: (b.imgs || []).slice(), files: (b.docs || []).slice()};
+  toast(`✅ 讀到${s.month ? ' ' + +s.month.slice(5, 7) + ' 月' : ''}薪資單，實發 ${money(net)}`, 3000);
+  const r = await accEdit(null, x); if (!r) { for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); for (const f of x.files) imgDel(f.id); } }
 /* ---------- 水費／電費／電話費帳單模板 ---------- */
 const UTIL_IC = {水費: '💧', 電費: '💡', 電話費: '📱'};
 /* 我的手機號碼：帳單上被遮住的門號（0921*8*5*5）用記下的號碼猜出完整號碼 */
@@ -1468,7 +1489,7 @@ function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.rep
 async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;
   let cat = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s => { if (!cat && (s.n === u.kind || (u.kind === '電話費' && /電話|網路|手機|電信/.test(s.n)))) cat = s.id; }));
   const d = u.paid || (u.status === '待繳費' ? ymd(new Date()) : '') || (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : '') || Acc.day || ymd(new Date());
-  const note = utilNote(j); const x = {type: 'out', d, t: j.time || '', amt: tot, payee: j.store || u.kind, cat, note, items: (j.items || []).filter(i => i.amount).map(i => ({n: i.name, amt: i.amount, q: 1, ppl: []})), imgs: (b.imgs || []).slice(), util: u};
+  const note = utilNote(j); const x = {type: 'out', d, t: j.time || '', amt: tot, payee: j.store || u.kind, cat, note, items: (j.items || []).filter(i => i.amount).map(i => ({n: i.name, amt: i.amount, q: 1, ppl: []})), imgs: (b.imgs || []).slice(), files: (b.docs || []).slice(), util: u};
   toast(`✅ 讀到${u.kind}帳單 ${money(tot)}，已用帳單模板整理`, 3000);
   const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }
 /* ---------- 🍱 記日常 的兩個選項 ---------- */

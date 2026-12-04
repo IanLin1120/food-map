@@ -1754,3 +1754,5 @@ body.amFullOn #accMList{display:none}
 .acWay{margin:.2rem 0 .3rem}.acWay .ebWay{margin:0}
 .acRow3{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.5rem}.acRow3 .btn{padding:.6rem .2rem;white-space:nowrap}
 .ivNote{white-space:pre-wrap;padding:.8rem .95rem;font-size:.9rem;line-height:1.55;overflow-wrap:anywhere}
+.acFile{background:var(--surface-2);border:1px solid var(--border)}.acFO{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;border:0;background:none;padding:.4rem;color:var(--text)}
+.acFO b{font-size:.95rem;color:var(--accent);letter-spacing:.04em}.acFO small{font-size:.66rem;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
