@@ -326,6 +326,30 @@ async function docText(blob, name) { const k = docKind({name, type: blob.type}),
   if (k === 'xlsx') { const z = await unzipEntries(buf, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n)), ss = [...(z['xl/sharedStrings.xml'] || '').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlTxt(m[1]));
     return Object.keys(z).filter(n => /sheet\d+/.test(n)).sort().map(n => [...z[n].matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)].map(rw => [...rw[1].matchAll(/<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)].map(c => { const v = ((c[2] || '').match(/<v>([\s\S]*?)<\/v>/) || [])[1], t = (c[1].match(/t="(\w+)"/) || [])[1]; return t === 's' ? ss[+v] || '' : t === 'inlineStr' ? xmlTxt(c[2] || '') : v != null ? xmlTxt(v) : ''; }).join('\t')).join('\n')).join('\n\n'); }
   return ''; }
+/* 檔案圖示：PDF／Word／Excel／文字，大地色系 */
+const FILE_IC = {pdf: ['#b0573f', '#f3dfd6'], docx: ['#4f6d8a', '#dde6ee'], xlsx: ['#5e7d43', '#e1eadb'], txt: ['#8a6a4a', '#efe5d8'], other: ['#8b8072', '#ebe6de']};
+function fileIcon(f) { const k = docKind(f), [c, bg] = FILE_IC[k] || FILE_IC.other;
+  const g = k === 'xlsx' ? `<rect x="13" y="25" width="22" height="15" rx="1.5" fill="none" stroke="${c}" stroke-width="1.8"/><path d="M13 30h22M13 35h22M20.5 25v15M27.5 25v15" stroke="${c}" stroke-width="1.6"/>`
+    : k === 'pdf' ? `<path d="M15 39c3-6 6-12 7.5-17 .8-2.6-1.8-3.2-2-.6-.4 4 4.8 10.5 10.8 12.6 2.6.9 3.4-1.8.6-2.2-4.8-.7-12.4 2.5-16 6.5-1.6 1.8.2 3 1.4 1.2" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+    : k === 'docx' ? `<path d="M14 25h20M14 30h20M14 35h20M14 40h12" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`
+    : `<path d="M15 27h18M15 32h18M15 37h11" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+  return `<svg class="fIc" viewBox="0 0 48 52" aria-hidden="true"><path d="M10 3h20l11 11v32a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="${bg}" stroke="${c}" stroke-width="2"/><path d="M30 3v8a3 3 0 0 0 3 3h8" fill="#fff8" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><rect x="7" y="8" width="5" height="9" rx="1" fill="${c}" opacity=".9"/>${g}</svg>`; }
+/* 打開檔案：PDF 一頁一頁顯示、Word 顯示文字、Excel／CSV 顯示表格；可以下載 */
+let pdfjsP = null;
+function loadPdfJs() { if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib); if (pdfjsP) return pdfjsP; const V = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  pdfjsP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = V + 'pdf.min.js'; s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = V + 'pdf.worker.min.js'; res(window.pdfjsLib); } catch (e) { rej(e); } }; s.onerror = () => { pdfjsP = null; rej(new Error('PDF 閱讀元件載入失敗，請確認網路')); }; document.head.appendChild(s); }); return pdfjsP; }
+async function fileView(f) { const bl = await imgBlob(f.id); if (!bl) { toast('找不到這個檔案'); return; } const blob = new Blob([bl], {type: f.type}), k = docKind(f);
+  const sh = sheet({title: f.name, full: true, foot: '<button class="btn pri block" data-a="dl">📥 下載到手機</button>'}); sh.body.innerHTML = `<div class="fvBox"><div class="empty">讀取中…</div></div>`; const box = $('.fvBox', sh.body);
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="dl"]')) return; buzz(12); try { const p = await saveFile(f.name, blob); toast(IS_APP ? '已存到「下載」資料夾：' + p : '已下載 ' + f.name, 4000); } catch (er) { toast('❌ ' + er.message); } };
+  try {
+    if (k === 'pdf') { const lib = await loadPdfJs(), doc = await lib.getDocument({data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true, standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/'}).promise;   /* 中文 PDF 需要字型對照表 */ box.innerHTML = '';
+      for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i), w = box.clientWidth || 340, v0 = pg.getViewport({scale: 1}), sc = w / v0.width * Math.min(2.5, devicePixelRatio || 2), vp = pg.getViewport({scale: sc});
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.className = 'fvPg'; box.appendChild(c); await pg.render({canvasContext: c.getContext('2d'), viewport: vp}).promise; } }
+    else if (k === 'xlsx' || (k === 'txt' && /\.csv$/i.test(f.name))) { const tx = k === 'xlsx' ? await docText(blob, f.name) : await blob.text(), sep = k === 'xlsx' ? '\t' : /\t/.test(tx) ? '\t' : ',';
+      box.innerHTML = tx.split('\n\n').map(sec => `<div class="fvTW"><table class="fvT">${sec.split('\n').filter(r => r.trim()).map((r, i) => `<tr>${r.split(sep).map(c => i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('') || '<div class="empty">檔案沒有內容</div>'; }
+    else if (k === 'docx' || k === 'txt') { const tx = k === 'docx' ? await docText(blob, f.name) : await blob.text(); box.innerHTML = `<div class="fvTx">${esc(tx.trim()) || '（檔案沒有文字）'}</div>`; }
+    else box.innerHTML = `<div class="empty">${fileIcon(f)}<br>這種檔案沒辦法在這裡預覽，可以下載到手機打開</div>`;
+  } catch (er) { box.innerHTML = `<div class="empty">${fileIcon(f)}<br>${esc(er.message || '無法讀取')}<br><span class="small">可以下載到手機打開</span></div>`; } }
 const blobB64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); });
 
 /* ---------- 圖片檢視（雙指縮放、左右滑動切換；items = [{id, label}]，第一張是最新版本） ---------- */
