@@ -601,8 +601,12 @@ function ptFix(b, oldAmt, quiet) {
 /* ---------- 匯出（點餐模板二的格式） ---------- */
 /* 品項折扣說明：「組合優惠(A＋B)：組合價 $49，原價 $60，折 -$11」；只列有套用到 ids 品項的 */
 function discNoteLines(b, ids) { const its = b.items || [];
-  return (b.disc || []).filter(d => (d.items || []).some(i => !ids || ids.includes(i)) && +d.amt).map(d => { const L = its.filter(x => (d.items || []).includes(x.id)), orig = L.reduce((t, x) => t + numP(x.amt), 0);
-    return `${d.n}(${L.map(x => tn(x.n)).join('＋')})：${d.kind === 'bundle' ? `組合價 ${ntd(d.val)}，原價 ${ntd(orig)}，` : d.kind === 'pct' ? `${discLabel(d)}，` : ''}折 -${ntd(d.amt)}`; }); }
+  return (b.disc || []).filter(d => (d.items || []).some(i => !ids || ids.includes(i)) && +d.amt).map(d => { const L = its.filter(x => (d.items || []).includes(x.id));
+    return `${d.n}(${L.map(x => tn(x.n)).join('+')})：${discHow(d)}`; }); }
+/* 折扣方式寫清楚：組合價 NT$ 49、8折、折 NT$ 10 */
+const discHow = d => d.kind === 'bundle' ? `組合價 ${ntd(d.val)}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折(折 ${ntd(d.amt)})` : `折 ${ntd(d.amt)}`;
+/* 備註裡的括號一律用半形，括號旁不留空白 */
+const noteParen = s => String(s).replace(/（/g, '(').replace(/）/g, ')').replace(/[ \t\u3000]+\(/g, '(').replace(/\([ \t\u3000]+/g, '(').replace(/[ \t\u3000]+\)/g, ')');
 function billBlock(b) {
   const c = billCalc(b), out = [billStore(b) + (b.way && !/實體/.test(b.way) ? '(' + b.way + ')' : '') + (b.time ? ' ' + b.time : '')], ids = pOrder(Object.keys(c.per));
   ids.forEach(id => { out.push(mWho(id).name + '：'); const mine = b.items.filter(x => (x.ppl || []).includes(id));
@@ -612,7 +616,7 @@ function billBlock(b) {
     (b.fees || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：${ntd(d.amt / d.ppl.length)}`));
     out.push(`小計：${ntd(c.per[id])}`); });
   if (c.unassigned) out.push(`(還沒分配：${ntd(c.unassigned)})`);
-  out.push(`合計：${ntd(c.computed)}`); return out;
+  out.push(`合計：${ntd(c.computed)}`); return out.map(noteParen);
 }
 function openShopExport(k, bid) {
   const bs = dayBills(k); if (!bs.length) { toast('這天沒有消費明細'); return; } let sel = bid || 'all';

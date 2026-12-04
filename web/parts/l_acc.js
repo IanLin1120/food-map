@@ -705,9 +705,9 @@ function accGuessCat(b) {
 /* 分帳明細 → 備註（日常「模板二」的寫法：每個人列自己的品項和小計；平台費、包材費、整單折扣照分帳方式分攤） */
 function accNoteFromBill(b) {
   const c = billCalc(b), ids = pOrder(Object.keys(c.per)), out = [`🏪 ${billStore(b) || '消費明細'}${b.time ? ' ' + b.time : ''}`, `🛒 消費方式：${b.way || '現場消費'}`, ''];
-  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return out.join('\n'); }
+  if (ids.length) { const L = billBlock(b); out.push(...L.slice(1)); return noteParen(out.join('\n')); }
   (b.items || []).forEach(x => { const unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${x.q || 1}${x.u || ''}`); }); discNoteLines(b).forEach(t => out.push(t));
-  (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return out.join('\n');
+  (b.odisc || []).forEach(d => out.push(`${d.n}：-${ntd(d.amt)}`)); (b.fees || []).forEach(d => out.push(`${d.n}：${ntd(d.amt)}`)); out.push(`合計：${ntd(c.computed)}`); return noteParen(out.join('\n'));
 }
 /* 記帳的分帳明細 → 匯出（和日常點餐的匯出一樣：三種模板、加上金額、複製文字、Excel） */
 function accBillMeal(r) { const b = r.bill || {}, its = b.items || [], ids = sortIds([...new Set(its.flatMap(x => x.ppl || []))]);
@@ -1327,7 +1327,7 @@ function accInvHtml(r) { const v = r.inv ? (DB.invs || {})[r.inv] : null;
    加密驗證欄位只有開立發票的店家能產生，這裡填 0，所以只給「日日帳本」或一般掃描讀取資料用，不能拿去對獎或歸戶。 */
 /* 發票上的折扣：寫出套用的品項（組合價看得出是哪幾項） */
 function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []).length || (v.fees || []).length ? v : (r && r.bill) || {}, its = (src.items || []).length ? src.items : (v.items || []);
-  const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return L.length ? `${d.n}(${L.join('+')}${d.kind === 'bundle' ? ` 組合價$${d.val}` : ''})` : d.n; };
+  const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return `${d.n}${L.length ? `(${L.join('+')})` : ''}：${d.kind === 'bundle' ? `組合價$${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折` : `折$${r2(+d.amt || 0)}`}`; };
   return (src.disc || []).map(d => ({n: nm(d), amt: -(+d.amt || 0)})).concat((src.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (src.fees || []).map(d => ({n: d.n, amt: +d.amt || 0}))).filter(x => x.amt); }
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
@@ -1446,12 +1446,18 @@ async function accUpload(fs0, p) {
   const k = (j.date && /^\d{4}-\d{2}-\d{2}$/.test(j.date)) ? j.date : (Acc.day || ymd(new Date()));
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
+/* v3.52.2：以前的明細備註重新整理（組合價只寫組合價、折扣寫出方式、括號用半形）；備註後面自己加的文字保留 */
+function noteFix52() { if (DB.scfg.noteFix52) return; let n = 0;
+  (DB.acc && DB.acc.recs || []).forEach(r => { if (!r.note) return; let t = r.note;
+    if (r.bill && (r.bill.items || []).length && /^🏪 /.test(t) && /合計：/.test(t)) { const lines = t.split('\n'), k = lines.findIndex(x => /^合計：/.test(x)); if (k >= 0) { const head = noteParen(accNoteFromBill(r.bill)); t = [head].concat(lines.slice(k + 1)).join('\n'); } }
+    t = t.replace(/(組合價 NT\$ ?[\d,.]+)，原價 NT\$ ?[\d,.]+，折 -NT\$ ?[\d,.]+/g, '$1'); t = noteParen(t); if (t !== r.note) { r.note = t; n++; } });
+  DB.scfg.noteFix52 = 1; saveScfg(); if (n) saveAcc(); }
 /* ---------- 薪資單模板：先收入、再扣款、實發，最後請假和參考數字 ---------- */
 function salNote(j) { const s = j.sal, fm = n => money(n), tin = s.inc.reduce((t, x) => t + x.amt, 0), tde = s.ded.reduce((t, x) => t + x.amt, 0), net = s.net || tin - tde;
   const L = [`💰 薪資・${s.month ? `${+s.month.slice(0, 4)}年${+s.month.slice(5, 7)}月` : ''}`]; if (j.store) L.push(`🏢 ${j.store}`);
-  L.push('', '收入：'); s.inc.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  ${fm(x.amt)}`)); L.push(`收入合計：${fm(tin)}`);
-  if (s.ded.length) { L.push('', '扣款：'); s.ded.forEach(x => L.push(`${x.n}${x.free ? '（免稅）' : ''}  -${fm(x.amt)}`)); L.push(`扣款合計：-${fm(tde)}`); }
-  L.push('', `實發金額：${fm(net)}`); if (s.net && Math.abs(tin - tde - s.net) > 1) L.push(`（收入合計－扣款合計＝${fm(tin - tde)}，和實發不同，請核對）`);
+  L.push('', '收入：'); s.inc.forEach(x => L.push(`${x.n}${x.free ? '(免稅)' : ''}  ${fm(x.amt)}`)); L.push(`收入合計：${fm(tin)}`);
+  if (s.ded.length) { L.push('', '扣款：'); s.ded.forEach(x => L.push(`${x.n}${x.free ? '(免稅)' : ''}  -${fm(x.amt)}`)); L.push(`扣款合計：-${fm(tde)}`); }
+  L.push('', `實發金額：${fm(net)}`); if (s.net && Math.abs(tin - tde - s.net) > 1) L.push(`(收入合計－扣款合計＝${fm(tin - tde)}，和實發不同，請核對)`);
   if (s.leave.length) L.push('', `請假：${s.leave.map(x => `${x.n} ${x.h} 小時`).join('、')}`); if (s.ot.length) L.push(`加班：${s.ot.map(x => `${x.n} ${x.h} 小時`).join('、')}`);
   if (s.other.length) { L.push('', '其他：'); s.other.forEach(x => L.push(`${x.n}  ${fm(x.v)}`)); } return L.join('\n'); }
 const salCat = () => { let c = ''; (DB.acc.cats.in || []).forEach(p => (p.subs || []).forEach(s => { if (!c && /薪/.test(s.n)) c = s.id; })); if (!c) (DB.acc.cats.in || []).forEach(p => { if (!c && /薪/.test(p.n)) c = (p.subs && p.subs[0] && p.subs[0].id) || p.id; }); return c; };
@@ -1483,7 +1489,7 @@ function utilNote(j) { const u = j.util, fm = n => money(n), md = s => s ? s.rep
   if (u.period) L.push(`📅 計費期間：${md(u.period)}`);
   if (u.usage && u.kind === '水費') { const wf = (j.items || []).find(x => /^用水費/.test(x.name)), av = u.avg || (wf && wf.amount ? Math.round(wf.amount / u.usage * 100) / 100 : '');   /* 每度平均＝用水費 ÷ 度數 */
     L.push(`📊 用量：${u.usage} 度`); if (u.mNow) L.push(`(本期指針 ${u.mNow}${u.mPrev ? ` / 上期 ${u.mPrev}` : ''})`); if (av) L.push(`每度平均 ${av} 元`); }
-  else if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `（本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''}）` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
+  else if (u.usage) L.push(`📊 用量：${u.usage} 度${u.mNow ? `(本期指針 ${u.mNow}${u.mPrev ? `／上期 ${u.mPrev}` : ''})` : ''}${u.avg ? `・每度平均 ${u.avg} 元` : ''}`);
   const its = u.kind === '水費' ? (j.items || []).filter(x => x.amount && x.name !== u.kind) : []; if (its.length) { L.push('', '費用明細：'); its.forEach(x => L.push(`${x.name}  ${fm(x.amount)}`)); if (u.formula) L.push(`計算式：${u.formula.replace(/\*/g, '×')}`); }
   L.push(`應繳總金額：${fm(j.total || (j.items || []).reduce((t, x) => t + x.amount, 0))}`); return L.join('\n'); }
 async function utilToAcc(b, j) { const u = j.util, tot = Math.round((j.total || (j.items || []).reduce((t, x) => t + x.amount, 0)) * 100) / 100;

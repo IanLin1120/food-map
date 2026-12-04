@@ -394,12 +394,24 @@ function discCalc(v, d) {
   return Math.abs(+d.amt || val || 0);
 }
 const discLabel = d => d.kind === 'bundle' ? `組合價 $${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val} 折` : '';
+/* 折扣名稱清單（可以新增、改名、刪除、排序） */
+const discPresets = () => { if (!DB.scfg.discP) { DB.scfg.discP = [...new Set(['鮮食促', '組合優惠', '第二件折扣', '會員折扣'].concat(DB.scfg.invDisc || []))].filter(n => !/乳酸菌主食貓餐包|珍珠免費加/.test(n)); saveScfg(); } return DB.scfg.discP; };
+function discPresetManage() {
+  return new Promise(res => { const L = discPresets(), sh = sheet({title: '🏷️ 折扣名稱', full: true, foot: '<button class="btn pri block" data-a="add">＋ 新增折扣名稱</button>', onClose() { res(); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">點名稱改名，按 ✕ 刪除，按住 ☰ 拖曳排序（已經用過的明細不會改）</div><div class="msL dpL">${L.map((n, i) => `<div class="msR" data-i="${i}"><span class="grip"></span><button class="wyN grow" data-a="ren">${esc(n)}</button><button class="ic" data-a="del" style="color:var(--danger)">✕</button></div>`).join('') || '<div class="empty">沒有折扣名稱</div>'}</div>`;
+      sortable($('.dpL', sh.body), {item: '.msR', handle: '.grip', scroller: sh.body, onSort(a, b) { moveItem(L, a, b); saveScfg(); draw(); }}); };
+    draw();
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); const i = +t.closest('.msR').dataset.i;
+      if (t.dataset.a === 'ren') { const v = ((await askText('折扣名稱', L[i])) || '').trim().slice(0, 30); if (v) { L[i] = v; saveScfg(); } } else if (await ask(`刪除「${L[i]}」？`, '刪除', true)) { L.splice(i, 1); saveScfg(); } draw(); });
+    sh.foot.onclick = async e => { if (!e.target.closest('[data-a="add"]')) return; buzz(10); const v = ((await askText('折扣名稱', '', '例如 會員日、滿額折')) || '').trim().slice(0, 30); if (v && !L.includes(v)) { L.push(v); saveScfg(); draw(); } }; });
+}
 function invDiscEdit(v, k, title) {
   return new Promise(res => { invIds(v); v.disc = v.disc || []; const isNew = k < 0, d0 = isNew ? {n: '', kind: 'amt', val: '', items: []} : v.disc[k], sel = new Set(d0.items || []), its = (v.items || []).filter(x => +x.amt > 0);
     let kind = d0.kind || 'amt';
     const sh = sheet({title: (isNew ? '新增' : '編輯') + (title || '折扣'), full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
-    const presets = [...new Set(['鮮食促', '組合優惠', '第二件折扣', '會員折扣'].concat((DB.scfg.invDisc || [])))], hint = {amt: '例如 21（直接折掉的金額）', bundle: '例如 49（勾選的品項合起來賣多少錢）', pct: '例如 8 或 6.5（8 折、6.5 折）'};
-    sh.body.innerHTML = `<div class="whoRow presetRow" style="margin-bottom:.6rem">${presets.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    let presets = discPresets(), hint = {amt: '例如 21（直接折掉的金額）', bundle: '例如 49（勾選的品項合起來賣多少錢）', pct: '例如 8 或 6.5（8 折、6.5 折）'};
+    const pRow = () => `${presets.map(p => `<button data-p="${esc(p)}">${esc(p)}</button>`).join('')}<button class="pEd" data-pm="1">⚙️ 編輯</button>`;
+    sh.body.innerHTML = `<div class="whoRow presetRow" style="margin-bottom:.6rem">${pRow()}</div>
       <div class="field"><label>折扣名稱</label><input id="idN" value="${esc(d0.n)}" maxlength="40" placeholder="例如 鮮食促、組合優惠"></div>
       <div class="lbl">折扣方式</div><div class="dkSeg">${Object.entries(DK).map(([kk, t]) => `<button data-k="${kk}" class="${kk === kind ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="field"><label id="idL"></label><input id="idA" inputmode="decimal" value="${esc(d0.kind ? d0.val : d0.amt || '')}"></div>
@@ -413,7 +425,8 @@ function invDiscEdit(v, k, title) {
       $('#idR', sh.body).innerHTML = !c.items.length ? '<span class="warnT">請勾選套用的品項</span>' : !c.val ? '　' : `勾 ${c.items.length} 項・原價 ${money(orig)} → ${kind === 'amt' ? '' : `${kind === 'bundle' ? '組合價' : discLabel(c)} `}折扣 <b>-${money(dc)}</b>${c.items.length > 1 ? `（每項 -${money(dc / c.items.length)}）` : ''}`; };
     upd(); sh.body.addEventListener('input', upd);
     sh.body.addEventListener('change', e => { const c = e.target.closest('[data-id]'); if (!c) return; buzz(8); if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); upd(); });
-    sh.body.addEventListener('click', e => { const t = e.target.closest('[data-p],[data-k]'); if (!t) return; buzz(8);
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-p],[data-k],[data-pm]'); if (!t) return; buzz(8);
+      if (t.dataset.pm) { await discPresetManage(); presets = discPresets(); $('.presetRow', sh.body).innerHTML = pRow(); return; }
       if (t.dataset.k) { kind = t.dataset.k; upd(); return; }
       $('#idN', sh.body).value = t.dataset.p; if (/組合/.test(t.dataset.p)) kind = 'bundle'; else if (/會員|第二件/.test(t.dataset.p)) kind = 'pct'; else if (kind === 'bundle') kind = 'amt'; upd(); });
     sh.foot.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
@@ -422,7 +435,7 @@ function invDiscEdit(v, k, title) {
       if (kind !== 'amt' && !c.items.length) { toast('組合價和打折要勾選套用的品項'); return; }
       const o = Object.assign({id: d0.id || 'v' + uid(), n}, c, d0.auto ? {auto: false} : {}); o.amt = discCalc(v, Object.assign({amt: c.val}, o)); if (kind === 'amt') o.amt = c.val;
       if (isNew) v.disc.push(o); else v.disc[k] = o;
-      if (!presets.includes(n)) { DB.scfg.invDisc = (DB.scfg.invDisc || []).concat(n).slice(-12); saveScfg(); } sh.close(); }; });
+      if (!presets.includes(n)) { presets.push(n); saveScfg(); } sh.close(); }; });
 }
 /* 名稱選擇：輸入關鍵字（任何位置都可以），列出以前用過的店名讓你選 */
 function nameHistory() {
