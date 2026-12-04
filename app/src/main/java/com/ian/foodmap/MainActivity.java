@@ -706,12 +706,15 @@ public class MainActivity extends Activity {
             camUri = null;
             boolean image = false;
             String[] acc = p.getAcceptTypes();
-            if (acc != null) for (String a : acc) if (a != null && a.startsWith("image/")) image = true;
+            boolean other = false;
+            if (acc != null) for (String a : acc) { if (a == null || a.isEmpty()) continue; for (String x : a.split(",")) { x = x.trim(); if (x.startsWith("image/")) image = true; else if (!x.isEmpty()) other = true; } }
             Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
             pick.addCategory(Intent.CATEGORY_OPENABLE);
-            pick.setType(image ? "image/*" : "*/*");
+            /* 圖片加文件（PDF、Word、Excel）一起選 */
+            if (image && other) { pick.setType("*/*"); pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/msword", "application/vnd.ms-excel", "text/csv", "text/plain", "text/comma-separated-values"}); }
+            else pick.setType(image ? "image/*" : "*/*");
             if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-            Intent chooser = Intent.createChooser(pick, image ? "選擇圖片或拍照" : "選擇檔案");
+            Intent chooser = Intent.createChooser(pick, image && other ? "選擇圖片或檔案" : image ? "選擇圖片或拍照" : "選擇檔案");
             if (image && Build.VERSION.SDK_INT >= 29) {
                 try {
                     ContentValues cv = new ContentValues();
