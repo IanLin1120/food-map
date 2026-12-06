@@ -285,6 +285,13 @@ function menuChoices(p, rg) {
     if (!o.og.some(g => /溫度|冰|熱/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: ['去冰', '溫', '熱'].map(n => ({n, p: ''})), drink: 1}]);
     if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([{label: '甜度', tag: '選一', L: ['正常糖', '微糖', '無糖'].map(n => ({n, p: ''})), drink: 1}]);
     if (topG.length) { o.og = o.og.concat(topG.map(g => Object.assign({}, g, {L: g.L.slice()}))); o.pid = p.id; usedTop = true; } });
+  /* 套餐配的飲料可以換，補差價：「脆薯+紅茶 $59」換奶茶（奶茶 $30－紅茶 $25）＝「脆薯+奶茶 $64」 */
+  { const DR_C = /飲|茶|咖啡|果汁|奶昔|豆漿|飲料/, SET_C = /套餐|組合|套組|超值|特餐|全餐/, pOf = o => { const v = o.v.filter(x => x.p !== '' && x.p != null).sort((a, b) => szRank(a.s) - szRank(b.s))[0]; return v ? numP(v.p) : null; };
+    const drinks = out.filter(o => o.t === 'item' && DR_C.test(o.rc || '') && !SET_C.test(o.rc || '') && !/[+＋]/.test(o.n) && pOf(o) != null && o.n.length >= 2);
+    if (drinks.length > 1) out.forEach(o => { if (o.t !== 'item' || !(SET_C.test(o.rc || '') || /[+＋]/.test(o.n) && SET_C.test(o.n)) || o.og.some(g => g.swap)) return;
+      const base = drinks.filter(d => o.n.includes(d.n)).sort((a, b) => b.n.length - a.n.length)[0]; if (!base) return; const bp = pOf(base);
+      const L = drinks.filter(d => d.n !== base.n && !o.n.includes(d.n)).map(d => ({n: d.n, p: Math.max(0, pOf(d) - bp) || ''})).sort((a, b) => numP(a.p) - numP(b.p)); if (!L.length) return;
+      o.og = [{label: '換飲料（補差價）', tag: '選一', L, swap: base.n}].concat(o.og); }); }
   const fin = []; out.forEach(o => { const tp = ct[o.rc]; if (tp && tp.size > 1 && o.t === 'item' && !o.og.some(g => /溫度/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: [...tp].map(n => ({n, p: ''}))}]);
     const keep = o.v.filter(v => !v.s || v.s === '一般' || isCol(o.rc, v.s));
     if (keep.length) fin.push(Object.assign({}, o, {v: keep.sort((a, b) => szRank(a.s) - szRank(b.s))}));
@@ -330,20 +337,20 @@ function pickOpts(o, v) {
     const sh = sheet({title: o.full + (v.s ? ` (${v.s})` : ''), foot: '<div class="grow ordTot" id="poT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">加入</button>', onClose() { if (!done) res(null); }});
     const hasTop = o.og.some(g => g.top); let topOK = hasTop && topAllowed(o);
     const tPrice = () => { const R = topRule(o), m = {}; let f = R.free; tsel.forEach(([gi, i]) => { const g = o.og[gi], p = numP(g.L[i].p); if (f > 0 && R.freeCats.includes(g.label)) { m[gi + ':' + i] = 0; f--; } else m[gi + ':' + i] = p; }); return m; };
-    const calc = () => { let add = 0; const names = [], tp = tPrice(); o.og.forEach((g, gi) => { if (g.top) return; ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); names.push(g.L[i].n); }); });
-      tsel.forEach(([gi, i]) => { const p = tp[gi + ':' + i]; add += p; names.push(o.og[gi].L[i].n + (p === 0 && numP(o.og[gi].L[i].p) ? '(免費)' : '')); }); return {add, names}; };
+    const calc = () => { let add = 0, swap = null; const names = [], tp = tPrice(); o.og.forEach((g, gi) => { if (g.top) return; ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); if (g.swap) swap = {from: g.swap, to: g.L[i].n}; else names.push(g.L[i].n); }); });
+      tsel.forEach(([gi, i]) => { const p = tp[gi + ':' + i]; add += p; names.push(o.og[gi].L[i].n + (p === 0 && numP(o.og[gi].L[i].p) ? '(免費)' : '')); }); return {add, names, swap}; };
     const draw = () => { const R = hasTop ? topRule(o) : null, tp = tPrice(); let firstTop = true;
       sh.body.innerHTML = o.og.map((g, gi) => { let head = '';
         if (g.top && firstTop) { firstTop = false; head = `<div class="poTopH"><b>🧋 加料</b><span class="grow small muted">${topOK ? [R.free ? `前 ${R.free} 份免費` : '', R.max ? `最多 ${R.max} 份` : '可加多份', tsel.length ? `已加 ${tsel.length}` : ''].filter(Boolean).join('・') : '這杯不能加料'}</span><button class="btn sm" data-a="topRule">⚙️ 規則</button></div>`; }
         if (g.top && !topOK) return head;
-        return head + `<div class="poG ${g.top ? 'top' : ''}"><div class="lbl">${esc(g.label)}${g.tag ? ` <span class="tag">${esc(g.tag)}</span>` : ''}</div><div class="whoRow">${g.multi ? '' : `<button data-g="${gi}" data-i="-1" class="${ch[gi][0] === -1 ? 'on' : ''}">不選</button>`}${g.L.map((r, i) => { const on = g.top ? tsel.some(([a, b]) => a === gi && b === i) : ch[gi].includes(i), pp = g.top && on ? tp[gi + ':' + i] : numP(r.p); return `<button data-g="${gi}" data-i="${i}" class="${on ? 'on' : ''}">${esc(r.n)}${g.top && on && pp === 0 && numP(r.p) ? ' <small>免費</small>' : numP(r.p) ? ` <small>+$${pp}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('');
-      const c = calc(); $('#poT', sh.foot).innerHTML = `單價 <b>${money(numP(v.p) + c.add)}</b>${c.names.length ? ' · ' + esc(c.names.join('，')) : ''}`; };
+        return head + `<div class="poG ${g.top ? 'top' : ''}"><div class="lbl">${esc(g.label)}${g.tag ? ` <span class="tag">${esc(g.tag)}</span>` : ''}</div><div class="whoRow">${g.multi ? '' : `<button data-g="${gi}" data-i="-1" class="${ch[gi][0] === -1 ? 'on' : ''}">${g.swap ? '不換（' + esc(g.swap) + '）' : '不選'}</button>`}${g.L.map((r, i) => { const on = g.top ? tsel.some(([a, b]) => a === gi && b === i) : ch[gi].includes(i), pp = g.top && on ? tp[gi + ':' + i] : numP(r.p); return `<button data-g="${gi}" data-i="${i}" class="${on ? 'on' : ''}">${esc(r.n)}${g.top && on && pp === 0 && numP(r.p) ? ' <small>免費</small>' : numP(r.p) ? ` <small>+$${pp}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('');
+      const c = calc(); $('#poT', sh.foot).innerHTML = `${c.swap ? esc(o.n.replace(c.swap.from, c.swap.to)) + ' · ' : ''}單價 <b>${money(numP(v.p) + c.add)}</b>${c.names.length ? ' · ' + esc(c.names.join('，')) : ''}`; };
     draw();
     sh.body.onclick = async e => { if (e.target.closest('[data-a="topRule"]')) { buzz(10); await topRuleEdit(o); topOK = topAllowed(o); if (!topOK) tsel = []; draw(); return; }
       const b = e.target.closest('[data-g]'); if (!b) return; const gi = +b.dataset.g, i = +b.dataset.i, g = o.og[gi]; buzz(8);
       if (g.top) { const k = tsel.findIndex(([a, c]) => a === gi && c === i); if (k >= 0) tsel.splice(k, 1); else { const R = topRule(o); if (R.max && tsel.length >= R.max) { buzz([20, 40, 20]); toast(`這間店每杯最多加 ${R.max} 份料`); return; } tsel.push([gi, i]); } draw(); return; }
       if (g.multi) { const k = ch[gi].indexOf(i); if (k >= 0) ch[gi].splice(k, 1); else if (g.max && ch[gi].length >= g.max) { buzz([20, 40, 20]); toast(`${g.label}最多選 ${g.max} 種，先取消一個再選`); return; } else ch[gi].push(i); } else ch[gi] = [i]; draw(); };
-    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const c = calc(); done = true; sh.close(); res({o: c.names.join('，'), add: c.add}); }; });
+    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const c = calc(); done = true; sh.close(); res({o: c.names.join('，'), add: c.add, swap: c.swap}); }; });
 }
 const xTags = x => `${x.s ? ` <span class="szT">${esc(x.s)}</span>` : ''}${x.o ? ` <span class="opT">${esc(x.o)}</span>` : ''}`;
 const xParen = x => { const a = [x.s, x.o].filter(Boolean); return a.length ? '(' + a.join('，') + ')' : ''; };
@@ -384,7 +391,7 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.rg != null) { rg = b.dataset.rg; draw(); }
     else if (b.dataset.cat != null) { const ox = ($('.ordCats', sh.body) || {}).scrollLeft || 0; cat = b.dataset.cat; draw(); const oc = $('.ordCats', sh.body); if (oc) { oc.scrollLeft = ox; const on = $('.chip.on', oc); if (on && (on.offsetLeft < oc.scrollLeft || on.offsetLeft + on.offsetWidth > oc.scrollLeft + oc.clientWidth)) oc.scrollLeft = on.offsetLeft - oc.clientWidth / 2 + on.offsetWidth / 2; } }   /* 分類列保持原本捲動位置 */
     else if (b.dataset.oi != null) { const o = LIST[+b.dataset.oi], v = o && o.v[+b.dataset.vi]; if (!v) return;
-      if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
+      if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(r.swap ? (o.full || o.n).replace(r.swap.from, r.swap.to) : o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
     else if (b.dataset.a === 'newWho') editMealCfg('people', null, u => { if (u) who = u.id; draw(); });
     else if (b.dataset.a === 'share') { const ids = await pickShare(who.startsWith('S:') ? keyIds(who) : [who].filter(Boolean)); if (ids) { who = 'S:' + sortIds(ids).join(','); draw(); } }
     else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10); if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
