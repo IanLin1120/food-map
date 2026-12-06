@@ -746,6 +746,32 @@ function settleView(tr) { return new Promise(res => { const st = settleOf(tr); i
     if (b.dataset.a === 'log') { sh.close(); accSettleLog(); return; }
     if (b.dataset.a === 'edit') { sh.close(); const r = DB.acc.recs.find(x => x.id === tr.id); if (r) await accEdit(r, null, {force: true}); renderAcc(); } };
 }); }
+/* ---------- 部分還款明細：只針對「一筆記帳」的分期還款，顯示原本欠多少、這次還多少、還欠多少，以及每一次的還款 ---------- */
+function partView(tr) { return new Promise(res => { const po = tr.partOf || {}, r = DB.acc.recs.find(x => x.id === po.r); if (!r) { res(undefined); return; }
+  const sh = sheet({title: '💵 部分還款明細', full: true, foot: ' ', onClose() { res(null); }});
+  let cur = tr;
+  const draw = () => { const p = po.p, u = aWho(p), me = aWho(accMe()), o0 = accOwe0(r, p), theyOwe = o0 > 0, L = ((r.part || {})[p] || []).slice().sort((a, b) => (a.d + a.id).localeCompare(b.d + b.id)), x = L.find(y => y.rec === cur.id) || {}, n = L.indexOf(x) + 1;
+    const paidTo = L.slice(0, n).reduce((s, y) => s + (+y.amt || 0), 0), leftAfter = r2(Math.abs(o0) - paidTo), rem = Math.abs(accOwe(r, p)), all = partSum(r, p), pct = o0 ? Math.min(100, Math.round(all / Math.abs(o0) * 100)) : 0, prevPct = o0 ? Math.min(100, Math.round((paidTo - (+cur.amt || 0)) / Math.abs(o0) * 100)) : 0, thisPct = o0 ? Math.min(100 - prevPct, Math.round((+cur.amt || 0) / Math.abs(o0) * 100)) : 0;
+    const c = accCat(r), lock = recLockSt(r), dd = ymdDate(cur.d), acct = acctName(cur.to || cur.acct);
+    sh.body.innerHTML = `<div class="svHero card ${theyOwe ? 'in' : 'out'}"><span class="svAv">${esc(u.icon)}</span><div class="grow"><small>${theyOwe ? `${esc(u.name)} 還給我` : `我還給 ${esc(u.name)}`}${n ? `・第 ${n} 次` : ''}</small><b>${money(cur.amt)}</b><em>${leftAfter > .005 ? `這次還完還欠 ${money(leftAfter)}` : '這次還完就還清了 🎉'}</em></div></div>
+      <div class="svH"><b>還的是哪一筆記帳</b><small>點一下看當天的詳細內容</small></div>
+      <div class="svL card"><button class="svR" data-orig="1"><span class="rvCI sm">${esc(c.i)}</span><span class="grow"><b>${r.d.slice(5).replace('-', '/')} ${esc(r.payee || c.n)}</b><small>${esc(c.n)}・總額 ${money(r.amt)}・${theyOwe ? `${esc(u.name)} 原本欠我` : `我原本欠 ${esc(u.name)}`} ${money(Math.abs(o0))}</small></span><span class="chev">›</span></button></div>
+      <div class="svH"><b>還款進度</b><small>${rem > .005 ? `目前還欠 ${money(rem)}` : '已經全部還清 ✓'}</small></div>
+      <div class="ppvBox card"><div class="ppvBar"><i class="prev" style="width:${prevPct}%"></i><i class="now" style="width:${thisPct}%"></i><i class="later" style="width:${Math.max(0, pct - prevPct - thisPct)}%"></i></div>
+        <div class="ppvNums"><span><small>原本欠</small><b>${money(Math.abs(o0))}</b></span><span><small>已還</small><b class="pos">${money(all)}</b></span><span><small>還欠</small><b class="${rem > .005 ? 'neg' : 'pos'}">${rem > .005 ? money(rem) : '已還清'}</b></span></div>
+        <div class="ppvL">${L.map((y, i) => `<button class="ppvR ${y.rec === cur.id ? 'on' : ''}" data-rec="${y.rec}"><span class="ppvN">${i + 1}</span><span class="grow"><b>${y.d.replace(/-/g, '/')}${y.rec === cur.id ? '<em>這次</em>' : ''}</b><small>${[acctName(y.acct), y.via].filter(Boolean).map(esc).join('・') || (theyOwe ? '對方還我' : '我還對方')}</small></span><b>${money(y.amt)}</b></button>`).join('')}</div></div>
+      <div class="svSum card"><div><span>還款日期</span><b>${cur.d.replace(/-/g, '/')}（${MWD[dd.getDay()]}）</b></div><div><span>誰付給誰</span><b class="svFlow">${theyOwe ? `${esc(u.icon)} ${esc(u.name)}<i>→</i>${esc(me.icon)} 我` : `${esc(me.icon)} 我<i>→</i>${esc(u.icon)} ${esc(u.name)}`}</b></div>${acct ? `<div><span>${theyOwe ? '收到哪個帳戶' : '從哪個帳戶付'}</span><b>${esc(acct)}</b></div>` : ''}${cur.via ? `<div><span>付款方式</span><b>${esc(cur.via)}</b></div>` : ''}<div class="svTot"><span>這次金額</span><b class="${theyOwe ? 'pos' : 'neg'}">${money(cur.amt)}</b></div></div>
+      ${lock ? '<div class="svLock">🔒 原本那筆已經結算並確認無誤，部分還款只能看。要修改請到「📜 對帳紀錄」按「取消確認」。</div>' : ''}`;
+    sh.foot.innerHTML = lock ? '<button class="btn block" data-a="log">📜 對帳紀錄</button>' : '<button class="btn" data-a="orig">📒 原本那筆</button><button class="btn pri" data-a="mng">💵 管理部分還款</button>'; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-orig],[data-rec]'); if (!b) return; buzz(10);
+    if (b.dataset.orig) { await recView(r); if (!sh.closed) draw(); return; }
+    const t = DB.acc.recs.find(y => y.id === b.dataset.rec); if (t) { cur = t; draw(); sh.body.scrollTop = 0; } };
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'log') { sh.close(); accSettleLog(); return; }
+    if (b.dataset.a === 'orig') { await recView(r); if (!sh.closed) draw(); return; }
+    if (b.dataset.a === 'mng') { await partPay(r.id, po.p); if (!DB.acc.recs.some(y => y.id === cur.id)) { const L = ((r.part || {})[po.p] || []); const nx = L.length && DB.acc.recs.find(y => y.id === L[L.length - 1].rec); if (nx) cur = nx; else { sh.close(); return; } } if (!sh.closed) draw(); } };
+}); }
 /* 一筆記帳的詳細內容（只能看） */
 function recView(r) { return new Promise(res => { const st = recLockSt(r), c = accCat(r), me = accMe();
   const sh = sheet({title: (st ? '🔒 ' : '📒 ') + '記帳明細', full: true, foot: st ? '<button class="btn block" data-a="log">📜 到對帳紀錄取消確認</button>' : '<button class="btn" data-a="close">關閉</button><button class="btn pri" data-a="edit">✎ 編輯</button>', onClose() { res(null); }});
@@ -789,7 +815,7 @@ function accSplitRepairShow(L) { if (!L || !L.length) return; const sh = sheet({
   sh.body.onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; buzz(10); const r = DB.acc.recs.find(x => x.id === b.dataset.r); if (r) await accEdit(r); };
   sh.foot.onclick = () => { buzz(10); sh.close(); }; }
 function accEdit(r0, preset, opt = {}) { accMigVia();
-  if (r0 && !opt.tpl && !opt.force && DB.acc.recs.includes(r0)) { if (r0.settle && settleOf(r0)) return settleView(r0); if (recLockSt(r0)) return recView(r0); }
+  if (r0 && !opt.tpl && !opt.force && DB.acc.recs.includes(r0)) { if (r0.settle && settleOf(r0)) return settleView(r0); if (r0.partOf && DB.acc.recs.some(x => x.id === r0.partOf.r)) return partView(r0); if (recLockSt(r0)) return recView(r0); }
   return new Promise(res => {
     const isNew = !r0, me = accMe(), now = new Date(), TPL = !!opt.tpl;
     const r = JSON.parse(JSON.stringify(r0 || Object.assign({id: 'r' + uid(), d: Acc.day || ymd(now), t: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), type: 'out', amt: 0, cat: '', acct: (DB.acc.accts[0] || {}).id || '', to: '', fee: 0, note: '', payee: '', payer: me, split: [], items: [], imgs: []}, preset || {})));
