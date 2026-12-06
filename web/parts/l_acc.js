@@ -162,7 +162,7 @@ const realAcct = (id, fund) => { const a = accAcct(id); if (a && a.kind === 'pay
 const firstCat = ty => { const p = DB.acc.cats[ty][0]; return p ? ((p.subs || [])[0] || p).id : ''; };
 const r2 = n => Math.round(n * 100) / 100;
 /* 一筆分帳裡「誰欠誰多少」：每個人欠付錢的人自己那份；再套上代還款（r.xfer）
-   代還款 {by: 因因, for: 安安, to: 小胖弟, amt}：因因 幫 安安 還給 小胖弟 → 安安 不欠 小胖弟、改成 安安 欠 因因 */
+   代還款 {by: A, for: B, to: C, amt}：A 幫 B 還給 C → B 不欠 C、改成 B 欠 A *
 function accEdges(r) { const E = {}, payer = r.payer || accMe();
   const add = (a, b, v) => { v = r2(+v || 0); if (!v || a === b) return; const k2 = b + '>' + a; if (E[k2]) { const m = Math.min(E[k2], v); E[k2] = r2(E[k2] - m); v = r2(v - m); if (E[k2] < 0.005) delete E[k2]; } if (v > 0.004) E[a + '>' + b] = r2((E[a + '>' + b] || 0) + v); };
   (r.split || []).forEach(s => { if (s.p !== payer) add(s.p, payer, s.amt); });
