@@ -19,6 +19,16 @@ const ACC_OUT2 = [['吃喝', '🍽️', [['早餐', '🍳'], ['午餐', '🍱'],
 const ACC_IN2 = [['工作', '💼', [['薪水', '💰'], ['獎金', '🎉'], ['加班費', '⏰'], ['兼職', '🧑‍💻']]], ['投資', '📈', [['利息', '🏦'], ['股利', '💹'], ['投資收益', '📈']]],
   ['其他', '💵', [['退款', '🔁'], ['紅包', '🧧'], ['收回欠款', '↩️'], ['二手拍賣', '🏷️'], ['其他收入', '💵']]]];
 const AK = {cash: ['現金', '💵'], bank: ['銀行', '🏦'], card: ['信用卡', '💳'], stored: ['儲值', '🎫'], pay: ['行動支付', '📲']};
+const AK0 = JSON.parse(JSON.stringify(AK));
+/* 帳戶種類可以改名稱、圖示、順序：DB.acc.ak = {o: [順序], n: {種類: 名稱}, i: {種類: 圖示}} */
+function akApply() { const c = (DB.acc && DB.acc.ak) || {}, ord = (c.o || []).filter(k => AK0[k]).concat(Object.keys(AK0).filter(k => !(c.o || []).includes(k)));
+  ord.forEach(k => { delete AK[k]; AK[k] = [(c.n || {})[k] || AK0[k][0], (c.i || {})[k] || AK0[k][1]]; }); }
+function akManage() { const c = () => DB.acc.ak = DB.acc.ak || {};
+  return listManage({title: '🗂️ 帳戶種類・編輯', items: () => Object.keys(AK).map(k => ({k})), icon: x => esc(AK[x.k][1]), name: x => AK[x.k][0], sub: x => DB.acc.accts.filter(a => a.kind === x.k).length + ' 個帳戶' + (AK[x.k][0] !== AK0[x.k][0] ? '・原本叫「' + AK0[x.k][0] + '」' : ''),
+    tip: '帳戶種類可以改名稱、圖示，按住 ☰ 拖曳排序（資產頁和選帳戶時都會跟著變）。種類本身決定怎麼計算餘額，所以不能新增或刪除。',
+    onEdit: async x => { const v = await nameIcon('編輯帳戶種類', {n: AK[x.k][0], i: AK[x.k][1]}); if (!v) return; const C = c(); (C.n = C.n || {})[x.k] = v.n.slice(0, 6); (C.i = C.i || {})[x.k] = v.i; akApply(); saveAcc(); },
+    onAdd: async () => { if (!await ask('把所有帳戶種類的名稱、圖示和順序改回預設？', '改回預設')) return; delete DB.acc.ak; akApply(); saveAcc(); }, addLabel: '↩ 改回預設',
+    onSort: (f, t) => { const o = Object.keys(AK); moveItem(o, f, t); c().o = o; akApply(); saveAcc(); }}); }
 /* 常見的銀行、行動支付、儲值帳戶（圖示用官網的網站圖示，沒有網路時顯示表情符號） */
 /* 資產區的圖示：自己畫的銀行／支付簡稱徽章（品牌色＋簡稱），和記帳區的美食、生活圖示分開 */
 const ACCT_PRESET = {   /* [名稱, 簡稱, 底色, 第二色（下緣色條）, 字色] */
@@ -463,7 +473,7 @@ function initAcc() {
 /* ---------- 類別選擇（母分類 → 子分類） ---------- */
 function catPickerHtml(type, cur, openP) {
   const L = DB.acc.cats[type], f = catFind(type, cur), P = L.find(p => p.id === openP) || f.p || L[0];
-  return `<div class="acPar">${L.map(p => `<button data-par="${p.id}" class="${P && p.id === P.id ? 'on' : ''}"><i>${esc(p.i)}</i>${esc(p.n)}</button>`).join('')}</div>
+  return `<div class="acPar">${L.map(p => `<button data-par="${p.id}" class="${P && p.id === P.id ? 'on' : ''}"><i>${esc(p.i)}</i>${esc(p.n)}</button>`).join('')}<button data-a="parMng" class="mng"><i>⚙️</i>新增・編輯</button></div>
     <div class="acCats">${P ? (P.subs || []).map(c => `<button data-cat="${c.id}" class="${c.id === cur ? 'on' : ''}"><i>${esc(c.i || P.i)}</i><span>${esc(c.n)}</span></button>`).join('') + `<button data-a="catMng" data-p="${P.id}" class="mng"><i>⚙️</i><span>新增・編輯</span></button>` : ''}</div>`;
 }
 const emojiSplit = s => { const m = String(s).trim().match(/^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*(.+)$/u); return m ? [m[1], m[2].trim()] : ['', String(s).trim()]; };
@@ -484,6 +494,12 @@ function catSubManage(type, pid) { const L = DB.acc.cats[type], P = L.find(p => 
     onAdd: async () => { const v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; P.subs.push({id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}); saveAcc(); },
     onSort: (f, t) => { moveItem(P.subs, f, t); saveAcc(); },
     top: async () => { const v = await nameIcon('編輯母分類', P); if (!v) return; Object.assign(P, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); }, topLabel: `✎ 改「${P.n}」本身`, addLabel: '＋ 新增子分類'}); }
+/* 母分類（吃喝、購物…／工作、投資…） */
+function catParManage(type) { const L = DB.acc.cats[type];
+  return listManage({title: (type === 'out' ? '📂 支出' : '💰 收入') + '母分類・新增・編輯', items: () => L, icon: p => esc(p.i), name: p => p.n, sub: p => (p.subs || []).length + ' 個子分類：' + (p.subs || []).slice(0, 4).map(x => x.n).join('、'),
+    onEdit: async p => { const v = await nameIcon('編輯母分類', p, {del: true}); if (!v) return; if (v.del) { if (L.length <= 1) { toast('至少要留一個'); return; } if (!await ask(`刪除「${p.n}」和它的子分類？已經記的帳不會刪除。`, '刪除', true)) return; L.splice(L.indexOf(p), 1); } else Object.assign(p, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); },
+    onAdd: async () => { const v = await nameIcon('新增母分類', {n: '', i: '📁'}); if (!v) return; L.push({id: 'p' + uid(), n: v.n.slice(0, 10), i: v.i, subs: []}); saveAcc(); }, addLabel: '＋ 新增母分類',
+    onSort: (f, t) => { moveItem(L, f, t); saveAcc(); }, top: () => new Promise(r => editCatTree(type, r)), topLabel: '🌳 整個分類樹'}); }
 /* 某一種帳戶（現金、銀行、信用卡、儲值、行動支付） */
 function acctKindManage(kind) { const sub = a => a.kind === 'pay' ? (a.fund ? '扣款：' + (accAcct(a.fund) || {}).n : '⚠️ 還沒設定扣款帳戶') : '餘額 ' + money(acctBal(a));
   return listManage({title: `${AK[kind][1]} ${AK[kind][0]}・新增・編輯`, items: () => DB.acc.accts.filter(a => a.kind === kind), icon: a => aIco(a), name: a => a.n, sub,
@@ -685,6 +701,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'payee') { const p = await pickPayee(r.type, r.payee); if (p === undefined) return; r.payee = p ? p.n : ''; if (p && p.cat && catFind(r.type, p.cat).p) r.cat = p.cat; openP = ''; draw(); }
       else if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { r[d.key] = ac.id; draw(); } }
       else if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(r[d.key])) r[d.key] = DB.acc.accts[DB.acc.accts.length - 1].id; if (r[d.key] && !accAcct(r[d.key])) r[d.key] = ''; draw(); }
+      else if (a === 'parMng') { await catParManage(r.type); if (!DB.acc.cats[r.type].some(p => p.id === openP)) openP = ''; if (r.cat && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); draw(); }
       else if (a === 'catMng') { await catSubManage(r.type, d.p); if (r.cat && !catFind(r.type, r.cat).s && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); openP = d.p; draw(); }
       else if (a === 'pplMng') { await accPeopleEdit(); who = who.filter(id => accPeople().some(u => u.id === id)); draw(); }
       else if (a === 'viaMng') { await viaManage(); draw(); }
@@ -940,7 +957,7 @@ function accSearch() {
 
 /* ---------- ② 資產 ---------- */
 function renderAccAsset() {
-  const box = $('#accABody'), M = v => Acc.showAmt ? money(v) : (v < 0 ? '-' : '') + '$ ••••'; if (!box || !DB.acc) return; accAutoPay();
+  akApply(); const box = $('#accABody'), M = v => Acc.showAmt ? money(v) : (v < 0 ? '-' : '') + '$ ••••'; if (!box || !DB.acc) return; accAutoPay();
   const A = DB.acc.accts.filter(a => a.kind !== 'pay').map(a => ({a, b: acctBal(a)})), pos = A.filter(x => x.a.kind !== 'card').reduce((s, x) => s + x.b, 0), neg = A.filter(x => x.a.kind === 'card').reduce((s, x) => s + Math.min(0, x.b), 0);
   const debts = accDebts(), lend = Object.values(debts).reduce((s, v) => s + (v > 0 ? v : 0), 0), borrow = Object.values(debts).reduce((s, v) => s + (v < 0 ? -v : 0), 0);
   $('#accASub').textContent = `${DB.acc.accts.length} 個帳戶・按住拖曳排序`; const eye = $('#accEye'); eye.classList.toggle('on', !!Acc.showAmt); eye.innerHTML = Acc.showAmt ? '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>隱藏</span>' : '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg><span>顯示金額</span>';
@@ -948,8 +965,9 @@ function renderAccAsset() {
   const row = a => { const b = a.kind === 'pay' ? null : acctBal(a), sub = a.kind === 'card' ? (+a.payDay && a.payFrom ? `每月 ${a.payDay} 號由 ${esc(acctName(a.payFrom))} 自動還款・下次 ${(d => `${d.getMonth() + 1}/${d.getDate()}`)(nextPay(a))}` : '⚠️ 還沒設定還款日和扣款帳戶') : a.kind === 'pay' ? (a.fund ? `扣款：${esc(acctName(a.fund))}` : '⚠️ 還沒設定扣款帳戶') : '';
     return `<div class="asR card" data-ac="${a.id}"><span class="asI">${aIco(a)}</span><span class="grow"><b>${esc(a.n)}</b>${sub ? `<small>${sub}</small>` : ''}</span>${b == null ? '<span class="asPay">付款方式</span>' : `<b class="asV ${b < 0 ? 'neg' : ''}">${M(b)}</b>`}</div>`; };
   box.innerHTML = `<div class="asW"><div class="asNet card"><small>淨資產</small><strong>${M(pos + neg + lend - borrow)}</strong><div class="asNetG"><span><small>資產</small><b class="pos">${M(pos)}</b></span><span><small>負債（信用卡）</small><b class="neg">${M(-neg)}</b></span><span><small>別人欠我</small><b>${M(lend)}</b></span><span><small>我欠別人</small><b>${M(borrow)}</b></span></div></div>
-    ${Object.entries(AK).map(([k, [n, i]]) => { const L = DB.acc.accts.filter(x => x.kind === k), s = k === 'pay' ? null : L.reduce((t, x) => t + acctBal(x), 0); return `<div class="asGrp" data-k="${k}"><div class="asGH"><b>${i} ${n}</b>${s == null ? '<span class="muted small">不計餘額</span>' : `<span class="${s < 0 ? 'neg' : ''}">${M(s)}</span>`}<button class="btn sm" data-a="add" data-kind="${k}">＋ 新增</button></div>
+    ${Object.entries(AK).map(([k, [n, i]]) => { const L = DB.acc.accts.filter(x => x.kind === k), s = k === 'pay' ? null : L.reduce((t, x) => t + acctBal(x), 0); return `<div class="asGrp" data-k="${k}"><div class="asGH"><b>${i} ${n}</b>${s == null ? '<span class="muted small">不計餘額</span>' : `<span class="${s < 0 ? 'neg' : ''}">${M(s)}</span>`}<button class="btn sm asMng" data-a="kindMng" data-kind="${k}">⚙️ 新增・編輯</button></div>
       ${L.map(row).join('') || `<div class="asEmpty">還沒有${n}帳戶</div>`}</div>`; }).join('')}
+    <button class="btn block asKindBtn" data-a="akMng">🗂️ 編輯帳戶種類（名稱・圖示・順序）</button>
     <div class="small muted" style="margin-top:.4rem">餘額＝期初餘額＋收入－支出（只算我付的）±轉帳。行動支付是付款方式，實際從它綁定的銀行、信用卡或儲值帳戶扣款。信用卡設定還款日和扣款銀行後，到了還款日會自動記一筆轉帳。</div></div>`;
   sortable($('.asW', box), {item: '.asR', scope: '.asGrp', scroller: $('#pgAccA .pgBody'), onSort(f, t, scope) { const ids = $$('.asR', scope).map(e => e.dataset.ac), mv = ids.splice(f, 1)[0]; ids.splice(t, 0, mv);
     const pos2 = DB.acc.accts.map((x, i) => ids.includes(x.id) ? i : -1).filter(i => i >= 0), objs = ids.map(id => accAcct(id)); pos2.forEach((p, i) => { DB.acc.accts[p] = objs[i]; }); saveAcc(); renderAccAsset(); }});
@@ -957,6 +975,8 @@ function renderAccAsset() {
 async function accAssetClick(e) {
   const t = e.target.closest('[data-a],[data-ac]'); if (!t) return; buzz(8);
   if (t.dataset.a === 'add') { const a = await newAcct(t.dataset.kind); if (a) { renderAccAsset(); editAcct(a); } return; }
+  if (t.dataset.a === 'kindMng') { await acctKindManage(t.dataset.kind); renderAccAsset(); return; }
+  if (t.dataset.a === 'akMng') { await akManage(); renderAccAsset(); return; }
   if (t.dataset.ac) editAcct(accAcct(t.dataset.ac));
 }
 function editAcct(a, done) {
@@ -1142,7 +1162,7 @@ async function renderAccMap() {
   const ordOf = k => ((DB.acc.amOrd || {})[k]) || [], anyOpen = AM.f === 'all' && cats.some(k => !amFolded(k));
   const towns = AM.area && TW.counties[AM.area.c] ? TW.counties[AM.area.c].towns : [];
   const chX = ($('#accMList .amChips') || {}).scrollLeft || 0;   /* 重畫時保留分類列的捲動位置，不要每次跳回最前面 */
-  $('#accMList').innerHTML = `<div class="amChips">${[['all', '🗺️ 全部', '']].concat(cats.map(k => { const c = amCat(k); return [k, `${c.icon} ${c.name}`, c.color]; })).map(([k, t, c]) => `<button class="chip ${AM.f === k ? 'on' : ''}" data-f="${k}" ${c ? `style="--c:${c}"` : ''}>${esc(t)} <span class="n">${cnt(k)}</span></button>`).join('')}</div>`;
+  $('#accMList').innerHTML = `<div class="amChips">${[['all', '🗺️ 全部', '']].concat(cats.map(k => { const c = amCat(k); return [k, `${c.icon} ${c.name}`, c.color]; })).map(([k, t, c]) => `<button class="chip ${AM.f === k ? 'on' : ''}" data-f="${k}" ${c ? `style="--c:${c}"` : ''}>${esc(t)} <span class="n">${cnt(k)}</span></button>`).join('')}<button class="chip mng" data-a="pcatMng">⚙️ 新增・編輯</button></div>`;
   /* 縣市／鄉鎮篩選放在地圖裡、搜尋框下面 */
   AM.areaHtml = TW.ready ? `<div class="amArea"><select id="amC" aria-label="選擇縣市"><option value="">全部縣市</option>${TW.names.map(n => `<option ${AM.area && AM.area.c === n ? 'selected' : ''}>${n}</option>`).join('')}</select><select id="amT" aria-label="選擇鄉鎮市區" ${AM.area ? '' : 'disabled'}><option value="">全部鄉鎮市區</option>${towns.map(t => `<option ${AM.area && AM.area.t === t.name ? 'selected' : ''}>${t.name}</option>`).join('')}</select>${AM.area ? '<button class="ic amArX" data-a="arX" aria-label="清除地區">✕</button>' : ''}</div>` : '';
   { const ch = $('#accMList .amChips'); if (ch) { ch.scrollLeft = chX; const on = $('.chip.on', ch); if (on && (on.offsetLeft < ch.scrollLeft || on.offsetLeft + on.offsetWidth > ch.scrollLeft + ch.clientWidth)) ch.scrollLeft = on.offsetLeft - ch.clientWidth / 2 + on.offsetWidth / 2; } }
@@ -1159,6 +1179,7 @@ function amAreaDraw() { const box = $('#amAreaBox'); if (!box) return; box.inner
 function initAccMap() {
   $('#accMList').addEventListener('click', async e => { const t = e.target.closest('[data-f],[data-fold],[data-pin],[data-st],[data-a]'); if (!t) return; buzz(8); const d = t.dataset;
     if (d.f != null) { AM.f = d.f; AM.fit = true; renderAccMap(); return; }
+    if (d.a === 'pcatMng') { await placeCatManage(); renderAccMap(); return; }
     if (d.a === 'arX') { AM.area = null; AM.fit = true; renderAccMap(); return; }
     if (d.fold != null) { if (AM.f !== 'all' || AM.q) return; S.amFold = S.amFold || {}; S.amFold[d.fold] = !amFolded(d.fold); saveS(); renderAccMap(); return; }
     if (d.a === 'foldAll') { const ks = $$('#amSecs .amSec').map(e => e.dataset.k), open = ks.some(k => !amFolded(k)); S.amFold = S.amFold || {}; ks.forEach(k => { S.amFold[k] = open; }); saveS(); renderAccMap(); return; }
@@ -1391,8 +1412,8 @@ async function accCfgClick(e) {
   else if (a === 'gUp') cloudUp('g'); else if (a === 'gDown') cloudDown('g'); else if (a === 'pUp') cloudUp('p'); else if (a === 'pDown') cloudDown('p');
   else if (a === 'gIn') gChooseLogin().then(() => renderAccCfg()); else if (a === 'gOut') { if (NB.gSignOut) NB.gSignOut(); S.gd = {cid: (S.gd || {}).cid, csec: (S.gd || {}).csec}; saveS(); renderAccCfg(); } else if (a === 'pOut') { S.pc = {}; saveS(); renderAccCfg(); }
 }
-function editCatTree(ty) {
-  const sh = sheet({title: ty === 'out' ? '📂 支出分類' : '💰 收入分類', full: true, foot: '<button class="btn pri" data-a="addP">＋ 新增母分類</button>'});
+function editCatTree(ty, done) {
+  const sh = sheet({title: ty === 'out' ? '📂 支出分類' : '💰 收入分類', full: true, foot: '<button class="btn pri" data-a="addP">＋ 新增母分類</button>', onClose() { if (done) done(); }});
   const L = DB.acc.cats[ty]; const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點名稱可以改名、換圖示或刪除；按住母分類或子分類拖曳排序（子分類可以拖到別的母分類）。</div><div id="ctL">${L.map(p => `<div class="ctP card" data-pid="${p.id}"><div class="ctH"><span class="grip"></span><button class="ctN" data-ep="${p.id}"><i>${esc(p.i)}</i><b>${esc(p.n)}</b></button><button class="btn sm" data-as="${p.id}">＋ 子分類</button></div><div class="acCfgL ctS">${(p.subs || []).map(s => `<button class="ctSub" data-es="${p.id}:${s.id}">${esc(s.i || '')} ${esc(s.n)}</button>`).join('')}</div></div>`).join('')}</div>`;
     sortable($('#ctL', sh.body), {item: '.ctP', handle: '.grip', handleOnly: true, scroller: sh.body, onSort(f, to) { moveItem(L, f, to); saveAcc(); draw(); }});
     sortable($('#ctL', sh.body), {item: '.ctSub', groups: '.ctS', axis: 'grid', scroller: sh.body, onSort(f, to, gF, gT) { const pF = L.find(p => p.id === gF.closest('.ctP').dataset.pid), pT = L.find(p => p.id === gT.closest('.ctP').dataset.pid); const it = pF.subs.splice(f, 1)[0]; (pT.subs = pT.subs || []).splice(to, 0, it); saveAcc(); draw(); }}); };

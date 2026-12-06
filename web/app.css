@@ -1896,3 +1896,6 @@ body.amFullOn #accMList{display:none}
 .lmR .lmI{flex:none;font-size:1.3rem;display:flex;align-items:center}.lmR .lmI .aIc,.lmR .lmI svg,.lmR .lmI img{width:1.7rem;height:1.7rem}.lmR b{font-size:.92rem;overflow-wrap:anywhere}.lmR b small{display:block;font-size:.72rem;color:var(--muted);font-weight:600}.lmR .btn{flex:none;white-space:nowrap}
 .typeGrid button.mng,.catPick button.mng{border-style:dashed;color:var(--olive);background:none}
 .acAccts button.add{padding:.35rem .25rem;min-height:3.2rem;font-size:.8rem;gap:.2rem}
+.acPar button.mng{border-style:dashed!important;background:none!important;color:var(--olive)!important;flex:none;white-space:nowrap}
+.chip.mng{border-style:dashed;background:none;color:var(--olive);flex:none}
+.asGH .asMng{flex:none;white-space:nowrap}.asKindBtn{margin:.6rem 0 .2rem}

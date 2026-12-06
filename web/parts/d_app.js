@@ -91,7 +91,7 @@ function editRecipe(src, isNew, done) {
     <div class="field"><label>封面照片（可不放）</label><div class="row"><div class="thumbs" id="rCov" style="padding:0"></div><button class="btn sm" data-a="cov">選擇照片</button></div></div>
     <div class="field"><label id="rPL">製作步驟</label><div id="rP" class="noSel"></div><button class="btn sm" data-a="sAdd">＋ 新增步驟</button></div>
     <div class="field"><label>備註</label><textarea id="rN" rows="2" placeholder="小技巧、替代食材…">${esc(d.note || '')}</textarea></div>`;
-  const catH = () => { $('#rC', sh.body).innerHTML = DB.rcats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + `<button data-c="" class="${d.cat ? '' : 'on'}" style="--c:${RUNCAT.color}">未分類</button><button data-c="+">＋ 新分類</button>`; };
+  const catH = () => { $('#rC', sh.body).innerHTML = DB.rcats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + `<button data-c="" class="${d.cat ? '' : 'on'}" style="--c:${RUNCAT.color}">未分類</button><button data-c="+" class="mng">⚙️ 新增・編輯</button>`; };
   const pn = j => d.portions[j] || '份量 ' + (j + 1);
   const bodyH = () => { const R = d.type === 'ratio'; $$('#rType button', sh.body).forEach(b => b.classList.toggle('on', b.dataset.v === d.type)); $('#rPL', sh.body).textContent = R ? '製作步驟（可以不填，之後再補）' : '製作步驟';
     $('#rBody', sh.body).innerHTML = (R ? `<div class="field"><label>有哪些份量（每種份量各寫各的用量）</label><div id="rPo" class="noSel">${d.portions.map((p, j) => `<div class="erow" data-j="${j}"><span class="grip"></span><input data-k="pn" value="${esc(p)}" placeholder="例如：一人份、兩人份、4 杯米"><button class="ic del" data-a="pDel" aria-label="刪除">✕</button></div>`).join('')}</div><button class="btn sm" data-a="pAdd">＋ 新增份量</button></div>`
@@ -117,7 +117,7 @@ function editRecipe(src, isNew, done) {
   sh.body.addEventListener('click', async e => {
     const tb = e.target.closest('#rType button'); if (tb) { if (tb.dataset.v === d.type) return; readTop(); d.type = tb.dataset.v;
       if (d.type === 'ratio') { if (!d.portions.length) d.portions = [d.serv || '一人份', '兩人份']; d.ing.forEach(x => { if (!x.qs.length || !x.qs[0]) x.qs[0] = x.q; }); } else { d.ing.forEach(x => { x.q = x.qs[0] || x.q; }); if (!d.serv) d.serv = d.portions[0] || ''; } bodyH(); return; }
-    const cb = e.target.closest('#rC button'); if (cb) { if (cb.dataset.c === '+') { editCat(null, c => { if (c) d.cat = c.id; catH(); }, 'recipe'); return; } d.cat = cb.dataset.c; catH(); return; }
+    const cb = e.target.closest('#rC button'); if (cb) { if (cb.dataset.c === '+') { recCatManage(c => { d.cat = c.id; }).then(() => { if (d.cat && !DB.rcats.some(c => c.id === d.cat)) d.cat = ''; catH(); }); return; } d.cat = cb.dataset.c; catH(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, row = b.closest('.erow'), i = row ? +row.dataset.i : -1;
     if (a === 'iAdd') { d.ing.push({n: '', q: '', qs: []}); ingH(); $$('#rI input[data-k="n"]', sh.body).pop().focus(); }
     else if (a === 'sAdd') { d.steps.push(''); stpH(); $$('#rP textarea', sh.body).pop().focus(); }
@@ -163,6 +163,7 @@ function renderSet() {
   $('#setBody').innerHTML = `
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_custom" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>自訂分類・帳戶・名單</b><small>新增・編輯分類、帳戶、帳戶種類、食譜分類</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_owe" style="width:100%;text-align:left"><span class="gRi">🤝</span><div class="t"><b>欠款・代還款・部分還款</b><small>誰欠誰、幫別人還、先還一部分</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
