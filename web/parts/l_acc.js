@@ -725,7 +725,44 @@ function editPayee(type, p0) {
       res(p); }; });
 }
 /* ---------- 記一筆／編輯 ---------- */
+/* ---------- 備註統一：括號用英文字型 ( )、全形空白換成一般空白、油品寫數字（九五→95） ---------- */
+const noteNorm = s => noteParen(String(s || '')).replace(/　/g, ' ').replace(/九([二五八])(?=\s*(無鉛|汽油|號))/g, (m, d) => ({二: '92', 五: '95', 八: '98'})[d]);
+/* ---------- 還款明細：這次結算的所有紀錄，點一筆可以看當天的記帳（只能看）；確認無誤後鎖住，要改先到對帳紀錄取消確認 ---------- */
+const recLockSt = r => r && DB.acc.settles.find(st => st.ok && st.recs.includes(r.id)) || null;
+function settleOf(r) { return r && r.settle ? DB.acc.settles.find(st => st.id === r.settle) || null : null; }
+function settleView(tr) { return new Promise(res => { const st = settleOf(tr); if (!st) { res(null); return; }
+  const sh = sheet({title: '🤝 還款明細', full: true, foot: ' ', onClose() { res(null); }});
+  const draw = () => { const u = aWho(st.p), R = st.recs.map(id => DB.acc.recs.find(x => x.id === id)).filter(Boolean).sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || ''))), T = st.amt, inn = T >= 0, me = aWho(accMe());
+    const acct = acctName(tr.to || tr.acct), dd = ymdDate(st.d), ds = `${st.d.replace(/-/g, '/')}（${MWD[dd.getDay()]}）`;
+    sh.body.innerHTML = `<div class="svHero card ${inn ? 'in' : 'out'}"><span class="svAv">${esc(u.icon)}</span><div class="grow"><small>${inn ? `${esc(u.name)} 還給我` : `我還給 ${esc(u.name)}`}</small><b>${money(Math.abs(T))}</b><em>${st.ok ? '🔒 已確認無誤・內容已鎖住' : '尚未確認・還可以修改'}</em></div></div>
+      <div class="svH"><b>這次結算的紀錄</b><small>${R.length} 筆・點一筆看當天的詳細內容</small></div>
+      <div class="svL card">${R.map(r => { const c = accCat(r); return `<button class="svR" data-r="${r.id}"><span class="grow"><b>${r.d.slice(5).replace('-', '/')} ${esc(r.payee || c.n)}</b><small>${esc(c.i)} ${esc(c.n)}・總額 ${money(r.amt)}</small></span><b class="${inn ? 'pos' : 'neg'}">${money(Math.abs(accOwe(r, st.p)))}</b><span class="chev">›</span></button>`; }).join('') || '<div class="empty">這批的紀錄已經刪除</div>'}</div>
+      <div class="svSum card"><div><span>結算日期</span><b>${ds}</b></div><div><span>誰付給誰</span><b class="svFlow">${inn ? `${esc(u.icon)} ${esc(u.name)}<i>→</i>${esc(me.icon)} 我` : `${esc(me.icon)} 我<i>→</i>${esc(u.icon)} ${esc(u.name)}`}</b></div>${acct ? `<div><span>${inn ? '收到哪個帳戶' : '從哪個帳戶付'}</span><b>${esc(acct)}</b></div>` : ''}${tr.via ? `<div><span>付款方式</span><b>${esc(tr.via)}</b></div>` : ''}<div class="svTot"><span>合計</span><b class="${inn ? 'pos' : 'neg'}">${money(Math.abs(T))}</b></div></div>
+      ${st.ok ? '<div class="svLock">🔒 這批已經確認無誤，紀錄只能看、不能修改。要修改請到「📜 對帳紀錄」按「取消確認」。</div>' : ''}`;
+    sh.foot.innerHTML = `<button class="btn" data-a="log">📜 對帳紀錄</button>${st.ok ? '' : '<button class="btn pri" data-a="edit">✎ 編輯這筆還款</button>'}`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; buzz(10); const r = DB.acc.recs.find(x => x.id === b.dataset.r); if (r) await recView(r); if (!sh.closed) draw(); };
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'log') { sh.close(); accSettleLog(); return; }
+    if (b.dataset.a === 'edit') { sh.close(); const r = DB.acc.recs.find(x => x.id === tr.id); if (r) await accEdit(r, null, {force: true}); renderAcc(); } };
+}); }
+/* 一筆記帳的詳細內容（只能看） */
+function recView(r) { return new Promise(res => { const st = recLockSt(r), c = accCat(r), me = accMe();
+  const sh = sheet({title: (st ? '🔒 ' : '📒 ') + '記帳明細', full: true, foot: st ? '<button class="btn block" data-a="log">📜 到對帳紀錄取消確認</button>' : '<button class="btn" data-a="close">關閉</button><button class="btn pri" data-a="edit">✎ 編輯</button>', onClose() { res(null); }});
+  const dd = ymdDate(r.d), sp = (r.split || []).filter(x => +x.amt), tc = r.type === 'in' ? 'pos' : r.type === 'out' || r.type === 'loss' ? 'neg' : '';
+  sh.body.innerHTML = `${st ? `<div class="svLock top">🔒 這筆已經在 ${st.d.replace(/-/g, '/')} 和 ${esc(aWho(st.p).name)} 結算並確認無誤，只能看、不能修改。</div>` : ''}
+    <div class="rvHero card"><span class="rvCI">${esc(c.i)}</span><div class="grow"><b>${esc(r.payee || c.n)}</b><small>${esc(c.n)}・${r.d.replace(/-/g, '/')}（${MWD[dd.getDay()]}）${r.t ? ' ' + esc(r.t) : ''}</small></div><b class="rvAmt ${tc}">${money(r.amt)}</b></div>
+    <div class="svSum card">${r.type === 'tr' ? `<div><span>轉出</span><b>${esc(acctName(r.acct) || '外部')}</b></div><div><span>轉入</span><b>${esc(acctName(r.to) || '外部')}</b></div>` : `<div><span>${r.type === 'in' ? '收到哪個帳戶' : '付款帳戶'}</span><b>${esc(acctName(r.acct) || '—')}</b></div>`}${r.way ? `<div><span>消費方式</span><b>${esc(r.way)}</b></div>` : ''}${sp.length ? `<div><span>誰付的錢</span><b>${esc(aWho(r.payer || me).icon)} ${esc(aWho(r.payer || me).name)}</b></div>` : ''}${r.inv ? `<div><span>發票</span><b>${esc(r.inv)}</b></div>` : ''}</div>
+    ${sp.length ? `<div class="svH"><b>分帳</b><small>${sp.length} 人</small></div><div class="svL card">${sp.map(x => `<div class="svR"><span class="grow"><b>${esc(aWho(x.p).icon)} ${esc(aWho(x.p).name)}</b></span><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}
+    ${r.note ? `<div class="svH"><b>備註／消費明細</b></div><div class="rvNote card">${esc(noteNorm(r.note))}</div>` : ''}
+    ${(r.imgs || []).length || (r.files || []).length ? `<div class="small muted" style="margin-top:.6rem">📎 ${(r.imgs || []).length + (r.files || []).length} 個圖片・檔案</div>` : ''}`;
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+    if (b.dataset.a === 'log') { while (sheets.length) sheets[sheets.length - 1].close(); accSettleLog(); return; }
+    if (b.dataset.a === 'close') { sh.close(); return; }
+    if (b.dataset.a === 'edit') { sh.close(); await accEdit(r, null, {force: true}); } };
+}); }
 function accEdit(r0, preset, opt = {}) { accMigVia();
+  if (r0 && !opt.tpl && !opt.force && DB.acc.recs.includes(r0)) { if (r0.settle && settleOf(r0)) return settleView(r0); if (recLockSt(r0)) return recView(r0); }
   return new Promise(res => {
     const isNew = !r0, me = accMe(), now = new Date(), TPL = !!opt.tpl;
     const r = JSON.parse(JSON.stringify(r0 || Object.assign({id: 'r' + uid(), d: Acc.day || ymd(now), t: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), type: 'out', amt: 0, cat: '', acct: (DB.acc.accts[0] || {}).id || '', to: '', fee: 0, note: '', payee: '', payer: me, split: [], items: [], imgs: []}, preset || {})));
@@ -766,7 +803,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
       sh.body.scrollTop = top; $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); }); };
     draw();
-    const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = n.value.replace(/\s+$/, ''); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); };
+    const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = noteNorm(n.value.replace(/\s+$/, '')); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); };
     sh.body.addEventListener('input', e => { const c = e.target.dataset.cu; if (c) custom[c] = e.target.value.replace(/[^\d.]/g, ''); });
     sh.body.addEventListener('change', e => { if (e.target.dataset.cu) { keep(); draw(); } });
     sh.body.addEventListener('click', async e => { const im = e.target.closest('img[data-img]'); if (im) { Viewer.open(r.imgs.map((id, i) => ({id, label: `圖片 ${i + 1}/${r.imgs.length}`})), +im.dataset.i, r.payee || '記帳圖片'); return; }
@@ -879,7 +916,7 @@ function alertBox(msg) { setTimeout(() => buzz(40), 60); return new Promise(res 
   $('.shBg', w).onclick = () => me.close(); $('button', w).onclick = () => me.close(); document.body.append(w); w.offsetHeight; w.classList.add('on'); sheets.push(me); }); }
 /* 結清的備註：日期、店家、欠款多少，合計和結算日期 */
 function settleNote(st, L, u) { u = u || aWho(st.p); const T = st.amt;
-  return [`${T >= 0 ? u.name + ' 還款' : '還給 ' + u.name}（${st.d.replace(/-/g, '/')} 結算）`].concat(L.map(r => `・${r.d.slice(5).replace('-', '/')} ${r.payee || accCat(r).n}　${money(Math.abs(accOwe(r, st.p)))}`)).concat([`合計：${money(Math.abs(T))}`]).join('\n'); }
+  return ([`${T >= 0 ? u.name + ' 還款' : '還給 ' + u.name} (${st.d.replace(/-/g, '/')} 結算)`].concat(L.map(r => `・${r.d.slice(5).replace('-', '/')} ${r.payee || accCat(r).n}  ${money(Math.abs(accOwe(r, st.p)))}`)).concat([`合計：${money(Math.abs(T))}`]).join('\n')).replace(/（/g, '(').replace(/）/g, ')').replace(/\u3000/g, ' '); }
 /* 單獨把一筆改回未結清：從那次結清拿掉，還款金額跟著調整 */
 function unsettleRec(r, p) {
   const st = DB.acc.settles.find(x => x.id === (r.settled || {})[p]); delete r.settled[p]; if (!st) { saveAcc(); return; }
@@ -1603,7 +1640,7 @@ function accChoose(title, opts) { return new Promise(res => { let done = false; 
   sh.body.innerHTML = `<div class="chooseL">${opts.map(([k, t, d]) => `<button class="card" data-k="${k}"><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</button>`).join('')}</div>`;
   sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); done = true; sh.close(); res(b.dataset.k); }; }); }
 /* 連結發票：寫入號碼，日期、時間改成發票上的（發票比較準） */
-function accMigVia() { if (accMigVia.done) return; accMigVia.done = 1; try { (DB.acc.recs || []).forEach(r => { if (r.via === '現金面交') r.via = '現金支付'; (r.note && r.note.includes('（現金面交）')) && (r.note = r.note.split('（現金面交）').join('（現金支付）')); }); } catch (e) {} }
+function accMigVia() { if (accMigVia.done) return; accMigVia.done = 1; try { (DB.acc.recs || []).forEach(r => { if (r.via === '現金面交') r.via = '現金支付'; (r.note && r.note.includes('（現金面交）')) && (r.note = r.note.split('（現金面交）').join('（現金支付）')); if (r.note) r.note = noteNorm(r.note); if (r.bill && r.bill.items) r.bill.items.forEach(x => { if (x.n) x.n = noteNorm(x.n); }); }); (DB.acc.tpls || []).forEach(t => { if (t.note) t.note = noteNorm(t.note); }); } catch (e) {} }
 function accLinkInv(r, no) { r.inv = no; const v = (DB.invs || {})[no]; if (!v) return; if (v.date) r.d = v.date; if (v.time) r.t = String(v.time).slice(0, 5); v.acc = r.id; saveInvs(); }
 /* 用發票上的品項名稱：數量一樣就照順序換名字；記帳原本沒有品項就整份帶入。備註裡的舊名稱也一起換 */
 function accInvNames(r, iv) { const L = (r.bill && (r.bill.items || []).length ? r.bill.items : r.items) || [];
