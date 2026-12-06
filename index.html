@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.62.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.63.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1920,6 +1920,12 @@ body.amFullOn #accMList{display:none}
 .ordRv{display:flex;align-items:center;gap:.6rem;width:100%;margin:0 0 .65rem;padding:.5rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;color:inherit;text-align:left}
 .ordRv b{font-size:.88rem;display:block}.ordRv small{display:block;font-size:.72rem;color:var(--muted);line-height:1.35}.ordRvI{font-size:1.2rem;flex:none}.ordRvC{font-style:normal;color:var(--muted);flex:none;font-size:1.1rem}
 .olRv{display:inline-block;margin-left:.35rem;font-size:.68rem;font-weight:800;color:#b8862a;background:color-mix(in srgb,#e3a13a 14%,transparent);border-radius:4px;padding:0 .3rem;vertical-align:1px}
+.rvG{border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);overflow:hidden}.rvG.on{border-color:color-mix(in srgb,var(--accent) 40%,var(--border-soft))}
+.rvGH{display:flex;align-items:center;gap:.55rem;width:100%;border:0;background:none;padding:.6rem .7rem;font:inherit;color:inherit;text-align:left}
+.rvGH b{font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}.rvGH small{display:block;font-size:.72rem;color:var(--muted);font-weight:600}.rvGI{flex:none;font-size:1.15rem}.rvGI:empty{display:none}
+.rvEq{color:var(--olive);font-weight:900;margin:0 .35rem}
+.rvGL{border-top:1px solid var(--border-soft);padding:.55rem .6rem .65rem;display:flex;flex-direction:column;gap:.55rem;background:var(--surface-2)}
+.rvG .rvIt{background:var(--surface-3)}
 </style>
 </head>
 <body>
@@ -4382,7 +4388,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.62.0';
+const APP_VERSION = '3.63.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7275,27 +7281,41 @@ const rvName = n => String(n || '').replace(/\s*[（(][^()（）]*[)）]\s*$/, '
 /* 這間店每道菜的平均星星（點餐時參考） */
 function rvStats(p) { const by = {}; Object.values((p && p.rv) || {}).forEach(r => { if (!r.s && !r.t) return; const k = rvName(r.n); const o = by[k] = by[k] || {n: r.n, s: 0, c: 0, t: [], last: ''}; if (r.s) { o.s += r.s; o.c++; } if (r.t) o.t.push({t: r.t, d: r.d}); if ((r.d || '') > o.last) o.last = r.d || ''; });
   return Object.values(by).map(o => Object.assign(o, {avg: o.c ? Math.round(o.s / o.c * 10) / 10 : 0})).sort((a, b) => b.avg - a.avg || b.c - a.c); }
+/* 一餐依人分組：同一個人（含「同一個人，不同綽號」連在一起的）一組，一起吃的另外一組 */
+function rvGroups(m) { const G = [], by = {}, pid = id => typeof accPid === 'function' ? accPid(id) : id;
+  (m.items || []).forEach(x => { if (isShare(x)) { const k = 'S:' + sortIds(x.share).join(','); (by[k] = by[k] || {k, share: x.share, xs: [], ids: x.share.slice()}).xs.push(x); } else { const k = 'P:' + pid(x.who); const g = by[k] = by[k] || {k, xs: [], ids: []}; g.xs.push(x); if (!g.ids.includes(x.who)) g.ids.push(x.who); } });
+  Object.values(by).forEach(g => { if (g.share) { g.icons = ''; g.label = '👥 一起吃・' + esc(shareNames(g.share)); }
+    else { const ids = sortIds(g.ids), acc = g.k.slice(2), names = ids.map(id => mWho(id).name), an = typeof aWho === 'function' && acc !== ids[0] ? aWho(acc).name : '';
+      const L = ids.map(id => `${esc(mWho(id).icon)} ${esc(mWho(id).name)}`); if (an && !names.includes(an)) L.push(`${esc(aWho(acc).icon || '')} ${esc(an)}`);
+      g.icons = ''; g.label = L.join('<span class="rvEq">＝</span>'); }
+    G.push(g); });
+  return G.sort((a, b) => (a.share ? 1 : 0) - (b.share ? 1 : 0) || pOrd(a.ids[0]) - pOrd(b.ids[0])); }
 const rvStars = (v, sz) => `<span class="rvSt ${sz || ''}">${[1, 2, 3, 4, 5].map(i => `<i class="${v >= i ? 'on' : v >= i - .5 ? 'half' : ''}">★</i>`).join('')}</span>`;
 function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id === pid); if (!p) return;
-  let tab = opt.tab || 'day', open = null; const save = debounce(() => savePlace(p), 500);
+  let tab = opt.tab || 'day', open = null; const gOpen = new Set(); const save = debounce(() => savePlace(p), 500);
   const sh = sheet({title: '⭐ 美食評論・' + p.name, full: true});
   const days = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id && (m.items || []).length) L.push({k, m}); })); return L; };
   const draw = () => { const top = sh.body.scrollTop, D = days(), S = rvStats(p), nR = Object.values(p.rv || {}).filter(r => r.s || r.t).length;
     sh.body.innerHTML = `<div class="rvTabs seg two"><button data-tab="day" class="${tab === 'day' ? 'on' : ''}">📅 依日期評論</button><button data-tab="sum" class="${tab === 'sum' ? 'on' : ''}">📊 每道菜評分</button></div>` + (tab === 'sum'
       ? (S.length ? `<div class="small muted rvTip">每道菜的平均星星和大家寫過的評論，點餐前可以參考。</div>` + S.map(o => `<div class="rvSum card"><div class="rvSumH"><b class="grow">${esc(o.n)}</b>${o.c ? `${rvStars(o.avg)}<em>${o.avg.toFixed(1)}</em>` : '<em class="muted">沒有星星</em>'}</div><div class="rvSumM">${o.c} 次評分・最近 ${esc((o.last || '').slice(5).replace('-', '/'))}</div>${o.t.slice(-3).reverse().map(c => `<div class="rvQ">「${esc(c.t)}」<small>${esc((c.d || '').slice(5).replace('-', '/'))}</small></div>`).join('')}</div>`).join('') : '<div class="empty mealEmpty"><span class="big">⭐</span>還沒有評論<br><span class="small">切到「依日期評論」幫吃過的餐點打星星</span></div>')
       : (D.length ? `<div class="small muted rvTip">從日常點餐帶出那天點了什麼，點一下星星評分、在下面寫評論。${nR ? `已評 ${nR} 道` : ''}</div>` + D.map(({k, m}, di) => { const T = mType(m.type), its = m.items, done = its.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, isO = open == null ? di === 0 : open === m.id;
-          return `<div class="rvDay card ${isO ? 'on' : ''}"><button class="rvDayH" data-day="${m.id}"><span class="rvDate"><b>${+k.slice(5, 7)}/${+k.slice(8, 10)}</b><small>${'日一二三四五六'[ymdDate(k).getDay()]}</small></span><span class="grow"><b>${esc(T.icon + ' ' + T.name)}</b><small>${its.length} 道・已評 ${done} 道</small></span><span class="rvChev">${isO ? '▴' : '▾'}</span></button>
-            ${isO ? `<div class="rvItems">${its.map(x => { const r = (p.rv || {})[rvKey(m, x)] || {}, ppl = isShare(x) ? x.share : [x.who];
-              return `<div class="rvIt" data-k="${rvKey(m, x)}" data-m="${m.id}" data-x="${x.id}"><div class="rvItH"><b class="grow">${esc(x.n)}${xTags(x)}</b><span class="rvWho">${ppl.map(id => `<i title="${esc(mWho(id).name)}">${esc(mWho(id).icon)}</i>`).join('')}</span></div>
-                <div class="rvStarBtn">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${(r.s || 0) >= i ? 'on' : ''}" aria-label="${i} 顆星">★</button>`).join('')}<span class="rvSV">${r.s ? r.s + ' / 5' : '還沒評分'}</span></div>
-                <textarea class="rvTx" rows="2" placeholder="寫下這道菜的評論，例如 份量、口味、會不會再點">${esc(r.t || '')}</textarea></div>`; }).join('')}</div>` : ''}</div>`; }).join('')
+          return `<div class="rvDay card ${isO ? 'on' : ''}"><button class="rvDayH" data-day="${m.id}"><span class="rvDate"><b>${+k.slice(5, 7)}/${+k.slice(8, 10)}</b><small>${'日一二三四五六'[ymdDate(k).getDay()]}</small></span><span class="grow"><b>${esc(T.icon + ' ' + T.name)}</b><small>${its.length} 道・已評 ${done} 道</small></span></button>
+            ${isO ? `<div class="rvItems">${rvGroups(m).map(g => { const gk = m.id + '|' + g.k, on = gOpen.has(gk) || rvGroups(m).length === 1, nd = g.xs.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, ss = g.xs.map(x => ((p.rv || {})[rvKey(m, x)] || {}).s).filter(Boolean), av = ss.length ? ss.reduce((a, b) => a + b, 0) / ss.length : 0;
+              return `<div class="rvG ${on ? 'on' : ''}"><button class="rvGH" data-g="${gk}"><span class="rvGI">${g.icons}</span><span class="grow"><b>${g.label}</b><small>${g.xs.length} 道・已評 ${nd} 道</small></span>${av ? `${rvStars(av, 'sm')}` : ''}</button>
+                ${on ? `<div class="rvGL">${g.xs.map(x => { const r = (p.rv || {})[rvKey(m, x)] || {};
+                  return `<div class="rvIt" data-k="${rvKey(m, x)}" data-m="${m.id}" data-x="${x.id}"><div class="rvItH"><b class="grow">${esc(x.n)}${xTags(x)}</b></div>
+                    <div class="rvStarBtn">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${(r.s || 0) >= i ? 'on' : ''}" aria-label="${i} 顆星">★</button>`).join('')}<span class="rvSV">${r.s ? r.s + ' / 5' : '還沒評分'}</span></div>
+                    <textarea class="rvTx" rows="2" placeholder="寫下這道菜的評論，例如 份量、口味、會不會再點">${esc(r.t || '')}</textarea></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`; }).join('')
         : '<div class="empty mealEmpty"><span class="big">🍽️</span>這間店還沒有點餐紀錄<br><span class="small">在日常「記一餐」選這間店、點好餐點，這裡就會帶出那天吃了什麼</span></div>'));
     sh.body.scrollTop = top; };
   const upd = (it, f) => { const m = Object.values(DB.days || {}).flat().find(y => y.id === it.dataset.m), x = m && m.items.find(y => y.id === it.dataset.x); if (!x) return; const k = it.dataset.k, k2 = Object.keys(DB.days).find(d => (DB.days[d] || []).includes(m));
     p.rv = p.rv || {}; const r = p.rv[k] = Object.assign(p.rv[k] || {}, {n: x.n, d: k2, who: isShare(x) ? x.share.slice() : [x.who]}); f(r); if (!r.s && !r.t) delete p.rv[k]; save(); };
-  const cnt = it => { const card = it.closest('.rvDay'), L = $$('.rvIt', card), n = L.filter(x => { const r = (p.rv || {})[x.dataset.k]; return r && (r.s || r.t); }).length, sm = $('.rvDayH .grow small', card); if (sm) sm.textContent = `${L.length} 道・已評 ${n} 道`; };
+  const done = (m, xs) => xs.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length;
+  const cnt = it => { const m = Object.values(DB.days || {}).flat().find(y => y.id === it.dataset.m); if (!m) return; const card = it.closest('.rvDay'), sm = $('.rvDayH .grow small', card); if (sm) sm.textContent = `${m.items.length} 道・已評 ${done(m, m.items)} 道`;
+    const gEl = it.closest('.rvG'), gk = gEl && $('.rvGH', gEl).dataset.g.split('|')[1], g = gk && rvGroups(m).find(z => z.k === gk), gs = gEl && $('.rvGH .grow small', gEl); if (g && gs) gs.textContent = `${g.xs.length} 道・已評 ${done(m, g.xs)} 道`; };
   draw();
-  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-day],[data-star]'); if (!b) return; buzz(8);
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-day],[data-star],[data-g]'); if (!b) return; buzz(8);
+    if (b.dataset.g) { gOpen.has(b.dataset.g) ? gOpen.delete(b.dataset.g) : gOpen.add(b.dataset.g); draw(); return; }
     if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
     if (b.dataset.day) { const cur = open == null ? (days()[0] || {m: {}}).m.id : open; open = cur === b.dataset.day ? '' : b.dataset.day; draw(); return; }
     const it = b.closest('.rvIt'), v = +b.dataset.star; upd(it, r => { r.s = r.s === v ? 0 : v; }); const s = ((p.rv || {})[it.dataset.k] || {}).s || 0;
