@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.55.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.56.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1870,6 +1870,8 @@ body.amFullOn #accMList{display:none}
 .tkResR{display:flex;align-items:center;gap:.5rem;text-align:left;border:1px solid var(--border-soft);background:var(--surface);border-radius:6px;padding:.45rem .55rem;font:inherit;color:inherit}
 .tkResR b{display:block;font-size:.86rem;overflow-wrap:anywhere}.tkResR small{display:block;font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}.tkResN{font-size:.78rem;color:var(--muted);padding:.2rem .1rem}
 .niF input{accent-color:var(--olive)}
+.ihO{display:block;font-size:.72rem;color:var(--muted);font-weight:600;line-height:1.35;margin-top:.1rem;overflow-wrap:anywhere}
+.einvO{display:block;font-size:.72rem;color:#666;line-height:1.35;font-weight:500}
 </style>
 </head>
 <body>
@@ -4332,7 +4334,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.55.0';
+const APP_VERSION = '3.56.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -4999,6 +5001,7 @@ async function gPlaces(q, c, o) {
 const G_DETAIL = 'id,displayName,formattedAddress,location,regularOpeningHours.weekdayDescriptions,nationalPhoneNumber,rating,userRatingCount,googleMapsUri,websiteUri';
 /* 從 Google 帶入名稱、地址、營業時間、電話、評分 */
 async function gFill(p, force) {
+  if (isTruck(p)) throw new Error('移動餐車不在固定位置，不從 Google 帶入資料（會帶到附近店家的電話和營業時間）');
   let d = null;
   if (p.gid) { d = await jfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(p.gid)}?languageCode=zh-TW&regionCode=TW`, {headers: gHead(G_DETAIL)}, 12000); gThrow(d); }
   else { const body = {textQuery: p.name || p.addr || `${p.lat},${p.lon}`, languageCode: 'zh-TW', regionCode: 'TW', maxResultCount: 1, locationBias: {circle: {center: {latitude: p.lat, longitude: p.lon}, radius: 200}}};
@@ -5073,6 +5076,8 @@ function openAdd() {
    p.truck = 1、p.spots = [{id, addr, lat, lon, note（例如 週二晚上）, seen（最後一次在這裡遇到的日期）}]
    地圖上每個地點都插一支 🚚，最近遇到的那支最明顯，其他的淡一點；店家本身的座標＝最近遇到的地點 */
 const isTruck = p => !!(p && p.truck);
+/* v3.56：以前按「更新資訊」帶到附近店家的電話、營業時間、評分，全部清掉 */
+function truckFix56() { if (DB.scfg.truck56) return; (DB.places || []).forEach(p => { if (!isTruck(p) || !p.gid) return; ['gid', 'gurl', 'rating', 'ratingN', 'phone'].forEach(k => delete p[k]); p.hours = []; savePlace(p); }); DB.scfg.truck56 = 1; saveScfg(); }
 const tkSpots = p => (p.spots || []).filter(x => x.lat != null).slice().sort((a, b) => String(b.seen || '').localeCompare(String(a.seen || '')));
 function tkSync(p) { const L = tkSpots(p); if (L.length) { p.lat = L[0].lat; p.lon = L[0].lon; p.addr = L[0].addr; } }
 async function geoAddr(q) { q = String(q || '').trim(); if (!q) throw new Error('請輸入地址');
@@ -6176,10 +6181,10 @@ function openPlace(id, toMenu) {
     sh.body.innerHTML = `<div class="dHero" style="--c:${c.color}"><div class="ico">${esc(c.icon)}</div><div class="grow"><h2>${esc(p.name)}</h2>
         <div style="margin:.3rem 0"><span class="tag" style="--c:${c.color}">${esc(c.name)}</span>${p.rating ? ` <span class="small muted">⭐ ${p.rating}${p.ratingN ? '（' + p.ratingN + ' 則）' : ''}</span>` : ''}</div>
         ${stateHtml(p) ? `<div class="small muted row" style="gap:.35rem">${stateHtml(p)}</div>` : ''}</div></div>
-      <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!(p.web || p.ig || p.fb || p.line) + !!S.gkey)}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
-        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web || p.ig || p.fb || p.line ? `<button class="btn" data-a="web"><span>${p.ig || p.fb || p.line ? '📱' : '🌐'}</span>${p.ig || p.fb || p.line ? '社群・網站' : '網站'}</button>` : ''}${S.gkey ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
+      <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!(p.web || p.ig || p.fb || p.line) + !!(S.gkey && !isTruck(p)))}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
+        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web || p.ig || p.fb || p.line ? `<button class="btn" data-a="web"><span>${p.ig || p.fb || p.line ? '📱' : '🌐'}</span>${p.ig || p.fb || p.line ? '社群・網站' : '網站'}</button>` : ''}${S.gkey && !isTruck(p) ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
       ${isTruck(p) ? truckInfoHtml(p) : ''}<div class="info">${isTruck(p) ? '' : `<div class="ln" data-a="copyAddr"><span class="k">📍</span><span class="v">${esc(p.addr || '（尚未填寫地址）')}</span></div>`}
-        <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
+        <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (isTruck(p) ? '，可以按右上「編輯」自己填' : S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
       ${HM() ? '' : '<div id="menuTop"></div>'}${(() => { const sm = HM() || mealR().length > 0, n = (HM() ? 1 : 0) + 1 + (sm ? 1 : 0);   /* 日常點餐只給有菜單的店（或已經有點餐紀錄的）；洗衣店、加油站只有消費紀錄 */
@@ -8675,7 +8680,7 @@ function openInvDetail(no) {
       <button class="ihAmt card" data-a="total"><span>💲 消費金額</span><b>${money(v.total)} <i class="ed">✎</i></b></button>
       ${v.note ? `<div class="lbl ihLbl" style="margin-top:.8rem"><span>📝 備註</span><span class="ihBtns"><button class="btn sm" data-a="noteEd">編輯</button></span></div><div class="ivNote card">${esc(v.note)}</div>` : ''}
       <div class="lbl ihLbl" style="margin-top:.8rem"><span>🛍️ 消費品項${its.length ? `<small class="muted"> ${its.length} 項</small>` : ''}</span><span class="ihBtns">${its.length > 1 ? `<button class="btn sm ${sel ? 'pri' : ''}" data-a="selM">${sel ? '完成' : '☑ 選取刪除'}</button>` : ''}${sel ? '' : '<button class="btn sm" data-a="addIt">＋ 品項</button>'}</span></div>
-      ${its.length ? `${sel ? `<div class="ihSelBar card"><button class="ihAll" data-a="selAll"><span class="ihCk ${sel.size === its.length ? 'on' : sel.size ? 'part' : ''}"></span>全選</button><button class="btn sm" data-a="sel0">選 $0 的</button><span class="grow small muted">已選 ${sel.size} 項</span><button class="btn sm danger" data-a="selDel" ${sel.size ? '' : 'disabled'}>🗑 刪除</button></div>` : ''}<div class="ihT card ${sel ? 'selM' : ''}"><div class="ihTr h">${sel ? '<span></span>' : ''}<span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => sel ? `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''} ${sel.has(i) ? 'on' : ''}" data-si="${i}"><span class="ihCk ${sel.has(i) ? 'on' : ''}"></span><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>` : `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
+      ${its.length ? `${sel ? `<div class="ihSelBar card"><button class="ihAll" data-a="selAll"><span class="ihCk ${sel.size === its.length ? 'on' : sel.size ? 'part' : ''}"></span>全選</button><button class="btn sm" data-a="sel0">選 $0 的</button><span class="grow small muted">已選 ${sel.size} 項</span><button class="btn sm danger" data-a="selDel" ${sel.size ? '' : 'disabled'}>🗑 刪除</button></div>` : ''}<div class="ihT card ${sel ? 'selM' : ''}"><div class="ihTr h">${sel ? '<span></span>' : ''}<span>品名</span><span>數量</span><span>小計</span></div>${its.map((x, i) => sel ? `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''} ${sel.has(i) ? 'on' : ''}" data-si="${i}"><span class="ihCk ${sel.has(i) ? 'on' : ''}"></span><span>${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>` : `<button class="ihTr ${+x.amt < 0 ? 'neg' : ''}" data-i="${i}"><span>${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><span>${fq(x.q)}</span><span>${money(x.amt)}</span></button>`).join('')}</div>
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🏷️ 折扣</span><button class="btn sm" data-a="addDs">＋ 折扣</button></div>
         ${ds.length ? `<div class="ihT card">${ds.map((d, k) => { const nm = (d.items || []).map(id => (its.find(x => x.id === id) || {}).n).filter(Boolean); return `<button class="ihD" data-dk="${k}"><span class="grow"><b>${esc(d.n)}${discLabel(d) ? `<span class="chip" style="margin-left:.35rem">${discLabel(d)}</span>` : ''}</b><small>${nm.length ? '套用：' + esc(nm.join('、')) : '<span class="warnT">還沒勾選品項</span>'}</small></span><b class="neg">-${money(d.amt)}</b></button>`; }).join('')}</div>` : '<div class="small muted" style="margin:-.1rem 0 .2rem">例如「鮮食促 -21」：填折扣名稱和金額，再勾選上面套用的品項</div>'}
         <div class="lbl ihLbl" style="margin-top:.9rem"><span>🎟️ 整單折扣・優惠券</span><button class="btn sm" data-a="addOd">＋ 整單折扣</button></div>
@@ -8734,14 +8739,15 @@ function invItemEdit(v, i) {
     const sh = sheet({title: isNew ? '新增品項' : '編輯品項', foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
     sh.body.innerHTML = `<div class="field"><label>品名</label><input id="ivN" value="${esc(x.n)}" maxlength="80"></div>
       <div class="iGrid"><div class="field"><label>單價</label><input id="ivU" inputmode="decimal" value="${x.amt !== '' && x.q ? esc(Math.round(x.amt / x.q * 100) / 100) : ''}"></div><div class="field"><label>數量</label><input id="ivQ" inputmode="decimal" value="${x.q}"></div><div class="field"><label>小計</label><input id="ivA" inputmode="decimal" value="${esc(x.amt)}"></div></div>
-      <div class="small muted">折扣（例如鮮食促）小計填負數，例如 -21</div>`;
+      <div class="field"><label>備註<span class="muted small">（一行一個）</span></label><div class="oList">${oRowsHtml(x.o)}</div></div>
+      <div class="small muted">折扣（例如鮮食促）小計填負數，例如 -21</div>`; oListBind(sh.body);
     const r2 = n => Math.round(n * 100) / 100, U = $('#ivU', sh.body), Q = $('#ivQ', sh.body), A = $('#ivA', sh.body), num = el => parseFloat(String(el.value).replace(/[^\d.\-]/g, ''));
     nameSuggest($('#ivN', sh.body), o => { if (o.p && !U.value.trim() && !A.value.trim()) { U.value = o.p; A.value = r2(o.p * (num(Q) || 1)); } });
     sh.body.addEventListener('input', e => { const q = num(Q) || 1; if ((e.target === U || e.target === Q) && !isNaN(num(U))) A.value = r2(num(U) * q); else if (e.target === A && !isNaN(num(A))) U.value = r2(num(A) / q); });
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(8);
       if (t.dataset.a === 'del') { const id = v.items[i].id; v.items.splice(i, 1); (v.disc || []).forEach(d => { d.items = (d.items || []).filter(x => x !== id); }); sh.close(); return; }
       const n = $('#ivN', sh.body).value.trim(), q = num(Q) || 1, a = num(A); if (!n || isNaN(a)) { toast('請輸入品名和小計'); return; }
-      const o = {id: isNew ? 'i' + uid() : x.id || 'i' + uid(), n, q, p: r2(a / q), amt: r2(a)}; v.items = v.items || []; if (isNew) v.items.push(o); else v.items[i] = o; sh.close(); }; });
+      const o = {id: isNew ? 'i' + uid() : x.id || 'i' + uid(), n, q, p: r2(a / q), amt: r2(a)}, on = oRead(sh.body); if (on) o.o = on; v.items = v.items || []; if (isNew) v.items.push(o); else v.items[i] = o; sh.close(); }; });
 }
 const invIds = v => { (v.items || []).forEach(x => { if (!x.id) x.id = 'i' + uid(); }); };
 /* 發票折扣：三種算法
@@ -8876,7 +8882,7 @@ function pickBillFor(v) {
 async function applyBillToInv(b, v) {
   if (!await ask(`用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, '取代')) return false;
   const r2 = n => Math.round(n * 100) / 100;
-  v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return {id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}; });
+  v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return Object.assign({id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}, x.o ? {o: x.o} : {}); });
   v.disc = (b.disc || []).map(d => ({id: d.id || 'v' + uid(), n: d.n, amt: numP(d.amt), items: (d.items || []).slice(), kind: d.kind, val: d.val}));
   v.odisc = (b.odisc || []).map(d => ({id: d.id || 'o' + uid(), n: d.n, amt: numP(d.amt), kind: d.kind, val: d.val}));
   v.fees = (b.fees || []).map(d => ({id: d.id || 'f' + uid(), n: d.n, amt: numP(d.amt)}));
@@ -10527,9 +10533,10 @@ function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   const tot = Math.round(numP(v.total) || +r.amt || 0), hx = n => n.toString(16).toUpperCase().padStart(8, '0');
-  let items = (v.items || []).filter(x => +x.amt > 0).map(x => ({n: x.n, q: x.q || 1, p: x.p != null ? x.p : r2((+x.amt || 0) / (x.q || 1))}));
-  if (!items.length) items = ((r.bill && r.bill.items) || r.items || []).map(x => ({n: x.n, q: x.q || 1, p: r2((+x.amt || 0) / (x.q || 1))}));
-  const clean = (t, n) => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, n || 30), seg = items.map(x => `${clean(x.n)}:${x.q}:${x.p}`).concat(invDiscRows(v, r).map(x => `${clean(x.n, 60)}:1:${r2(x.amt)}`));   /* 折扣也寫進 QR（負的金額） */
+  const nO = x => x.n + (x.o ? '(' + x.o + ')' : '');   /* 備註寫在品名後面的括號裡 */
+  let items = (v.items || []).filter(x => +x.amt > 0).map(x => ({n: nO(x), q: x.q || 1, p: x.p != null ? x.p : r2((+x.amt || 0) / (x.q || 1))}));
+  if (!items.length) items = ((r.bill && r.bill.items) || r.items || []).map(x => ({n: nO(x), q: x.q || 1, p: r2((+x.amt || 0) / (x.q || 1))}));
+  const clean = (t, n) => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, n || 30), seg = items.map(x => `${clean(x.n, 80)}:${x.q}:${x.p}`).concat(invDiscRows(v, r).map(x => `${clean(x.n, 60)}:1:${r2(x.amt)}`));   /* 折扣也寫進 QR（負的金額） */
   const head = `${no}${roc}${(v.rnd || '0000').slice(0, 4).padStart(4, '0')}${hx(tot)}${hx(tot)}00000000${/^\d{8}$/.test(v.sellerId || '') ? v.sellerId : '00000000'}${'0'.repeat(24)}`;
   const enc = new TextEncoder(); let left = [], used = enc.encode(head).length + 30; for (const g of seg) { const n = enc.encode(g).length + 1; if (left.length && used + n > 230) break; left.push(g); used += n; }
   const right = seg.slice(left.length);
@@ -10540,7 +10547,7 @@ function qrSvgStr(t, sz = 240) { const q = qrcode(0, 'L'); q.addData(unescape(en
 function accInvQr(r) { invQrCard(r.inv, r); }
 /* 發票證明聯卡片：QR Code＋購物明細條列，可以存成 PNG。記帳、發票區、分帳都能打開（r 可省略，直接用發票資料） */
 function invQrData(no, r) { const v = (DB.invs || {})[no] || {}; r = r || {inv: no, d: v.date || ymd(new Date()), t: v.time || '', amt: numP(v.total) || 0, payee: v.seller ? invSeller(v) : '', items: []};
-  const its = (v.items || []).length ? (v.items || []).map(x => ({n: x.n, q: x.q || 1, amt: +x.amt || 0})) : ((r.bill && r.bill.items) || r.items || []).map(x => ({n: x.n, q: x.q || 1, amt: +x.amt || 0}));
+  const its = ((v.items || []).length ? v.items : ((r.bill && r.bill.items) || r.items || [])).map(x => ({n: x.n, o: x.o || '', q: x.q || 1, amt: +x.amt || 0}));
   const ds = invDiscRows(v, r);
   const d = new Date((v.date || r.d) + 'T00:00:00'), y = d.getFullYear() - 1911, m = d.getMonth() + 1, a = m % 2 ? m : m - 1;
   return {v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
@@ -10549,14 +10556,14 @@ function invCardHtml(D) { const {v, r, its, ds, Q} = D, f = n => (n < 0 ? '-$' :
     <div class="einvD"><span>${esc(D.dt)}</span></div><div class="einvD"><span>隨機碼：${esc(v.rnd || '----')}</span><span>總計：${D.tot}</span></div>
     <div class="einvD"><span>賣方：${esc(v.sellerId || '—')}</span><span>${esc(D.seller)}</span></div>
     <div class="einvQ">${qrSvgStr(Q.L)}${qrSvgStr(Q.R)}</div><div class="einvF">左：發票資訊＋前段品項　右：其餘品項（共 ${Q.n} 項）</div>
-    ${its.length ? `<div class="einvL"><div class="einvLH"><span>品名</span><span>數量</span><span>金額</span></div>${its.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span>${x.q}</span><span>${f(x.amt)}</span></div>`).join('')}
+    ${its.length ? `<div class="einvL"><div class="einvLH"><span>品名</span><span>數量</span><span>金額</span></div>${its.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}${x.o ? `<small class="einvO">${esc(x.o)}</small>` : ''}</span><span>${x.q}</span><span>${f(x.amt)}</span></div>`).join('')}
       ${ds.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span></span><span>${f(x.amt)}</span></div>`).join('')}<div class="einvLT"><span>總計</span><span>${f(D.tot)}</span></div></div>` : ''}</div>`; }
 const INV_CARD_CSS = `body{margin:0;background:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}.wrap{padding:28px 0;display:flex;justify-content:center}
 .einv{width:480px;background:#fff;color:#111;border:1px solid #ddd;border-radius:10px;padding:26px 26px 22px;box-sizing:border-box}.einvT{text-align:center;font-size:26px;font-weight:900;letter-spacing:.1em}.einvP{text-align:center;font-size:28px;font-weight:900;margin:2px 0}
 .einvNo{text-align:center;font-size:34px;font-weight:900;letter-spacing:.04em;margin-bottom:8px}.einvD{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:3px 0}
 .einvQ{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.einvQ svg{width:100%;height:auto;display:block}.einvF{text-align:center;font-size:13px;color:#666;margin-top:8px}
 .einvL{margin-top:16px;border-top:2px dashed #999;padding-top:10px;font-size:15px}.einvLH,.einvLR,.einvLT{display:grid;grid-template-columns:1fr 44px 84px;gap:8px;padding:4px 0}.einvLH{color:#777;font-size:13px;border-bottom:1px solid #ddd}
-.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}`;
+.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvO{display:block;font-size:12px;color:#666;line-height:1.35}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}`;
 async function invCardPng(D) { try { busy('產生圖片…');
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>${INV_CARD_CSS}</style></head><body><div class="wrap">${invCardHtml(D)}</div></body></html>`, [c] = await renderPages(html, false);
     /* 只留卡片那一塊（去掉左右空白） */
@@ -10571,7 +10578,7 @@ function invQrCard(no, r) { const D = invQrData(no, r), v = D.v;
   sh.foot.onclick = e => { if (e.target.closest('[data-a="png"]')) { buzz(10); invCardPng(D); } };
   /* 一般手機相機掃 QR 只會顯示原始文字：另外做一個「易讀版」，掃了直接看到發票號碼、店家、品項和金額 */
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-q="plain"]'); if (!b) return; buzz(10); const box = $('#einvPlain', sh.body); if (box.innerHTML) { box.innerHTML = ''; return; }
-    const fm = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100); const L = D.its.filter(x => x.amt).map(x => `${x.n} ×${x.q}  ${fm(x.amt)}`).concat(D.ds.filter(x => x.amt).map(x => `${x.n}  ${fm(x.amt)}`));   /* 折扣、整單折扣、費用也一起寫進去 */
+    const fm = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100); const L = D.its.filter(x => x.amt).map(x => `${x.n}${x.o ? '(' + x.o + ')' : ''} ×${x.q}  ${fm(x.amt)}`).concat(D.ds.filter(x => x.amt).map(x => `${x.n}  ${fm(x.amt)}`));   /* 折扣、整單折扣、費用也一起寫進去 */
     const t = [`電子發票 ${no.slice(0, 2)}-${no.slice(2)}`, D.dt, D.seller, ...L, `總計 $${D.tot}`].filter(Boolean).join('\n');
     box.innerHTML = `<div class="einv" style="margin-top:.7rem"><div class="einvT" style="font-size:1rem">一般相機版</div><div style="max-width:15rem;margin:.5rem auto">${qrSvgStr(t, 300)}</div><pre class="einvTxt">${esc(t)}</pre></div>`; }); }
 
@@ -11300,7 +11307,7 @@ async function xferRecv() {
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
-  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
+  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
   $('#fbZin').onclick = () => { buzz(10); if (M.map) M.map.zoomIn({duration: 250}); }; $('#fbZout').onclick = () => { buzz(10); if (M.map) M.map.zoomOut({duration: 250}); };
