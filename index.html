@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.61.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.62.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1903,6 +1903,23 @@ body.amFullOn #accMList{display:none}
 .gTlA{flex:none;text-align:right;font-weight:900;font-size:.88rem}.gTlA small{font-weight:700;color:var(--accent-2)}.gTlR.done .gTlA small{color:var(--olive)}
 .gNote{font-size:.8rem;line-height:1.55;background:color-mix(in srgb,#e3a13a 14%,var(--surface));border-left:3px solid #d08a1e;border-radius:6px;padding:.45rem .6rem;margin-top:.5rem}
 .gFaq{display:flex;flex-direction:column;gap:.55rem}.gFaq>div{border:1px solid var(--border-soft);border-radius:8px;padding:.55rem .7rem;background:var(--surface)}.gFaq b{display:block;font-size:.88rem;margin-bottom:.15rem}.gFaq span{font-size:.8rem;line-height:1.55;color:var(--text-2)}
+/* ⭐ 美食評論 */
+.rvTabs{margin-bottom:.7rem}.rvTip{margin:-.1rem 0 .6rem;line-height:1.5}
+.rvSt{display:inline-flex;gap:1px;color:var(--border);font-size:.95rem;line-height:1}.rvSt i{font-style:normal}.rvSt i.on{color:#d8a03a}.rvSt i.half{background:linear-gradient(90deg,#d8a03a 50%,var(--border) 50%);-webkit-background-clip:text;color:transparent}.rvSt.sm{font-size:.8rem}
+.rvDay{padding:0;margin-bottom:.6rem;overflow:hidden}.rvDayH{display:flex;align-items:center;gap:.65rem;width:100%;border:0;background:none;padding:.65rem .75rem;font:inherit;color:inherit;text-align:left}
+.rvDayH small{display:block;color:var(--muted);font-size:.74rem;font-weight:600}.rvDate{flex:none;width:2.9rem;height:2.9rem;border-radius:8px;background:var(--accent);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.rvDate b{font-size:.95rem}.rvDate small{color:rgba(255,255,255,.85)!important;font-size:.66rem!important}
+.rvChev{flex:none;color:var(--muted);font-size:.8rem}
+.rvItems{border-top:1px solid var(--border-soft);padding:.4rem .75rem .7rem;display:flex;flex-direction:column;gap:.55rem}
+.rvIt{padding:.55rem .6rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface-3);display:flex;flex-direction:column;gap:.4rem}
+.rvItH{display:flex;align-items:flex-start;gap:.5rem}.rvItH b{font-size:.9rem;overflow-wrap:anywhere}.rvWho{flex:none;display:flex;gap:.1rem}.rvWho i{font-style:normal;font-size:1rem}
+.rvStarBtn{display:grid;grid-template-columns:repeat(5,2.3rem) 1fr;gap:.25rem;align-items:center}.rvStarBtn button{height:2.2rem;border-radius:6px;border:1px solid var(--border-soft);background:var(--surface);font-size:1.15rem;color:var(--border);line-height:1}.rvStarBtn button.on{color:#d8a03a;border-color:#e2c27a;background:color-mix(in srgb,#e3a13a 12%,var(--surface))}
+.rvSV{font-size:.76rem;color:var(--muted);font-weight:700;text-align:right}
+.rvTx{width:100%;min-height:3.2rem;resize:vertical;font-size:.86rem;line-height:1.5}
+.rvSum{padding:.65rem .75rem;margin-bottom:.55rem}.rvSumH{display:flex;align-items:center;gap:.45rem}.rvSumH b{font-size:.92rem;overflow-wrap:anywhere}.rvSumH em{font-style:normal;font-weight:900;font-size:.88rem;color:#b8862a;flex:none}.rvSumM{font-size:.72rem;color:var(--muted);margin:.15rem 0 .25rem}
+.rvQ{font-size:.8rem;line-height:1.5;color:var(--text-2);padding:.3rem .5rem;border-left:3px solid #e2c27a;background:var(--surface-2);border-radius:0 6px 6px 0;margin-top:.3rem}.rvQ small{color:var(--muted);margin-left:.3rem}
+.ordRv{display:flex;align-items:center;gap:.6rem;width:100%;margin:0 0 .65rem;padding:.5rem .7rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;color:inherit;text-align:left}
+.ordRv b{font-size:.88rem;display:block}.ordRv small{display:block;font-size:.72rem;color:var(--muted);line-height:1.35}.ordRvI{font-size:1.2rem;flex:none}.ordRvC{font-style:normal;color:var(--muted);flex:none;font-size:1.1rem}
+.olRv{display:inline-block;margin-left:.35rem;font-size:.68rem;font-weight:800;color:#b8862a;background:color-mix(in srgb,#e3a13a 14%,transparent);border-radius:4px;padding:0 .3rem;vertical-align:1px}
 </style>
 </head>
 <body>
@@ -4365,7 +4382,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.61.0';
+const APP_VERSION = '3.62.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -6212,8 +6229,8 @@ function openPlace(id, toMenu) {
     sh.body.innerHTML = `<div class="dHero" style="--c:${c.color}"><div class="ico">${esc(c.icon)}</div><div class="grow"><h2>${esc(p.name)}</h2>
         <div style="margin:.3rem 0"><span class="tag" style="--c:${c.color}">${esc(c.name)}</span>${p.rating ? ` <span class="small muted">⭐ ${p.rating}${p.ratingN ? '（' + p.ratingN + ' 則）' : ''}</span>` : ''}</div>
         ${stateHtml(p) ? `<div class="small muted row" style="gap:.35rem">${stateHtml(p)}</div>` : ''}</div></div>
-      <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!(p.web || p.ig || p.fb || p.line) + !!(S.gkey && !isTruck(p)))}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
-        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web || p.ig || p.fb || p.line ? `<button class="btn" data-a="web"><span>${p.ig || p.fb || p.line ? '📱' : '🌐'}</span>${p.ig || p.fb || p.line ? '社群・網站' : '網站'}</button>` : ''}${S.gkey && !isTruck(p) ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
+      <div class="dActs" style="--n:${(n => n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4)(3 + !!p.phone + !!(p.web || p.ig || p.fb || p.line) + !!(S.gkey && !isTruck(p)) + !!HM())}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
+        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web || p.ig || p.fb || p.line ? `<button class="btn" data-a="web"><span>${p.ig || p.fb || p.line ? '📱' : '🌐'}</span>${p.ig || p.fb || p.line ? '社群・網站' : '網站'}</button>` : ''}${HM() ? `<button class="btn" data-a="rv"><span>⭐</span>美食評論</button>` : ''}${S.gkey && !isTruck(p) ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
       ${isTruck(p) ? truckInfoHtml(p) : ''}<div class="info">${isTruck(p) ? '' : `<div class="ln" data-a="copyAddr"><span class="k">📍</span><span class="v">${esc(p.addr || '（尚未填寫地址）')}</span></div>`}
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (isTruck(p) ? '，可以按右上「編輯」自己填' : S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
@@ -6233,7 +6250,7 @@ function openPlace(id, toMenu) {
   sh.body.addEventListener('click', async e => { const rc = e.target.closest('.acR[data-r]'); if (rc) { buzz(8); const r = DB.acc.recs.find(x => x.id === rc.dataset.r); if (r) { await accEdit(r); render(); } return; }
     const ml = e.target.closest('[data-meal]'); if (ml) { buzz(8); const [k, id] = ml.dataset.meal.split('|'), m = (DB.days[k] || []).find(x => x.id === id); if (m) { Meal.sel = k; const d = ymdDate(k); Meal.ym = [d.getFullYear(), d.getMonth()]; openOrder(m); } return; }
     const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
-    if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'web') { if (p.ig || p.fb || p.line) socialSheet(p, render); else openUrl(p.web); }
+    if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'rv') openReviews(p.id); else if (a === 'web') { if (p.ig || p.fb || p.line) socialSheet(p, render); else openUrl(p.web); }
     else if (a === 'show') { while (sheets.length) sheets[sheets.length - 1].close(); selectPlace(p.id, true); }
     else if (a === 'sbNew') { while (sheets.length) sheets[sheets.length - 1].close(); newBill(p); }
     else if (a === 'sbGo') { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(b.dataset.k, b.dataset.id); }
@@ -7219,7 +7236,7 @@ function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size) { toast('至少選 1 個人'); return; } buzz(12); done = true; sh.close(); res(ids.filter(id => sel.has(id))); }; }); }
 function mealBillObj(m) {
   const T = mType(m.type);
-  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
+  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n, o: [x.s, x.o].filter(Boolean).join('，'), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
   if (!items.length) return null; const P = FP().find(p => p.id === m.place);
   return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: JSON.parse(JSON.stringify(m.fees || [])), disc: JSON.parse(JSON.stringify(m.disc || [])), odisc: JSON.parse(JSON.stringify(m.odisc || [])), total: '', imgs: [], meal: m.id, note: T.name};
 }
@@ -7248,6 +7265,42 @@ async function mealMore(m) {
       if (isNaN(d)) { toast('日期格式不正確'); return; } const c = JSON.parse(JSON.stringify(m)); c.id = 'm' + uid(); c.items.forEach(x => { x.id = 'i' + uid(); }); (DB.days[ymd(d)] = DB.days[ymd(d)] || []).push(c); saveDays(); renderMeal(); toast(`已複製到 ${ymd(d)}`); }
     else if (a === 'toAcc') mealToAcc(m, Meal.sel);
     else if (a === 'del') { if (!await ask(`確定要刪除這一餐（${T.name}${m.pname ? '・' + m.pname : ''}）嗎？`, '刪除', true)) return; const L = DB.days[Meal.sel]; L.splice(L.indexOf(m), 1); mealChanged(); } };
+}
+
+
+/* ---------- ⭐ 美食評論：從日常點餐帶出那天點了什麼，每道菜給星星、寫評論（只存在店家裡，不顯示在記一餐） ----------
+   p.rv = {'餐id:品項id': {s: 星星 1-5, t: 評論, d: 日期, n: 品名, who: [人id]}} */
+const rvKey = (m, x) => m.id + ':' + x.id;
+const rvName = n => String(n || '').replace(/\s*[（(][^()（）]*[)）]\s*$/, '').replace(/\s+/g, '');
+/* 這間店每道菜的平均星星（點餐時參考） */
+function rvStats(p) { const by = {}; Object.values((p && p.rv) || {}).forEach(r => { if (!r.s && !r.t) return; const k = rvName(r.n); const o = by[k] = by[k] || {n: r.n, s: 0, c: 0, t: [], last: ''}; if (r.s) { o.s += r.s; o.c++; } if (r.t) o.t.push({t: r.t, d: r.d}); if ((r.d || '') > o.last) o.last = r.d || ''; });
+  return Object.values(by).map(o => Object.assign(o, {avg: o.c ? Math.round(o.s / o.c * 10) / 10 : 0})).sort((a, b) => b.avg - a.avg || b.c - a.c); }
+const rvStars = (v, sz) => `<span class="rvSt ${sz || ''}">${[1, 2, 3, 4, 5].map(i => `<i class="${v >= i ? 'on' : v >= i - .5 ? 'half' : ''}">★</i>`).join('')}</span>`;
+function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id === pid); if (!p) return;
+  let tab = opt.tab || 'day', open = null; const save = debounce(() => savePlace(p), 500);
+  const sh = sheet({title: '⭐ 美食評論・' + p.name, full: true});
+  const days = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id && (m.items || []).length) L.push({k, m}); })); return L; };
+  const draw = () => { const top = sh.body.scrollTop, D = days(), S = rvStats(p), nR = Object.values(p.rv || {}).filter(r => r.s || r.t).length;
+    sh.body.innerHTML = `<div class="rvTabs seg two"><button data-tab="day" class="${tab === 'day' ? 'on' : ''}">📅 依日期評論</button><button data-tab="sum" class="${tab === 'sum' ? 'on' : ''}">📊 每道菜評分</button></div>` + (tab === 'sum'
+      ? (S.length ? `<div class="small muted rvTip">每道菜的平均星星和大家寫過的評論，點餐前可以參考。</div>` + S.map(o => `<div class="rvSum card"><div class="rvSumH"><b class="grow">${esc(o.n)}</b>${o.c ? `${rvStars(o.avg)}<em>${o.avg.toFixed(1)}</em>` : '<em class="muted">沒有星星</em>'}</div><div class="rvSumM">${o.c} 次評分・最近 ${esc((o.last || '').slice(5).replace('-', '/'))}</div>${o.t.slice(-3).reverse().map(c => `<div class="rvQ">「${esc(c.t)}」<small>${esc((c.d || '').slice(5).replace('-', '/'))}</small></div>`).join('')}</div>`).join('') : '<div class="empty mealEmpty"><span class="big">⭐</span>還沒有評論<br><span class="small">切到「依日期評論」幫吃過的餐點打星星</span></div>')
+      : (D.length ? `<div class="small muted rvTip">從日常點餐帶出那天點了什麼，點一下星星評分、在下面寫評論。${nR ? `已評 ${nR} 道` : ''}</div>` + D.map(({k, m}, di) => { const T = mType(m.type), its = m.items, done = its.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, isO = open == null ? di === 0 : open === m.id;
+          return `<div class="rvDay card ${isO ? 'on' : ''}"><button class="rvDayH" data-day="${m.id}"><span class="rvDate"><b>${+k.slice(5, 7)}/${+k.slice(8, 10)}</b><small>${'日一二三四五六'[ymdDate(k).getDay()]}</small></span><span class="grow"><b>${esc(T.icon + ' ' + T.name)}</b><small>${its.length} 道・已評 ${done} 道</small></span><span class="rvChev">${isO ? '▴' : '▾'}</span></button>
+            ${isO ? `<div class="rvItems">${its.map(x => { const r = (p.rv || {})[rvKey(m, x)] || {}, ppl = isShare(x) ? x.share : [x.who];
+              return `<div class="rvIt" data-k="${rvKey(m, x)}" data-m="${m.id}" data-x="${x.id}"><div class="rvItH"><b class="grow">${esc(x.n)}${xTags(x)}</b><span class="rvWho">${ppl.map(id => `<i title="${esc(mWho(id).name)}">${esc(mWho(id).icon)}</i>`).join('')}</span></div>
+                <div class="rvStarBtn">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${(r.s || 0) >= i ? 'on' : ''}" aria-label="${i} 顆星">★</button>`).join('')}<span class="rvSV">${r.s ? r.s + ' / 5' : '還沒評分'}</span></div>
+                <textarea class="rvTx" rows="2" placeholder="寫下這道菜的評論，例如 份量、口味、會不會再點">${esc(r.t || '')}</textarea></div>`; }).join('')}</div>` : ''}</div>`; }).join('')
+        : '<div class="empty mealEmpty"><span class="big">🍽️</span>這間店還沒有點餐紀錄<br><span class="small">在日常「記一餐」選這間店、點好餐點，這裡就會帶出那天吃了什麼</span></div>'));
+    sh.body.scrollTop = top; };
+  const upd = (it, f) => { const m = Object.values(DB.days || {}).flat().find(y => y.id === it.dataset.m), x = m && m.items.find(y => y.id === it.dataset.x); if (!x) return; const k = it.dataset.k, k2 = Object.keys(DB.days).find(d => (DB.days[d] || []).includes(m));
+    p.rv = p.rv || {}; const r = p.rv[k] = Object.assign(p.rv[k] || {}, {n: x.n, d: k2, who: isShare(x) ? x.share.slice() : [x.who]}); f(r); if (!r.s && !r.t) delete p.rv[k]; save(); };
+  const cnt = it => { const card = it.closest('.rvDay'), L = $$('.rvIt', card), n = L.filter(x => { const r = (p.rv || {})[x.dataset.k]; return r && (r.s || r.t); }).length, sm = $('.rvDayH .grow small', card); if (sm) sm.textContent = `${L.length} 道・已評 ${n} 道`; };
+  draw();
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-day],[data-star]'); if (!b) return; buzz(8);
+    if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
+    if (b.dataset.day) { const cur = open == null ? (days()[0] || {m: {}}).m.id : open; open = cur === b.dataset.day ? '' : b.dataset.day; draw(); return; }
+    const it = b.closest('.rvIt'), v = +b.dataset.star; upd(it, r => { r.s = r.s === v ? 0 : v; }); const s = ((p.rv || {})[it.dataset.k] || {}).s || 0;
+    $$('[data-star]', it).forEach(x => x.classList.toggle('on', +x.dataset.star <= s)); $('.rvSV', it).textContent = s ? s + ' / 5' : '還沒評分'; cnt(it); buzz(12); });
+  sh.body.addEventListener('input', e => { const t = e.target.closest('.rvTx'); if (!t) return; upd(t.closest('.rvIt'), r => { r.t = t.value.trim(); }); cnt(t); });
 }
 
 /* ---------- 選餐別、選店家 ---------- */
@@ -7411,14 +7464,15 @@ function openOrder(m, opt = {}) {
     const all = cus.concat(C.list), cats = [...new Set(all.map(o => o.c))], hit = o => (!q || o.n.toLowerCase().includes(q)) && (!cat || o.c === cat);
     const L = all.filter(hit); LIST = L; const mine = m.items.filter(x => wkey(x) === who), tot = mealTotal(m), isS = who.startsWith('S:'), sIds = keyIds(who), mt = mine.reduce((s, x) => s + xAmt(x), 0);
     const sets = shareSets(m).map(g => g.key); if (isS && !sets.includes(who)) sets.push(who);
-    sh.body.innerHTML = `<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add">＋ 新增人名</button></div>
+    const RS = P ? rvStats(P) : [], rvN = RS.reduce((a, o) => a + o.c, 0), rvA = rvN ? Math.round(RS.reduce((a, o) => a + o.s, 0) / rvN * 10) / 10 : 0;
+    sh.body.innerHTML = `${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add">＋ 新增人名</button></div>
       <div class="whoRow shareRow">${sets.map(k => { const n = m.items.filter(x => wkey(x) === k).reduce((a, x) => a + x.q, 0); return `<button data-who="${esc(k)}" class="share ${k === who ? 'on' : ''}"><span>👥</span>${esc(shareNames(keyIds(k)))}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="share" class="add">👥 一起吃（分攤）</button></div></div>
       ${isS ? `<div class="shareHint">現在點的品項由 <b>${esc(shareNames(sIds))}</b> ${sIds.length} 人一起吃，金額平均分攤</div>` : ''}
       ${mine.length ? `<div class="ordMine"><div class="omH">${isS ? `👥 一起吃・${esc(shareNames(sIds))} 已點 <b>${money(mt)}</b>（每人 ${money(mt / sIds.length)}）` : `${esc(mWho(who).icon)} ${esc(mWho(who).name)} 已點 <b>${money(mt)}</b>`}</div>${mine.map(x => `<div class="omR" data-i="${x.id}"><span class="grow">${esc(x.n)}${xTags(x)}</span><span class="muted">${money(x.p)}</span><span class="q"><button data-a="om">−</button><b>${x.q}</b><button data-a="op">＋</button></span></div>`).join('')}</div>` : ''}
       ${C.regs.length > 1 ? `<div class="regBar"><span>📍 區域</span><div class="seg">${C.regs.map(r => `<button data-rg="${esc(r)}" class="${r === rg ? 'on' : ''}">${esc(r)}</button>`).join('')}</div></div>` : ''}
       ${all.length ? `<div class="searchBox" style="margin:.2rem 0 .5rem"><input id="oQ" type="search" placeholder="搜尋品項…" value="${esc(q)}"></div>${cats.length > 1 ? `<div class="chipRow ordCats"><button class="chip ${cat ? '' : 'on'}" data-cat="">全部</button>${cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}` : ''}
       <div class="ordList">${L.length ? (() => { let lc = ''; return L.map(o => { const h = o.c !== lc ? `<div class="olC">${esc(o.c)}</div>` : ''; lc = o.c;
-          const oi = L.indexOf(o); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
+          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
         : `<div class="empty" style="padding:1.2rem">${!P ? (m.pname ? '這家店不在收藏裡，可以用下面的「自訂品項」輸入' : '還沒有選店家，可以用下面的「自訂品項」輸入') : !(P.menu || []).length ? '這家店還沒有菜單表格<br><span class="small">到收藏打開店家，用「✨ Gemini 辨識」或「🤖 Claude 辨識」建立菜單；或用下面的「自訂品項」</span>' : '找不到符合的品項'}</div>`}</div>
       <div class="ordCus"><div class="lbl">自訂品項（菜單沒有的，會記住下次可以直接點）</div><div class="row" style="gap:.4rem"><input id="cN" placeholder="品名" maxlength="30" class="grow"><input id="cP" placeholder="單價" inputmode="decimal" style="width:5.5rem"><button class="btn sm pri" data-a="cusAdd">加入</button></div></div>`;
     $('#oTot', sh.foot).innerHTML = `這餐 ${m.items.reduce((s, x) => s + x.q, 0)} 份 · <b>${money(tot)}</b>`;
@@ -7432,6 +7486,7 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.oi != null) { const o = LIST[+b.dataset.oi], v = o && o.v[+b.dataset.vi]; if (!v) return;
       if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(r.swap ? (o.full || o.n).replace(r.swap.from, r.swap.to) : o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
     else if (b.dataset.a === 'newWho') editMealCfg('people', null, u => { if (u) who = u.id; draw(); });
+    else if (b.dataset.a === 'rv') { buzz(10); openReviews(P.id, {tab: 'sum'}); }
     else if (b.dataset.a === 'share') { const ids = await pickShare(who.startsWith('S:') ? keyIds(who) : [who].filter(Boolean)); if (ids) { who = 'S:' + sortIds(ids).join(','); draw(); } }
     else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10); if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
     else if (b.dataset.a === 'cusAdd') { const n = $('#cN', sh.body).value.trim(), p = numP($('#cP', sh.body).value); if (!n) { toast('請輸入品名'); return; }
@@ -9824,7 +9879,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
               return `<div class="acOwe">${ks.map(k => { const [a, b] = k.split('>'), via = X.filter(x => (x.for === a && x.by === b) || (x.by === a && x.to === b)); const cp = a === me ? b : b === me ? a : '', pd = cp && r0 ? partSum(r, cp) : 0; return `<div class="owR"><div class="owL"><span class="grow">${esc(aWho(a).name)} → ${esc(aWho(b).name)}</span><b>${money(E[k])}</b></div>${via.length ? `<small class="xfTag">${via.map(x => x.for === a ? `${esc(aWho(x.by).name)}代墊` : `含代 ${esc(aWho(x.for).name)} 還 ${money(x.amt)}`).join('・')}</small>` : ''}${pd ? `<small class="xfTag pp">已先還 ${money(pd)}・還欠 ${money(Math.max(0, r2(E[k] - pd)))}</small>` : ''}${cp && r0 && !(r.settled || {})[cp] ? `<button class="btn sm block ppBtn" data-pp="${cp}">💵 部分還款</button>` : ''}</div>`; }).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>
                 ${X.length ? `<div class="xfL">${X.map(x => `<div class="xfR"><span class="grow">🔁 ${esc(aWho(x.by).name)} 幫 ${esc(aWho(x.for).name)} 還 ${esc(aWho(x.to).name)} <b>${money(x.amt)}</b><small>${esc((x.d || '').replace(/-/g, '/'))}</small></span><button class="btn sm" data-unx="${x.id}">還原</button></div>`).join('')}</div>` : ''}
                 ${nd >= 2 ? '<button class="btn sm block xfBtn" data-a="xfer">🔁 代還款（幫別人還）</button>' : ''}`; })()}` : ''}</div>` : ''}
-        ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
+        ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
       sh.body.scrollTop = top; $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); }); };
     draw();
     const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = n.value.replace(/\s+$/, ''); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); };
@@ -10067,7 +10122,7 @@ function billToAccRec(b, k) {
   const c = billCalc(b), me = accMe(), tot = r2(c.total != null ? c.total : c.computed), per = c.per, ids = pOrder(Object.keys(per));
   let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && Math.abs(diff) < 1 + split.length) { const tg = split.find(x => x.p === me) || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額算在自己身上 */
   if (split.length === 1 && split[0].p === me) split = [];
-  const items = (b.items || []).map(x => ({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}));
+  const items = (b.items || []).map(x => Object.assign({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}, x.o ? {o: x.o} : {}));
   const note = accNoteFromBill(b);
   return {id: 'r' + uid(), d: k, t: b.time || '', type: 'out', amt: tot, cat: accGuessCat(b), acct: (DB.acc.accts[0] || {}).id || '', note, payee: billStore(b) || '', payer: me, split, items, imgs: [], src: {bill: b.id}, inv: b.inv || ''};
 }
@@ -10842,6 +10897,11 @@ async function accUpload(fs0, p) {
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
 /* v3.52.2：以前的明細備註重新整理（組合價只寫組合價、折扣寫出方式、括號用半形）；備註後面自己加的文字保留 */
+/* v3.62：以前從日常點餐記成的帳，品名後面的「(XXL，去冰，無糖)」搬到備註欄（一個一個用「，」分開） */
+function mealNoteFix62() { if (DB.scfg.mealO62) return; let n = 0;
+  const fix = x => { if (!x || x.o) return; const m = String(x.n || '').match(/^(.+?)\(([^()]+)\)$/); if (!m) return; x.n = m[1].trim(); x.o = m[2].split(/[，,]/).map(t => t.trim()).filter(Boolean).join('，'); n++; };
+  (DB.acc.recs || []).forEach(r => { if (!(r.src && r.src.meal)) return; ((r.bill && r.bill.items) || []).forEach(fix); (r.items || []).forEach(fix); });
+  if (n) saveAcc(); DB.scfg.mealO62 = 1; saveScfg(); return n; }
 function noteFix52() { if (DB.scfg.noteFix52) return; let n = 0;
   (DB.acc && DB.acc.recs || []).forEach(r => { if (!r.note) return; let t = r.note;
     if (r.bill && (r.bill.items || []).length && /^🏪 /.test(t) && /合計：/.test(t)) { const lines = t.split('\n'), k = lines.findIndex(x => /^合計：/.test(x)); if (k >= 0) { const head = noteParen(accNoteFromBill(r.bill)); t = [head].concat(lines.slice(k + 1)).join('\n'); } }
@@ -11448,7 +11508,7 @@ async function xferRecv() {
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
-  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
+  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
   $('#fbZin').onclick = () => { buzz(10); if (M.map) M.map.zoomIn({duration: 250}); }; $('#fbZout').onclick = () => { buzz(10); if (M.map) M.map.zoomOut({duration: 250}); };
