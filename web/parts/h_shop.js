@@ -574,7 +574,7 @@ function editBillItem(b, x) {
       if (t.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; b.items.splice(b.items.indexOf(x), 1); b.disc.forEach(dd => { dd.items = (dd.items || []).filter(id => id !== x.id); }); sh.close(); return; }
       const n = $('#iN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; }
       const o = {n, q: Math.max(1, numP($('#iQ', sh.body).value) || 1), amt: numP($('#iA', sh.body).value), o: oRead(sh.body), ppl: pOrder([...ws])};
-      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else { nameFixLearn(x, n); Object.assign(x, o); } sh.close(); }; });
+      if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else { nameFixLearn(x, n); if (x.pw && (x.ppl || []).join() !== o.ppl.join()) delete x.pw; Object.assign(x, o); } sh.close(); }; });
 }
 /* 組合價／打折的折扣金額跟著品項變動重算 */
 const odBase = b => (b.items || []).reduce((t, x) => t + numP(x.amt), 0) - (b.disc || []).reduce((t, d) => t + numP(d.amt), 0);
@@ -621,10 +621,12 @@ function discNoteLines(b, ids) { const its = b.items || [];
 const discHow = d => d.kind === 'bundle' ? `組合價 ${ntd(d.val)}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折(折 ${ntd(d.amt)})` : `折 ${ntd(d.amt)}`;
 /* 備註裡的括號一律用半形，括號旁不留空白 */
 const noteParen = s => String(s).replace(/（/g, '(').replace(/）/g, ')').replace(/[ \t\u3000]+\(/g, '(').replace(/\([ \t\u3000]+/g, '(').replace(/[ \t\u3000]+\)/g, ')');
+/* 這個人分到這個品項的幾成（一起吃自訂金額時照金額比例） */
+const pFrac = (x, id) => { const ids = x.ppl || [], W = x.pw, sw = W ? ids.reduce((s, k) => s + (+W[k] || 0), 0) : 0; return sw ? (+W[id] || 0) / sw : 1 / (ids.length || 1); };
 function billBlock(b) {
   const c = billCalc(b), out = [billStore(b) + (b.way && !/實體/.test(b.way) ? '(' + b.way + ')' : '') + (b.time ? ' ' + b.time : '')], ids = pOrder(Object.keys(c.per));
   ids.forEach(id => { out.push(mWho(id).name + '：'); const mine = b.items.filter(x => (x.ppl || []).includes(id));
-    mine.forEach(x => { const n = x.ppl.length, unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) / n)}${x.u || ''}`); });   /* 品項顯示原價，折扣寫在下面 */
+    mine.forEach(x => { const unit = numP(x.amt) / (x.q || 1); out.push(`${tn(x.n)}${x.o ? '(' + x.o + ')' : ''}[${ntd(unit)}]×${fq((x.q || 1) * pFrac(x, id))}${x.u || ''}`); });   /* 品項顯示原價，折扣寫在下面 */
     discNoteLines(b, mine.map(x => x.id)).forEach(t => out.push(t));
     (b.odisc || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：-${ntd(d.amt / d.ppl.length)}`));
     (b.fees || []).filter(d => (d.ppl || []).includes(id)).forEach(d => out.push(`${d.n}：${ntd(d.amt / d.ppl.length)}`));

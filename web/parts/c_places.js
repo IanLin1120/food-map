@@ -203,7 +203,8 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 32. 小吃店的點菜單常見：表頭寫「小 $65｜大 $75」，下面再分「米粉｜粄條｜麵」勾選欄，每一列是骨仔肉、餛飩、貢丸、魚丸。這是：每一列是一個品項，尺寸照表頭的小／大價格各寫一行（例如 品項|湯麵|骨仔肉 (小)|65、品項|湯麵|骨仔肉 (大)|75），米粉／粄條／麵寫成選項（例如 選項|湯麵・麵條（選一）|米粉|）。分類用表頭沒有名稱時寫「湯麵」。「外帶附碗另+5元」寫成說明。
 33. 「單價｜數量」兩欄的表格，數量欄是空白的勾選欄，不是價格。
 34. 某個品項正下方列出「+火腿 $10」「+起司 $15」這種加價配料，只屬於那個品項：寫成那個品項專屬的選項，分類「品名・加料（可複選）」，例如 選項|肉蛋吐司・加料（可複選）|火腿|10、選項|肉蛋吐司・加料（可複選）|炙燒起司|20。品項下面寫「口味可選（巧克力／花生／草莓／奶酥）」也是那個品項專屬的選項：選項|果醬厚片吐司・口味（選一）|巧克力|。
-35. 品名和價格之間的「……」「‥‥」點點是排版用的，不要寫進品名。「熱狗*4」「薯餅*2」這種數量照抄在品名裡。區塊標題旁邊的容量（例如 飲品 500cc）寫成說明（說明|飲品|500cc|），不要當成尺寸。`;
+35. 品名和價格之間的「……」「‥‥」點點是排版用的，不要寫進品名。「熱狗*4」「薯餅*2」這種數量照抄在品名裡。區塊標題旁邊的容量（例如 飲品 500cc）寫成說明（說明|飲品|500cc|），不要當成尺寸。
+36. 菜單上印著店家的電話（訂購專線）、Instagram、Facebook、LINE 帳號或網址時，另外各寫一行（看不到就不要寫，不要猜）：店資訊|電話|0989-889-711、店資訊|IG|@帳號、店資訊|FB|粉絲專頁名稱或網址、店資訊|LINE|@帳號。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -302,7 +303,7 @@ const normCat = c => String(c || '').replace(/\s+/g, '').replace(/[:：]+$/, '')
 function parseMenu(t) {
   const out = []; String(t || '').split(/\r?\n/).forEach(l => { l = l.replace(/^[\s>*\-•`]+/, '').trim(); if (!l || /^```/.test(l) || /^[\s|｜:：\-—]+$/.test(l)) return;
     l = l.replace(/^[|｜]\s*/, '').replace(/\s*[|｜]$/, '');   /* Claude 有時會寫成 markdown 表格：| 品項 | 分類 | … | */
-    let f = l.split(/\s*[|｜]\s*/); if (f.length < 2) return; let ty = 'item';
+    let f = l.split(/\s*[|｜]\s*/); if (f.length < 2 || f[0] === '店資訊') return; let ty = 'item';
     if (MT[f[0]]) { ty = MT[f[0]]; f = f.slice(1); } else if (/^(類型|type)$/i.test(f[0])) return;
     let rg = ''; if (f.length >= 4 && /^[\d$＄.,\-—–/／\s]*$/.test(f[f.length - 2]) && !/^[\d$＄.,\-—–/／\s]*$/.test(f[f.length - 1]) && f[f.length - 1].length <= 12) { rg = f[f.length - 1].trim(); f = f.slice(0, -1); }
     if (ty === 'note') { if (f.length >= 2) out.push({t: 'note', c: normCat(f[0]), n: f.slice(1).join(' ').trim(), p: ''}); return; }
@@ -351,6 +352,99 @@ const AIJ = {jobs: {},
     if (!e) { e = el('<button id="aiPill" class="glass"></button>'); document.body.append(e); e.onclick = () => { const id = Object.keys(AIJ.jobs)[0]; if (id && !sheets.length) openPlace(id, true); }; }
     const p = DB.places.find(x => x.id === ids[0]); e.innerHTML = `<span class="spin"></span><span>${esc((p ? p.name : '') + '：' + (this.jobs[ids[0]].msg || 'AI 處理中…'))}${ids.length > 1 ? '（另有 ' + (ids.length - 1) + ' 個）' : ''}</span>`; }
 };
+
+/* ---------- 店家的電話・Instagram・Facebook・LINE・網站 ---------- */
+/* 網址分類：instagram.com → ig、facebook.com／fb.me → fb、line.me／lin.ee → line，其他 http 網址 → web */
+function socKind(u) { u = String(u || '').trim(); if (!/^https?:\/\//i.test(u)) return '';
+  if (/instagram\.com\//i.test(u)) return /instagram\.com\/(p|reel|reels|explore|accounts|stories|tv)\b/i.test(u) ? '' : 'ig';
+  if (/(facebook\.com|fb\.com|fb\.me|m\.facebook\.com)\//i.test(u)) return /facebook\.com\/(sharer|share\.php|login|policies|help|privacy|dialog|plugins|watch|groups|events|hashtag|search)\b/i.test(u) ? '' : 'fb';
+  if (/(line\.me|lin\.ee|page\.line\.me)\//i.test(u)) return 'line';
+  if (/google\.|goo\.gl|youtube\.|youtu\.be|tiktok\.|threads\.net/i.test(u)) return ''; return 'web'; }
+/* 從一串網址整理出 {ig, fb, line, web}（每種只留第一個） */
+function socFrom(urls) { const o = {}; (urls || []).forEach(u => { const k = socKind(u); if (k && !o[k]) o[k] = u.split('#')[0].replace(/\?(igsh|utm_|fbclid|ref)[^#]*$/i, ''); }); return o; }
+/* 文字上的 IG 帳號（@xxx）、FB 名稱 → 可以開的網址 */
+const igUrl = v => { v = String(v || '').trim(); if (!v) return ''; if (/^https?:/i.test(v)) return v; const h = v.replace(/^@/, '').replace(/^instagram[:：]?\s*/i, '').replace(/\s+/g, ''); return /^[\w.]{2,30}$/.test(h) ? 'https://www.instagram.com/' + h : ''; };
+const fbUrl = v => { v = String(v || '').trim(); if (!v) return ''; if (/^https?:/i.test(v)) return v; return 'https://www.facebook.com/search/top?q=' + encodeURIComponent(v.replace(/^@/, '')); };
+const lineUrl = v => { v = String(v || '').trim(); if (!v) return ''; if (/^https?:/i.test(v)) return v; const h = v.replace(/^@?/, '@').replace(/\s+/g, ''); return 'https://line.me/R/ti/p/' + encodeURIComponent(h); };
+const SOC_N = {phone: '電話', ig: 'Instagram', fb: 'Facebook', line: 'LINE', web: '網站'};
+/* 只補空白的欄位，回傳補了哪些 */
+function placeInfoApply(p, info) { const add = []; Object.keys(SOC_N).forEach(k => { const v = info && info[k]; if (v && !p[k]) { p[k] = v; add.push(SOC_N[k]); } }); return add; }
+/* AI 讀菜單時另外寫的「店資訊|電話|…」 */
+function menuInfo(t) { const o = {}; String(t || '').split(/\r?\n/).forEach(l => { const f = l.replace(/^[\s>*\-•`|｜]+/, '').split(/\s*[|｜]\s*/); if (f[0] !== '店資訊' || f.length < 3) return; const k = f[1].toUpperCase(), v = f.slice(2).join('|').trim(); if (!v || /^(無|沒有|-|—)$/.test(v)) return;
+    if (/電話|PHONE|TEL|專線/.test(k)) { if (!o.phone && /\d{6,}/.test(v.replace(/\D/g, ''))) o.phone = v.replace(/[^\d\-+()# ]/g, '').trim(); }
+    else if (/IG|INSTAGRAM/.test(k)) { if (!o.ig) o.ig = igUrl(v); } else if (/FB|FACEBOOK|臉書/.test(k)) { if (!o.fb) o.fb = fbUrl(v); } else if (/LINE/.test(k)) { if (!o.line) o.line = lineUrl(v); } else if (/網站|WEB|官網/.test(k) && /^https?:/i.test(v)) { if (!o.web) o.web = v; } });
+  return o; }
+/* 菜單圖片上的 QR code（臉書、LINE、IG）：整張找不到就分區找，找到一個塗白再找下一個 */
+async function qrLinks(blob) { const out = [];
+  try { const bm = await createImageBitmap(blob);
+    /* 手機內建的條碼辨識（比較會讀小張、有 logo 的 QR） */
+    if ('BarcodeDetector' in window) { try { const L = await new BarcodeDetector({formats: ['qr_code']}).detect(bm); L.forEach(c => { if (c.rawValue && !out.includes(c.rawValue)) out.push(c.rawValue); }); } catch (e) {} }
+    if (out.length || typeof jsQR !== 'function') { bm.close && bm.close(); return out; }
+    /* jsQR：整張先找一次，再用小窗格放大掃（菜單角落的小 QR 要放大才讀得到），讀到的塗白避免重複 */
+    const sc0 = Math.min(1, 2000 / Math.max(bm.width, bm.height)), W = Math.round(bm.width * sc0), H = Math.round(bm.height * sc0), src = document.createElement('canvas'); src.width = W; src.height = H;
+    const g = src.getContext('2d', {willReadFrequently: true}); g.drawImage(bm, 0, 0, W, H); bm.close && bm.close();
+    const tryAt = (x, y, w, h, z) => { const cv = document.createElement('canvas'); cv.width = Math.round(w * z); cv.height = Math.round(h * z); const c2 = cv.getContext('2d', {willReadFrequently: true}); c2.imageSmoothingEnabled = true; c2.drawImage(src, x, y, w, h, 0, 0, cv.width, cv.height);
+      const d = c2.getImageData(0, 0, cv.width, cv.height), c = jsQR(d.data, cv.width, cv.height, {inversionAttempts: 'attemptBoth'}); if (!c || !c.data) return false;
+      if (!out.includes(c.data)) out.push(c.data); g.fillStyle = '#fff'; g.fillRect(x, y, w, h); return true; };
+    tryAt(0, 0, W, H, 1);
+    /* 先算每個小格子的「黑白交錯程度」，QR 很密集；只放大掃交錯最多的格子，省時間 */
+    const gd = g.getImageData(0, 0, W, H).data, lum = i => gd[i] * .3 + gd[i + 1] * .59 + gd[i + 2] * .11;
+    const busyAt = (x, y, w, h) => { let t = 0, n = 0; const sy = Math.max(1, Math.floor(h / 24)); for (let yy = y; yy < y + h; yy += sy) { let prev = -1; for (let xx = x; xx < x + w; xx += 2) { const v = lum((yy * W + xx) * 4); if (prev >= 0 && Math.abs(v - prev) > 45) t++; prev = v; n++; } } return t / (n || 1); };
+    const M = Math.max(W, H), C = [];
+    for (const f of [.09, .14, .2]) { const s = Math.round(M * f), st = Math.round(s / 2); for (let y = 0; y < H; y += st) for (let x = 0; x < W; x += st) { const xx = Math.max(0, Math.min(x, W - s)), yy = Math.max(0, Math.min(y, H - s)), w = Math.min(s, W), h = Math.min(s, H); C.push({x: xx, y: yy, w, h, z: Math.max(1, 380 / s), b: busyAt(xx, yy, w, h)}); } }
+    C.sort((a, b) => b.b - a.b); let k = 0;
+    for (const c of C.slice(0, 60)) { if (out.length >= 6 || c.b < .05) break; tryAt(c.x, c.y, c.w, c.h, c.z); if (++k % 5 === 0) await sleep(0); }
+  } catch (e) {}
+  return out; }
+/* 店家頁「社群・網站」：選要開 Instagram、Facebook、LINE 還是網站 */
+function socialSheet(p, onChange) {
+  const sh = sheet({title: '📱 社群・網站・' + p.name});
+  const draw = () => { const R = [['ig', '📸', 'Instagram'], ['fb', '📘', 'Facebook'], ['line', '💬', 'LINE'], ['web', '🌐', '網站']].filter(([k]) => p[k]);
+    sh.body.innerHTML = `<div class="setC">${R.map(([k, i, n]) => `<button class="setR" data-k="${k}" style="width:100%;text-align:left"><span style="font-size:1.4rem">${i}</span><span class="t"><b>${n}</b><small>${esc(String(p[k]).replace(/^https?:\/\/(www\.)?/, '').slice(0, 60))}</small></span><span class="muted">↗</span></button>`).join('') || '<div class="empty">還沒有社群或網站</div>'}</div>
+      <button class="btn block" data-a="edit" style="margin-top:.7rem">✎ 編輯社群・網站</button>`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-k],[data-a]'); if (!b) return; buzz(10); if (b.dataset.k) { openUrl(p[b.dataset.k]); return; }
+    if (await socialEdit(p)) { draw(); onChange && onChange(); } };
+}
+function socialEdit(p) { return new Promise(res => { let ok = false;
+  const sh = sheet({title: '✎ 電話・社群・網站', foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(ok); }});
+  sh.body.innerHTML = [['phone', '電話', '例如 0989-889-711', 'tel'], ['ig', 'Instagram', '網址或 @帳號', 'url'], ['fb', 'Facebook', '網址或粉絲專頁名稱', 'url'], ['line', 'LINE', '網址或 @帳號', 'url'], ['web', '網站', 'https://…', 'url']].map(([k, n, ph, im]) => `<div class="field"><label>${n}</label><input data-k="${k}" value="${esc(p[k] || '')}" placeholder="${ph}" inputmode="${im}" autocomplete="off"></div>`).join('');
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(15); $$('input[data-k]', sh.body).forEach(i => { const k = i.dataset.k, v = i.value.trim(); p[k] = !v ? '' : k === 'ig' ? igUrl(v) || v : k === 'fb' ? fbUrl(v) : k === 'line' ? lineUrl(v) : v; if (!p[k]) delete p[k]; });
+    await savePlace(p); ok = true; sh.close(); toast('✅ 已儲存'); }; }); }
+/* ---------- 設定：檢查所有店家網路資訊（電話、網站、Instagram、Facebook），只補沒有的 ---------- */
+function netInfoCheck() {
+  const L = DB.places.filter(p => hasMenu(p) || isTruck(p)), need = p => !p.phone || !p.ig || !p.fb, canWeb = IS_APP && NB.pageRead;
+  let running = false, stop = false; const found = {}, st = {};
+  const sh = sheet({title: '🌐 檢查所有店家網路資訊', full: true, foot: '<div class="grow ordTot" id="niT"></div><button class="btn pri" data-a="go" style="flex:0 0 auto">開始檢查</button>', onClose() { stop = true; }});
+  const draw = () => { const todo = L.filter(need), anyF = Object.keys(found).length;
+    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">幫每間店找電話、網站、Instagram、Facebook。已經有的不會動，只補沒有的；找到的結果會先列出來，勾選後才帶入。${S.gkey ? '' : '<br>⚠️ 沒有 Google Maps 金鑰，電話和網站找不到。'}${canWeb ? '' : '<br>⚠️ Instagram、Facebook 要在 App 裡才能在背景搜尋。'}</div>
+      <div class="niSum card"><span><b>${L.length}</b><small>間店</small></span><span><b>${todo.length}</b><small>缺資料</small></span><span><b>${anyF}</b><small>找到新資料</small></span></div>
+      ${L.map(p => { const f = found[p.id], s = st[p.id];
+        return `<div class="niR ${f ? 'has' : ''}" data-id="${p.id}"><div class="niH"><b class="grow">${esc(p.name)}</b><span class="niS">${s || (need(p) ? '缺 ' + ['phone', 'ig', 'fb'].filter(k => !p[k]).map(k => SOC_N[k]).join('、') : '✓ 齊全')}</span></div>
+          ${f ? Object.keys(f).map(k => `<label class="niF"><input type="checkbox" data-k="${k}" ${f[k].on ? 'checked' : ''}><span class="grow"><b>${SOC_N[k]}</b><small>${esc(String(f[k].v).replace(/^https?:\/\/(www\.)?/, '').slice(0, 70))}</small></span></label>`).join('') : ''}</div>`; }).join('')}`;
+    $('#niT', sh.foot).innerHTML = running ? '檢查中…' : anyF ? `找到 ${anyF} 間的新資料` : `${todo.length} 間缺資料`;
+    $('[data-a="go"]', sh.foot).textContent = running ? '停止' : anyF ? '帶入勾選的' : '開始檢查'; };
+  draw();
+  sh.body.addEventListener('change', e => { const c = e.target.closest('input[data-k]'); if (!c) return; const id = c.closest('.niR').dataset.id; found[id][c.dataset.k].on = c.checked; buzz(8); });
+  const webFind = async p => { const q = `${brandName(p.name)} ${(p.addr || '').replace(/^(台灣|臺灣)/, '').slice(0, 6)} instagram facebook`; let links = [];
+    try { const pg = await readPage('https://www.google.com/search?hl=zh-TW&num=20&q=' + encodeURIComponent(q), true); links = pg.links.map(l => realUrl(l.h)); } catch (e) {}
+    if (!links.some(socKind)) { try { const d = await readPage('https://html.duckduckgo.com/html/?kl=tw-tzh&q=' + encodeURIComponent(q)); links = links.concat(d.links.map(l => realUrl(l.h))); } catch (e) {} }
+    const o = socFrom(links.filter(u => /instagram|facebook|fb\.|line\.me|lin\.ee/i.test(u))); return o; };
+  const run = async () => { running = true; stop = false; draw(); let n = 0;
+    for (const p of L.filter(need)) { if (stop) break; n++; st[p.id] = '🔍 搜尋中…'; draw(); const f = {}, put = (k, v) => { if (v && !p[k] && !f[k]) f[k] = {v, on: true}; };
+      if (S.gkey && !isTruck(p) && (!p.phone || !p.web)) { try { const c = JSON.parse(JSON.stringify(p)); c.web = ''; c.phone = ''; await gFill(c); put('phone', c.phone); const k = socKind(c.web); if (k) put(k, c.web); } catch (e) {} }
+      if (p.web) { const k = socKind(p.web); if (k && k !== 'web') put(k, p.web); }
+      if (canWeb && (!p.ig || !p.fb) && !stop) { const o = await webFind(p); ['ig', 'fb', 'line'].forEach(k => put(k, o[k])); await sleep(1200); }
+      if (Object.keys(f).length) found[p.id] = f; st[p.id] = Object.keys(f).length ? '✨ 找到 ' + Object.keys(f).map(k => SOC_N[k]).join('、') : '沒找到新的'; if (!sh.closed) draw(); }
+    running = false; if (!sh.closed) { draw(); buzz(40); toast(`🌐 檢查完成：${Object.keys(found).length} 間找到新資料，勾選後按「帶入勾選的」`, 4500); } };
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="go"]')) return; buzz(12);
+    if (running) { stop = true; return; }
+    if (Object.keys(found).length) { let n = 0; for (const id of Object.keys(found)) { const p = DB.places.find(x => x.id === id); if (!p) continue; const info = {}; Object.keys(found[id]).forEach(k => { if (found[id][k].on) info[k] = found[id][k].v; }); if (placeInfoApply(p, info).length) { await savePlace(p); n++; } }
+      Object.keys(found).forEach(k => delete found[k]); refreshAll(); toast(`✅ 已帶入 ${n} 間店的資料`); draw(); return; }
+    if (!L.some(need)) { toast('每間店的資料都齊全了 👍'); return; }
+    run(); };
+}
+
 /* ---------- 一鍵檢查所有菜單表格 ---------- */
 function menuIssues(p) {
   const out = [], M = p.menu || [], A = albumsOf(p).filter(a => a.imgs.length); if (!A.length) return null;
@@ -423,7 +517,7 @@ async function aiMenu(p, prefer, albums, opt) { opt = opt || {};
   const regs = new Set(albums.map(a => a.rg || '')), regTxt = [...regs].map(r => r || '不分區').join('、'), hasReg = (p.menu || []).some(r => r.g) || [...regs].some(Boolean);
   const old = (p.menu || []).filter(r => regs.has(r.g || ''));
   let replace = true; if (old.length && !opt.auto) { replace = await ask(`目前表格${hasReg ? '「' + regTxt + '」' : ''}已有 ${old.length} 個品項。\n按「刪掉舊的、換成新的」＝${hasReg ? '這些區域的' : '整份'}表格換成這次的辨識結果${hasReg ? '（其他區域不受影響）' : ''}。\n按「取消」＝保留舊表格，把新結果加在後面。`, '刪掉舊的、換成新的'); }
-  const imgs = albums.flatMap(a => a.imgs.map(id => ({id, g: a.rg || ''}))), res = []; let fail = '', okN = 0, partial = false, models = new Set(); const t0 = Date.now(), cnt = {}, dropped = new Set();
+  const info = {}, imgs = albums.flatMap(a => a.imgs.map(id => ({id, g: a.rg || ''}))), res = []; let fail = '', okN = 0, partial = false, models = new Set(); const t0 = Date.now(), cnt = {}, dropped = new Set();
   const show = () => { const n = Object.values(cnt).reduce((a, b) => a + b, 0); AIJ.msg(p.id, `辨識中${imgs.length > 1 ? `（${okN}/${imgs.length} 張）` : ''}… 已讀到 ${n} 項`); };
   AIJ.set(p.id, {kind: 'img', msg: '準備圖片…'}); if (!opt.auto) toast('已在背景開始辨識，完成後會自動帶入表格，可以先做別的事', 3000);
   let i = 0; const worker = async () => { while (i < imgs.length) { const k = i++;
@@ -432,6 +526,7 @@ async function aiMenu(p, prefer, albums, opt) { opt = opt || {};
       const r = await aiRun({contents: [{role: 'user', parts: [{text: MENU_PROMPT + hint}, await imgPart(b)]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}, _hiRes: true},
         {prefer, keepPartial: true, onText: t => { cnt[k] = parseMenu(t).length; show(); }, onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`), onModel: (m, n) => { if (n) AIJ.msg(p.id, `${aiShort(m)} 重試中…`); }});
       const rows = parseMenu(r.text); models.add(r.model); if (r.finish === 'MAX_TOKENS' || r.finish === 'IDLE') partial = true;
+      { const mi = menuInfo(r.text), qs = socFrom(await qrLinks(b)); [mi, qs].forEach(o => Object.keys(o).forEach(k => { if (o[k] && !info[k]) info[k] = o[k]; })); }
       if (!rows.length) throw Object.assign(new Error('這張圖片沒有辨識到品項（可能太模糊或不是菜單）'), {model: r.model});
       const pk = pickRegionRows(rows, imgs[k].g); pk.dropped.forEach(d => dropped.add(d)); res[k] = pk.rows; okN++; AILOG.add({kind: '菜單辨識', place: p.name, model: r.model, ms: r.ms, ok: true, n: rows.length, note: (imgs[k].g ? imgs[k].g + ' ' : '') + (partial ? '結果可能不完整' : '')}); }
     catch (e) { fail = aiErrText(e); AILOG.add({kind: '菜單辨識', place: p.name, model: e.model || '', ms: Date.now() - t0, ok: false, err: fail + (e.raw && e.raw !== fail ? '（' + e.raw.slice(0, 160) + '）' : '')}); if (e.fatal || e.message === 'NOKEY' || (e.code === 429 && e.perDay)) { i = imgs.length; } }
@@ -447,8 +542,8 @@ async function aiMenu(p, prefer, albums, opt) { opt = opt || {};
   p.menu = groupMenu(replace ? (p.menu || []).filter(r => !regs.has(r.g || '')).concat(rows) : (p.menu || []).concat(rows));
   const rs = [...regs].filter(Boolean); if (rs.length && !rs.includes(p.rgSel)) p.rgSel = rs[0];
   p.menuSrc = {kind: 'ai', t: Date.now(), ver: albums.map(a => a.name).join('、'), model: [...models].join('、'), partial, appv: APP_VERSION};
-  await savePlace(p);
-  menuDone(p, `✅「${p.name}」辨識完成：${rows.length} 個品項${hasReg ? '（' + regTxt + '）' : ''}，用時 ${Math.round((Date.now() - t0) / 1000)} 秒${fail ? '（有圖片失敗：' + fail + '）' : partial ? '（結果可能不完整，請核對）' : ''}${dropped.size ? `\n同一張圖裡的「${[...dropped].join('、')}」版本沒有放進表格` : ''}`);
+  const addI = placeInfoApply(p, info); await savePlace(p);
+  menuDone(p, `✅「${p.name}」辨識完成：${rows.length} 個品項${addI.length ? '，也帶入' + addI.join('、') : ''}${hasReg ? '（' + regTxt + '）' : ''}，用時 ${Math.round((Date.now() - t0) / 1000)} 秒${fail ? '（有圖片失敗：' + fail + '）' : partial ? '（結果可能不完整，請核對）' : ''}${dropped.size ? `\n同一張圖裡的「${[...dropped].join('、')}」版本沒有放進表格` : ''}`);
 }
 
 /* ---------- 用 Claude 月租方案辨識 ----------
@@ -677,11 +772,12 @@ async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.m
     const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}},
       {keepPartial: true, firstMs: 120000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
     rows = parseMenu(r.text); model = r.model; if (!rows.length) throw new Error('AI 在這個網頁裡找不到菜單品項');
+    { const mi = menuInfo(r.text), ls = socFrom((pg.links || []).map(l => l.h)); delete ls.web; pg.info = Object.assign({}, ls, mi); }
     AILOG.add({kind: '點餐網頁', place: p.name, model, ms: Date.now() - t0, ok: true, n: rows.length, note: url.slice(0, 80)}); }
   catch (e) { err = e.code || e.idle || e.fatal ? aiErrText(e) : e.message; AILOG.add({kind: '點餐網頁', place: p.name, model: e.model || '', ms: Date.now() - t0, ok: false, err: err + '（' + url.slice(0, 80) + '）'}); }
   AIJ.set(p.id, null); if (!DB.places.includes(p)) return;
   if (!rows.length) { menuDone(p, '❌ 讀取點餐網頁失敗：' + err); return; }
-  p.menu = groupMenu(replace ? rows : (p.menu || []).concat(rows)); p.menuSrc = {kind: 'url', t: Date.now(), url, model, title: pg.title}; await savePlace(p);
+  p.menu = groupMenu(replace ? rows : (p.menu || []).concat(rows)); p.menuSrc = {kind: 'url', t: Date.now(), url, model, title: pg.title}; const addI = placeInfoApply(p, pg.info || {}); await savePlace(p); if (addI.length) setTimeout(() => toast('也帶入' + addI.join('、'), 3000), 4800);
   menuDone(p, `✅ 已從點餐網頁${deep ? '（逐一點開 ' + pg.items.length + ' 個品項）' : ''}帶入 ${rows.length} 個品項，用時 ${Math.round((Date.now() - t0) / 1000)} 秒`);
 }
 /* 到 Google 地圖「菜單」分頁截圖 → 分享回來（Google 沒有開放菜單分頁的資料給其他 App，所以用截圖＋分享） */
@@ -932,8 +1028,8 @@ function openPlace(id, toMenu) {
     sh.body.innerHTML = `<div class="dHero" style="--c:${c.color}"><div class="ico">${esc(c.icon)}</div><div class="grow"><h2>${esc(p.name)}</h2>
         <div style="margin:.3rem 0"><span class="tag" style="--c:${c.color}">${esc(c.name)}</span>${p.rating ? ` <span class="small muted">⭐ ${p.rating}${p.ratingN ? '（' + p.ratingN + ' 則）' : ''}</span>` : ''}</div>
         ${stateHtml(p) ? `<div class="small muted row" style="gap:.35rem">${stateHtml(p)}</div>` : ''}</div></div>
-      <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!p.web + !!S.gkey)}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
-        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web ? '<button class="btn" data-a="web"><span>🌐</span>網站</button>' : ''}${S.gkey ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
+      <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!(p.web || p.ig || p.fb || p.line) + !!S.gkey)}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
+        ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web || p.ig || p.fb || p.line ? `<button class="btn" data-a="web"><span>${p.ig || p.fb || p.line ? '📱' : '🌐'}</span>${p.ig || p.fb || p.line ? '社群・網站' : '網站'}</button>` : ''}${S.gkey ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
       ${isTruck(p) ? truckInfoHtml(p) : ''}<div class="info">${isTruck(p) ? '' : `<div class="ln" data-a="copyAddr"><span class="k">📍</span><span class="v">${esc(p.addr || '（尚未填寫地址）')}</span></div>`}
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
@@ -953,7 +1049,7 @@ function openPlace(id, toMenu) {
   sh.body.addEventListener('click', async e => { const rc = e.target.closest('.acR[data-r]'); if (rc) { buzz(8); const r = DB.acc.recs.find(x => x.id === rc.dataset.r); if (r) { await accEdit(r); render(); } return; }
     const ml = e.target.closest('[data-meal]'); if (ml) { buzz(8); const [k, id] = ml.dataset.meal.split('|'), m = (DB.days[k] || []).find(x => x.id === id); if (m) { Meal.sel = k; const d = ymdDate(k); Meal.ym = [d.getFullYear(), d.getMonth()]; openOrder(m); } return; }
     const pt = e.target.closest('[data-pt]'); if (pt) { buzz(10); if (ptab !== pt.dataset.pt) { ptab = pt.dataset.pt; render(); } return; } const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, i = +b.dataset.i;
-    if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'web') openUrl(p.web);
+    if (a === 'nav') navTo(p); else if (a === 'gm') openUrl(gmUrl(p)); else if (a === 'tel') openUrl('tel:' + p.phone.replace(/[^\d+]/g, '')); else if (a === 'web') { if (p.ig || p.fb || p.line) socialSheet(p, render); else openUrl(p.web); }
     else if (a === 'show') { while (sheets.length) sheets[sheets.length - 1].close(); selectPlace(p.id, true); }
     else if (a === 'sbNew') { while (sheets.length) sheets[sheets.length - 1].close(); newBill(p); }
     else if (a === 'sbGo') { while (sheets.length) sheets[sheets.length - 1].close(); gotoBill(b.dataset.k, b.dataset.id); }
@@ -987,9 +1083,10 @@ function editPlace(src, isNew, done) {
     <div class="field"><label>營業時間（每行一天）</label><textarea id="eH" rows="7" placeholder="星期一: 06:00 – 13:00&#10;星期二: 06:00 – 13:00&#10;…">${esc((d.hours || []).join('\n'))}</textarea>
       ${S.gkey ? '<button class="btn sm olive" data-a="g" style="margin-top:.4rem">🔄 從 Google 地圖帶入地址、營業時間、電話</button>' : '<div class="small muted" style="margin-top:.3rem">設定 Google Maps 金鑰後，可以自動從 Google 帶入營業時間。<button class="btn sm" data-a="key">看教學</button></div>'}</div>
     <div class="field"><label>電話</label><input id="eP" value="${esc(d.phone || '')}" inputmode="tel" placeholder="電話"></div>
+    <div class="field"><label>Instagram・Facebook・LINE・網站</label><div class="socIn"><input id="eIG" value="${esc(d.ig || '')}" placeholder="Instagram 網址或 @帳號" autocomplete="off"><input id="eFB" value="${esc(d.fb || '')}" placeholder="Facebook 網址或粉專名稱" autocomplete="off"><input id="eLN" value="${esc(d.line || '')}" placeholder="LINE 網址或 @帳號" autocomplete="off"><input id="eWB" value="${esc(d.web || '')}" placeholder="網站 https://…" inputmode="url" autocomplete="off"></div></div>
     <div class="field"><label>備註</label><textarea id="eM" rows="2" placeholder="推薦餐點、停車資訊、公休日…">${esc(d.note || '')}</textarea></div>
     <div class="small muted">座標：${(+d.lat).toFixed(6)}, ${(+d.lon).toFixed(6)}${isNew ? '<br>💡 菜單圖片與表格，加入收藏後在「詳細資料」裡新增。' : ''}</div>`; }
-  const read = () => { d.name = $('#eN', sh.body).value.trim(); d.addr = $('#eA', sh.body).value.trim(); d.hours = $('#eH', sh.body).value.split('\n').map(s => s.trim()).filter(Boolean); d.phone = $('#eP', sh.body).value.trim(); d.note = $('#eM', sh.body).value.trim(); };
+  const read = () => { d.name = $('#eN', sh.body).value.trim(); d.addr = $('#eA', sh.body).value.trim(); d.hours = $('#eH', sh.body).value.split('\n').map(s => s.trim()).filter(Boolean); d.phone = $('#eP', sh.body).value.trim(); d.note = $('#eM', sh.body).value.trim(); { const v = id => ($('#' + id, sh.body) || {value: ''}).value.trim(); d.ig = v('eIG') ? igUrl(v('eIG')) || v('eIG') : ''; d.fb = v('eFB') ? fbUrl(v('eFB')) : ''; d.line = v('eLN') ? lineUrl(v('eLN')) : ''; d.web = v('eWB'); ['ig', 'fb', 'line', 'web'].forEach(k => { if (!d[k]) delete d[k]; }); } };
   fill();
   sh.body.addEventListener('click', async e => { const cb = e.target.closest('#eC button');
     if (cb) { buzz(8); if (cb.dataset.c === '+') { read(); editCat(null, c => { if (c) d.cat = c.id; fill(); }, 'place'); return; } d.cat = cb.dataset.c; d.cats2 = (d.cats2 || []).filter(x => x !== d.cat); $$('#eC button', sh.body).forEach(b => b.classList.toggle('on', b === cb)); $('#eC2', sh.body).innerHTML = cat2Html(); return; }
