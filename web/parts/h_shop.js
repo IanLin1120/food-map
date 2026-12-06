@@ -32,7 +32,7 @@ function billCalc(b) {
   const items = b.items || [], itemDisc = {}, per = {}, add = (id, v) => { per[id] = (per[id] || 0) + v; };
   (b.disc || []).forEach(d => { const ids = (d.items || []).filter(id => items.some(x => x.id === id)); if (!ids.length) return; ids.forEach(id => { itemDisc[id] = (itemDisc[id] || 0) + numP(d.amt) / ids.length; }); });
   let unassigned = 0;
-  items.forEach(x => { const net = numP(x.amt) - (itemDisc[x.id] || 0), ids = x.ppl || []; if (!ids.length) unassigned += net; else ids.forEach(id => add(id, net / ids.length)); });
+  items.forEach(x => { const net = numP(x.amt) - (itemDisc[x.id] || 0), ids = x.ppl || [], W = x.pw, sw = W ? ids.reduce((s, id) => s + (+W[id] || 0), 0) : 0; if (!ids.length) unassigned += net; else ids.forEach(id => add(id, sw ? net * (+W[id] || 0) / sw : net / ids.length)); });
   (b.odisc || []).forEach(d => { const ids = d.ppl || []; if (!ids.length) unassigned -= numP(d.amt); else ids.forEach(id => add(id, -numP(d.amt) / ids.length)); });
   (b.fees || []).forEach(d => { const ids = d.ppl || []; if (!ids.length) unassigned += numP(d.amt); else ids.forEach(id => add(id, numP(d.amt) / ids.length)); });
   const S1 = L => (L || []).reduce((s, x) => s + numP(x.amt), 0), sumItems = S1(items), sumDisc = S1(b.disc), sumOd = S1(b.odisc), sumFee = S1(b.fees);
@@ -269,7 +269,8 @@ const RC_PROMPT = `讀取這筆台灣購物明細（全聯／量販店 App 交�
 3. 金額 0 元的贈品／印花、紅利抵現、付款方式（信用卡、現金）、找零、發票、載具都不要寫。
 4. 「折」的套用品項依品牌、品名判斷，判斷不出來就留空白。
 5. 外送：品項有劃線原價和折扣後價格時用折扣後價格；如果「小計」是原價加總、下面另外列折扣，品項用原價、那筆折扣寫成「整單」。免費（$0）的費用不寫。
-6. 照明細上的順序輸出。`;
+6. 照明細上的順序輸出。
+7. 套餐（例如麥當勞、肯德基的 ABC 餐、超值全餐）下面一行一行列出的內容，全部寫在那個「品」的第五欄，每一樣用「、」分開，照原文抄（例如 麥克鷄塊(10塊)、薯條(大)、無糖綠茶(冰)(中)）；「A:」「B:」這種代號不要寫；「不要醬包」「不要番茄醬包」「無需加價購」這類沒有內容的字不要寫。套餐裡的東西不要另外寫成「品」。`;
 /* 圖片前處理：寬 1000、灰階、長圖在空白行切段（每段最高 1400px） */
 async function rcPrep(blobs) {
   const out = [], W = 1000, H = 1400;
@@ -314,6 +315,9 @@ async function rcStream(m, parts, think, onText) {
   } catch (e) { if (e.name === 'AbortError') { if (text) return text; throw Object.assign(new Error('AI 太久沒有回應'), {idle: true}); } throw e; }
   finally { clearTimeout(tm); }
 }
+/* 品項下面的小字 → 備註：套餐內容一條一條用「，」分開；「不要醬包」「無需加價購」這種沒有內容的字拿掉、「A:」代號拿掉 */
+const OPT_JUNK = /醬包|加價購|^(無需|無須|不需|不用)(加購|升級)?$|^無$/;
+function rcOpts(v) { return String(v || '').split(/[、,，;；\n]+|\s{2,}/).map(t => t.trim().replace(/^[A-Za-z]\s*[:：]\s*/, '').replace(/\s+(?=[(（])/g, '').replace(/（/g, '(').replace(/）/g, ')')).filter(t => t && !OPT_JUNK.test(t)).filter((t, i, a) => a.indexOf(t) === i).join('，'); }
 /* 把文字行轉成資料（欄位空白就略過，不會整筆失敗） */
 function rcParse(t) {
   const j = {store: '', date: '', time: '', total: 0, points: 0, items: [], discounts: [], orderDiscounts: [], fees: []};
@@ -390,7 +394,7 @@ function fuelFix(b) { (b.items || []).forEach(x => { x.n = String(x.n || '').rep
   if (FUEL.test(x.n) && !/機油|油精|潤滑/.test(x.n)) x.u = 'L'; }); }
 function applyReceipt(b, j) {
   const clean = rcName;
-  const its = [], idxMap = {}; (j.items || []).forEach((x, i) => { const n = clean(x.name), amt = numP(x.amount); if (!n || !(amt > 0) || /紅利|點數折抵|印花|福利扣點|福利點|儲值|找零/.test(n)) return; const it = {id: 'x' + uid(), n, q: Math.max(1, numP(x.qty) || 1), amt, o: String(x.options || '').trim(), ppl: []}; its.push(it); idxMap[i] = it.id; });
+  const its = [], idxMap = {}; (j.items || []).forEach((x, i) => { const n = clean(x.name), amt = numP(x.amount); if (!n || !(amt > 0) || /紅利|點數折抵|印花|福利扣點|福利點|儲值|找零/.test(n)) return; const it = {id: 'x' + uid(), n, q: Math.max(1, numP(x.qty) || 1), amt, o: rcOpts(x.options), ppl: []}; its.push(it); idxMap[i] = it.id; });
   b.items = its; fuelFix(b); b.items.forEach(x => { x.ai = x.n; });
   b.disc = (j.discounts || []).filter(d => numP(d.amount)).map(d => { const ids = (d.itemIndex || d.items || []).map(i => idxMap[i]).filter(Boolean); return {id: 'd' + uid(), n: String(d.name || '折扣').trim(), amt: Math.abs(numP(d.amount)), items: ids, auto: !!ids.length}; });
   b.disc.forEach(d => { if (!d.items.length) { const ids = guessDiscItems(d.n, b.items); if (ids.length) { d.items = ids; d.auto = true; } } });
@@ -545,21 +549,31 @@ function nameFixAsk(b) {
     draw(); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); const id = t.dataset.id; on.has(id) ? on.delete(id) : on.add(id); draw(); };
     sh.foot.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(12); if (t.dataset.a === 'ok') { L.forEach(x => { if (on.has(x.id)) x.n = F[x.ai]; }); toast(`✅ 已換成改過的名稱（${on.size} 項）`); } sh.close(); }; });
 }
+/* 多個備註：像購物清單一樣，一行一個，按 ＋ 多一行；存成「A，B」，明細顯示成 (A，B) */
+const oSplit = v => String(v || '').split(/[，,]/).map(t => t.trim()).filter(Boolean);
+const oRow = (v, last) => `<div class="oRow"><input class="oIn" value="${esc(v)}" maxlength="40" placeholder="例如 冰、少辣、薯條(大)" enterkeyhint="next"><button type="button" class="oBtn ${last ? 'add' : 'del'}" data-o="${last ? 'add' : 'del'}" aria-label="${last ? '再加一個備註' : '刪除這個備註'}">${last ? '＋' : '✕'}</button></div>`;
+function oRowsHtml(v) { const L = oSplit(v); if (!L.length) L.push(''); return L.map((t, i) => oRow(t, false)).join('') + `<button type="button" class="btn sm oAdd" data-o="add">＋ 再加一個備註</button>`; }
+const oRead = box => [...box.querySelectorAll('.oIn')].map(i => i.value.trim().replace(/[，,]/g, ' ')).filter(Boolean).join('，');
+function oListBind(box) { const L = box.querySelector('.oList'); if (!L) return;
+  L.addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); buzz(8);
+    if (b.dataset.o === 'add') { const ad = L.querySelector('.oAdd'); ad.insertAdjacentHTML('beforebegin', oRow('', false)); const ins = L.querySelectorAll('.oIn'); ins[ins.length - 1].focus(); }
+    else { const r = b.closest('.oRow'); if (L.querySelectorAll('.oRow').length > 1) r.remove(); else r.querySelector('.oIn').value = ''; } });
+  L.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('oIn') && !e.isComposing) { e.preventDefault(); const ins = [...L.querySelectorAll('.oIn')], i = ins.indexOf(e.target); if (i === ins.length - 1 && e.target.value.trim()) L.querySelector('.oAdd').click(); else if (ins[i + 1]) ins[i + 1].focus(); } }); }
 function editBillItem(b, x) {
   return new Promise(res => { const isNew = !x, d = x ? Object.assign({}, x) : {n: '', q: 1, amt: '', o: '', ppl: []};
     const sh = sheet({title: isNew ? '新增品項' : '編輯品項', foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`, onClose() { res(); }});
     sh.body.innerHTML = `<div class="field"><label>品名</label><input id="iN" value="${esc(d.n)}" maxlength="60"></div>
       <div class="iGrid"><div class="field"><label>單價</label><input id="iU" value="${d.amt !== '' && d.q ? esc(Math.round(numP(d.amt) / d.q * 100) / 100) : ''}" inputmode="decimal" placeholder="149"></div><div class="field"><label>數量</label><input id="iQ" value="${d.q}" inputmode="decimal"></div><div class="field"><label>總額</label><input id="iA" value="${esc(d.amt)}" inputmode="decimal" placeholder="298"></div></div>
-      <div class="field"><label>規格／備註</label><input id="iO" value="${esc(d.o || '')}" maxlength="60" placeholder="例如 冰、燉飯"></div>
+      <div class="field"><label>規格／備註<span class="muted small">（一行一個，按 ＋ 加下一個）</span></label><div class="oList" id="iOL">${oRowsHtml(d.o)}</div></div>
       <div class="field"><label>誰付（選好幾個人＝平均分攤）</label><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-id="${u.id}" class="${(d.ppl || []).includes(u.id) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}</div></div>`;
     const r2 = v => Math.round(v * 100) / 100, iU = $('#iU', sh.body), iQ = $('#iQ', sh.body), iA = $('#iA', sh.body);
     nameSuggest($('#iN', sh.body), o => { if (o.p && iU.value.trim() === '' && iA.value.trim() === '') { iU.value = o.p; iA.value = r2(o.p * (numP(iQ.value) || 1)); } });
     sh.body.addEventListener('input', e => { const q = numP(iQ.value) || 1; if (e.target === iU || e.target === iQ) { if (iU.value.trim() !== '') iA.value = r2(numP(iU.value) * q); } else if (e.target === iA) { if (iA.value.trim() !== '') iU.value = r2(numP(iA.value) / q); } });
-    const ws = new Set(d.ppl || []); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); if (ws.has(t.dataset.id)) ws.delete(t.dataset.id); else ws.add(t.dataset.id); t.classList.toggle('on', ws.has(t.dataset.id)); };
+    oListBind(sh.body); const ws = new Set(d.ppl || []); sh.body.onclick = e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(8); if (ws.has(t.dataset.id)) ws.delete(t.dataset.id); else ws.add(t.dataset.id); t.classList.toggle('on', ws.has(t.dataset.id)); };
     sh.foot.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return;
       if (t.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; b.items.splice(b.items.indexOf(x), 1); b.disc.forEach(dd => { dd.items = (dd.items || []).filter(id => id !== x.id); }); sh.close(); return; }
       const n = $('#iN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; }
-      const o = {n, q: Math.max(1, numP($('#iQ', sh.body).value) || 1), amt: numP($('#iA', sh.body).value), o: $('#iO', sh.body).value.trim(), ppl: pOrder([...ws])};
+      const o = {n, q: Math.max(1, numP($('#iQ', sh.body).value) || 1), amt: numP($('#iA', sh.body).value), o: oRead(sh.body), ppl: pOrder([...ws])};
       if (isNew) b.items.push(Object.assign({id: 'x' + uid()}, o)); else { nameFixLearn(x, n); Object.assign(x, o); } sh.close(); }; });
 }
 /* 組合價／打折的折扣金額跟著品項變動重算 */

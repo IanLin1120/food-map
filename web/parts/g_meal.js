@@ -28,8 +28,32 @@ const wkey = x => isShare(x) ? 'S:' + sortIds(x.share).join(',') : x.who;
 const keyIds = k => String(k || '').startsWith('S:') ? k.slice(2).split(',') : [k];
 const shareNames = ids => ids.map(id => mWho(id).name).join('、');
 const xAmt = x => numP(x.p) * (x.q || 0);
-function perOf(m) { const per = {}; (m.items || []).forEach(x => { const t = xAmt(x); if (isShare(x)) x.share.forEach(id => { per[id] = (per[id] || 0) + t / x.share.length; }); else per[x.who] = (per[x.who] || 0) + t; }); return per; }
-function shareOf(m) { const per = {}; (m.items || []).filter(isShare).forEach(x => x.share.forEach(id => { per[id] = (per[id] || 0) + xAmt(x) / x.share.length; })); return per; }
+/* 一起吃可以自訂每個人付多少：m.shw = {群組key: {人id: 金額}}，品項變動時照比例分 */
+const shKey = ids => 'S:' + sortIds(ids).join(',');
+const shCustom = (m, ids) => { const w = (m.shw || {})[shKey(ids)]; return w && ids.reduce((s, id) => s + (+w[id] || 0), 0) > 0 ? w : null; };
+const shFrac = (m, ids) => { const w = shCustom(m, ids), sw = w ? ids.reduce((s, id) => s + (+w[id] || 0), 0) : 0; return id => sw ? (+w[id] || 0) / sw : 1 / ids.length; };
+function perOf(m) { const per = {}; (m.items || []).forEach(x => { const t = xAmt(x); if (isShare(x)) { const f = shFrac(m, x.share); x.share.forEach(id => { per[id] = (per[id] || 0) + t * f(id); }); } else per[x.who] = (per[x.who] || 0) + t; }); return per; }
+function shareOf(m) { const per = {}; (m.items || []).filter(isShare).forEach(x => { const f = shFrac(m, x.share); x.share.forEach(id => { per[id] = (per[id] || 0) + xAmt(x) * f(id); }); }); return per; }
+/* 一起吃這組每個人分到多少（文字） */
+const shSplitTxt = (m, ids, st, fm) => { fm = fm || money; const f = shFrac(m, ids); return shCustom(m, ids) ? ids.map(id => `${mWho(id).name} ${fm(st * f(id))}`).join('・') : `每人 ${fm(st / ids.length)}`; };
+function shareSplitEdit(m, ids) {
+  const st = (m.items || []).filter(x => isShare(x) && shKey(x.share) === shKey(ids)).reduce((a, x) => a + xAmt(x), 0), w0 = shCustom(m, ids), f = shFrac(m, ids);
+  let mode = w0 ? 'c' : 'e'; const v = {}; ids.forEach(id => { v[id] = Math.round(st * f(id) * 100) / 100; });
+  const sh = sheet({title: '👥 一起吃・怎麼分', foot: '<div class="grow ordTot" id="ssT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">儲存</button>'});
+  const sum = () => ids.reduce((s, id) => s + (+v[id] || 0), 0);
+  const tot = () => { const d = Math.round((st - sum()) * 100) / 100; $('#ssT', sh.foot).innerHTML = mode === 'e' ? `共 <b>${money(st)}</b>・每人 ${money(st / ids.length)}` : d ? `<span style="color:var(--danger)">${d > 0 ? '還差' : '多了'} ${money(Math.abs(d))}</span>` : `✅ 合計 ${money(st)}`; };
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">${esc(shareNames(ids))} 一起吃的品項共 <b>${money(st)}</b></div>
+    <div class="seg two" style="margin-bottom:.8rem"><button data-md="e" class="${mode === 'e' ? 'on' : ''}">平均分攤</button><button data-md="c" class="${mode === 'c' ? 'on' : ''}">自訂金額</button></div>
+    ${mode === 'c' ? `<div class="ssL">${ids.map((id, i) => `<label class="ssR"><span class="ssI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><input type="number" inputmode="decimal" data-id="${id}" value="${v[id]}"></label>`).join('')}</div>
+      <div class="small muted" style="margin-top:.5rem">改了某個人的金額，最後一位會自動補上剩下的。之後品項有增減，會照這個比例重新分。</div>` : `<div class="ssL">${ids.map(id => `<div class="ssR"><span class="ssI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span>${money(st / ids.length)}</span></div>`).join('')}</div>`}`; tot(); };
+  draw();
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; buzz(8); mode = b.dataset.md; if (mode === 'c' && !w0) ids.forEach(id => { v[id] = Math.round(st / ids.length * 100) / 100; }); draw(); });
+  sh.body.addEventListener('input', e => { const i = e.target.closest('input[data-id]'); if (!i) return; v[i.dataset.id] = numP(i.value); const last = ids[ids.length - 1];
+    if (i.dataset.id !== last && ids.length > 1) { const rest = Math.round((st - ids.slice(0, -1).reduce((s, id) => s + (+v[id] || 0), 0)) * 100) / 100; v[last] = Math.max(0, rest); const li = $(`input[data-id="${last}"]`, sh.body); if (li) li.value = v[last]; } tot(); });
+  sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(15); m.shw = m.shw || {};
+    if (mode === 'e') delete m.shw[shKey(ids)]; else { if (Math.abs(sum() - st) > .01) { toast('每個人的金額加起來要等於 ' + money(st)); return; } m.shw[shKey(ids)] = Object.assign({}, v); }
+    if (!Object.keys(m.shw).length) delete m.shw; sh.close(); mealChanged(); toast(mode === 'e' ? '已改回平均分攤' : '✅ 已儲存每個人要付的金額'); };
+}
 const ownIds = m => sortIds((m.items || []).filter(x => !isShare(x)).map(x => x.who));
 const allIds = m => sortIds((m.items || []).flatMap(x => isShare(x) ? x.share : [x.who]));
 function shareSets(m) { const L = []; (m.items || []).filter(isShare).forEach(x => { const k = wkey(x); let g = L.find(y => y.key === k); if (!g) L.push(g = {key: k, ids: keyIds(k), xs: []}); g.xs.push(x); }); return L; }
@@ -82,7 +106,7 @@ function mealCard(m) {
     ${any ? groups.map(id => { const u = mWho(id), xs = m.items.filter(x => !isShare(x) && x.who === id);
       return `<div class="mlP"><div class="mlPH"><span>${esc(u.icon)}</span><b class="grow">${esc(u.name)}</b><span class="mlPT">${money(per[id])}${sha[id] ? `<small>含一起吃 ${money(sha[id])}</small>` : ''}</span></div>${tbl(xs)}</div>`; }).join('')
       + shs.map(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0);
-        return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><span class="mlPT">${money(st)}<small>每人 ${money(st / g.ids.length)}</small></span></div>${tbl(g.xs)}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
+        return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><button class="mlPT mlShB" data-a="shSplit" data-k="${g.key}">${money(st)}<small>${shCustom(m, g.ids) ? '自訂 ✎' : '每人 ' + money(st / g.ids.length) + ' ✎'}</small></button></div>${tbl(g.xs)}${shCustom(m, g.ids) ? `<div class="mlShN">${esc(shSplitTxt(m, g.ids, st))}</div>` : ''}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
       : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
     ${any ? `${mealAdj(m) ? mealAdjHtml(m) : ''}<div class="mlF"><span class="grow">${esc(T.name)}${mealAdj(m) ? '應付' : '合計'} · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealNet(m))}</b></div><div class="mlBtns"><button class="mlAccB sub" data-a="mDisc">🏷️ 折扣・費用</button><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? '✓ 已記帳' : '📒 記成一筆帳'}</button></div>` : ''}</div>`;
 }
@@ -113,6 +137,7 @@ function initMeal() {
     else if (a === 'mMore') mealMore(m);
     else if (a === 'mAcc') mealToAcc(m, Meal.sel);
     else if (a === 'mDisc') mealDiscEdit(m);
+    else if (a === 'shSplit') shareSplitEdit(m, keyIds(b.dataset.k));
     else if (a === 'tel') { let ph = mealPhone(m);
       if (!ph) { const v = ((await askText(`「${storeName(m)}」還沒有電話，輸入後會記住`, '', '例如 037-590111')) || '').trim(); if (!v) return; const P = FP().find(x => x.id === m.place); if (P) { P.phone = v; savePlace(P); } else m.phone = v; saveDays(); ph = v; renderMeal(); }
       openUrl('tel:' + ph.replace(/[^\d+]/g, '')); }
@@ -157,7 +182,7 @@ function mealDiscEdit(m) {
 }
 function mealBillObj(m) {
   const T = mType(m.type);
-  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => ({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}));
+  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
   if (!items.length) return null; const P = FP().find(p => p.id === m.place);
   return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: JSON.parse(JSON.stringify(m.fees || [])), disc: JSON.parse(JSON.stringify(m.disc || [])), odisc: JSON.parse(JSON.stringify(m.odisc || [])), total: '', imgs: [], meal: m.id, note: T.name};
 }
@@ -275,7 +300,7 @@ function topRule(o) { const P = o.pid && FP().find(p => p.id === o.pid), T = o.o
   let fc = r.freeCats || T.filter(g => /免費/.test(g.label)).map(g => g.label); if (!r.freeCats && !fc.length && nFree) fc = T.map(g => g.label);
   return {max: r.max != null ? +r.max : +(nMax || 0), free: r.free != null ? +r.free : (nFree || (fc.length ? 1 : 0)), freeCats: fc, P}; }
 /* 這杯飲料能不能加料：店家設定優先；沒設定時，品名已經有配料（珍珠奶茶、3Q凍…）或菜單說明寫「不可加料」的不能加 */
-const TOP_IN = /珍珠|波霸|粉圓|Q凍|3Q|粉粿|椰果|仙草|布丁|芋圓|蒟蒻|愛玉|粉條|寒天|晶球|西米/;
+const TOP_IN = /珍珠|波霸|波波|粉圓|Q凍|3Q|粉粿|椰果|仙草|布丁|芋圓|蒟蒻|愛玉|粉條|寒天|晶球|西米/;
 function topAuto(P, o) { const notes = ((P && P.menu) || []).filter(x => x.t === 'note' && /不可加料|不能加料|無法加料|不提供加料/.test(x.n || ''));
   if (notes.some(x => String(x.n).includes(o.n) || (x.c && x.c === o.rc && !/[:：]/.test(x.n)))) return false; return !TOP_IN.test(o.n); }
 function topAllowed(o) { const P = o.pid && FP().find(p => p.id === o.pid), t = P && P.top || {}, k = (o.rc || '') + '|' + o.n;
@@ -382,13 +407,13 @@ function editMealItem(m, x) {
   const sh = sheet({title: '編輯品項', foot: '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button><button class="btn pri" data-a="ok">儲存</button>'});
   sh.body.innerHTML = `<div class="field"><label>品名</label><input id="eN" value="${esc(x.n)}" maxlength="40"></div>
     <div class="row" style="gap:.6rem"><div class="field grow"><label>尺寸／備註</label><input id="eS" value="${esc(x.s || '')}" maxlength="12" placeholder="例如 L、大碗、去冰"></div><div class="field" style="width:6rem"><label>單價</label><input id="eP" value="${esc(x.p)}" inputmode="decimal"></div><div class="field" style="width:5rem"><label>數量</label><input id="eQ" value="${x.q}" inputmode="numeric"></div></div>
-    <div class="field"><label>選項</label><input id="eO" value="${esc(x.o || '')}" maxlength="40" placeholder="例如 漢堡、辣味、熱"></div>
+    <div class="field"><label>選項／備註<span class="muted small">（一行一個）</span></label><div class="oList">${oRowsHtml(x.o)}</div></div>
     <div class="field"><label>誰要吃（選 2 人以上＝一起吃，金額平均分攤）</label><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-who="${u.id}" class="${(isShare(x) ? x.share.includes(u.id) : u.id === x.who) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}</div></div>`;
-  nameSuggest($('#eN', sh.body));
+  nameSuggest($('#eN', sh.body)); oListBind(sh.body);
   const ws = new Set(isShare(x) ? x.share : [x.who]); sh.body.onclick = e => { const b = e.target.closest('[data-who]'); if (!b) return; buzz(8); const id = b.dataset.who; if (ws.has(id)) { if (ws.size > 1) ws.delete(id); } else ws.add(id); $$('[data-who]', sh.body).forEach(k => k.classList.toggle('on', ws.has(k.dataset.who))); };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'del') { if (!await ask(`要刪除「${x.n}」嗎？`, '刪除', true)) return; m.items.splice(m.items.indexOf(x), 1); }
-    else { const n = $('#eN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; } const ov = $('#eO', sh.body).value.trim(); if (ov) x.o = ov; else delete x.o; Object.assign(x, {n, s: $('#eS', sh.body).value.trim(), p: numP($('#eP', sh.body).value), q: Math.max(1, parseInt($('#eQ', sh.body).value) || 1)}); const ids = sortIds([...ws]); if (ids.length > 1) { x.who = SHARE; x.share = ids; } else { x.who = ids[0]; delete x.share; } }
+    else { const n = $('#eN', sh.body).value.trim(); if (!n) { toast('請輸入品名'); return; } const ov = oRead(sh.body); if (ov) x.o = ov; else delete x.o; Object.assign(x, {n, s: $('#eS', sh.body).value.trim(), p: numP($('#eP', sh.body).value), q: Math.max(1, parseInt($('#eQ', sh.body).value) || 1)}); const ids = sortIds([...ws]); if (ids.length > 1) { x.who = SHARE; x.share = ids; } else { x.who = ids[0]; delete x.share; } }
     sh.close(); mealChanged(); };
 }
 
@@ -468,7 +493,7 @@ function itemTotals(m, amt, fm) { const agg = []; (m.items || []).forEach(x => {
 /* 模板一：一人一行；一起吃的放最下面；加金額時每個人的總額＝自己的＋一起吃的分攤 */
 function personLines(m, amt, fm) { fm = fm || money; const per = perOf(m), sha = shareOf(m), own = ownIds(m), out = [];
   (amt ? allIds(m) : own).forEach(id => { const xs = m.items.filter(x => !isShare(x) && x.who === id); out.push(xs.length ? `${mWho(id).name}：${xs.map(itemTxt).join('、')}${amt ? `（${fm(per[id])}${sha[id] ? '，含一起吃 ' + fm(sha[id]) : ''}）` : ''}` : `${mWho(id).name}：一起吃分攤 ${fm(per[id])}`); });
-  shareSets(m).forEach(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0); out.push(`一起吃(${shareNames(g.ids)})：${g.xs.map(itemTxt).join('、')}${amt ? `（共 ${fm(st)}，每人 ${fm(st / g.ids.length)}）` : ''}`); });
+  shareSets(m).forEach(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0); out.push(`一起吃(${shareNames(g.ids)})：${g.xs.map(itemTxt).join('、')}${amt ? `（共 ${fm(st)}，${shSplitTxt(m, g.ids, st, fm)}）` : ''}`); });
   return out; }
 /* 模板二：人名一行，下面每個品項一行「品名[NT$ 單價]×數量」，人和人之間空一行 */
 const ntd = v => { const n = Math.round((+v || 0) * 100) / 100; return (n < 0 ? '-NT$ ' : 'NT$ ') + Math.abs(n).toLocaleString('en-US'); };
@@ -476,7 +501,7 @@ const ntd = v => { const n = Math.round((+v || 0) * 100) / 100; return (n < 0 ? 
 const fq = v => String(Math.round(v * 100) / 100);
 function personBlock(m, amt) { const per = perOf(m), out = [];
   allIds(m).forEach(id => { const xs = m.items.filter(x => !isShare(x) && x.who === id), ss = m.items.filter(x => isShare(x) && x.share.includes(id)); out.push(mWho(id).name + '：');
-    xs.forEach(x => out.push(`${tn(x.n)}${xParen(x)}[${ntd(x.p)}]×${x.q}`)); ss.forEach(x => out.push(`${tn(x.n)}${xParen(x)}[${ntd(x.p)}]×${fq(x.q / x.share.length)}`));
+    xs.forEach(x => out.push(`${tn(x.n)}${xParen(x)}[${ntd(x.p)}]×${x.q}`)); ss.forEach(x => out.push(`${tn(x.n)}${xParen(x)}[${ntd(x.p)}]×${fq(x.q * shFrac(m, x.share)(id))}`));
     if (amt) out.push(`小計：${ntd(per[id])}`); });
   return out; }
 function openMealSearch() {
@@ -523,7 +548,7 @@ function mealXlsx(k, L) {
   const per = {};
   L.forEach(m => { const T = mType(m.type), nm = storeName(m); personLines(m, false);
     ownIds(m).forEach(id => m.items.filter(x => !isShare(x) && x.who === id).forEach(x => rows.push([k, T.name, nm, mWho(id).name, x.n, [x.s, x.o].filter(Boolean).join('、'), numP(x.p), x.q, xAmt(x)])));
-    shareSets(m).forEach(g => g.xs.forEach(x => rows.push([k, T.name, nm, `${shareNames(g.ids)}（一起吃，每人 ${Math.round(xAmt(x) / g.ids.length * 100) / 100}）`, x.n, [x.s, x.o].filter(Boolean).join('、'), numP(x.p), x.q, xAmt(x)])));
+    shareSets(m).forEach(g => g.xs.forEach(x => rows.push([k, T.name, nm, `${shareNames(g.ids)}（一起吃，${shSplitTxt(m, g.ids, xAmt(x), v => Math.round(v * 100) / 100)}）`, x.n, [x.s, x.o].filter(Boolean).join('、'), numP(x.p), x.q, xAmt(x)])));
     const pm = perOf(m); Object.keys(pm).forEach(id => { per[id] = (per[id] || 0) + pm[id]; });
     rows.push(['', '', '', '', {v: T.name + '合計', s: 1}, '', '', m.items.reduce((s, x) => s + x.q, 0), {v: mealTotal(m), s: 1}]); });
   rows.push([], [{v: '每人總計', s: 1}]); Object.keys(per).sort((x, y) => DB.mcfg.people.findIndex(u => u.id === x) - DB.mcfg.people.findIndex(u => u.id === y)).forEach(id => rows.push([mWho(id).name, per[id]])); rows.push([{v: '全部合計', s: 1}, {v: L.reduce((s, m) => s + mealTotal(m), 0), s: 1}]);

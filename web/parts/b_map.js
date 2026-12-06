@@ -321,6 +321,57 @@ function openAdd() {
     else { if (!navigator.geolocation) { toast('這個裝置不支援定位'); return; } toast('定位中…'); navigator.geolocation.getCurrentPosition(p => { flyTo(p.coords.latitude, p.coords.longitude, 17); pickPoint(p.coords.latitude, p.coords.longitude); }, () => toast('無法取得位置，請確認定位權限'), {enableHighAccuracy: true, timeout: 12000}); } });
 }
 
+
+/* ---------- 🚚 移動餐車：不在固定位置，可以記好幾個出沒地點 ----------
+   p.truck = 1、p.spots = [{id, addr, lat, lon, note（例如 週二晚上）, seen（最後一次在這裡遇到的日期）}]
+   地圖上每個地點都插一支 🚚，最近遇到的那支最明顯，其他的淡一點；店家本身的座標＝最近遇到的地點 */
+const isTruck = p => !!(p && p.truck);
+const tkSpots = p => (p.spots || []).filter(x => x.lat != null).slice().sort((a, b) => String(b.seen || '').localeCompare(String(a.seen || '')));
+function tkSync(p) { const L = tkSpots(p); if (L.length) { p.lat = L[0].lat; p.lon = L[0].lon; p.addr = L[0].addr; } }
+async function geoAddr(q) { q = String(q || '').trim(); if (!q) throw new Error('請輸入地址');
+  if (S.gkey) { try { const r = await gPlaces(q, null, {n: 1}); if (r[0]) return r[0]; } catch (e) {} }
+  const r = await nomSearch(q); if (r[0]) return r[0]; throw new Error(`找不到「${q}」這個地址`); }
+const tkMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
+function truckEdit(p0, done) {
+  const isNew = !p0, p = p0 ? JSON.parse(JSON.stringify(p0)) : {id: '', name: '', addr: '', lat: null, lon: null, cat: (DB.cats.find(c => /早餐|午餐|晚餐|小吃|點心/.test(c.name)) || DB.cats[0] || {}).id || '', hours: [], phone: '', note: '', albums: [], menu: [], gid: '', gurl: '', truck: 1, spots: []};
+  if (!p.spots.length) p.spots.push({id: 's' + uid(), addr: '', note: '', seen: ymd(new Date())});
+  const sh = sheet({title: isNew ? '🚚 新增移動餐車' : '🚚 出沒地點・' + p.name, full: true, foot: '<button class="btn pri block" data-a="ok">' + (isNew ? '加入收藏' : '儲存') + '</button>'});
+  const read = () => { const n = $('#tkN', sh.body); if (n) p.name = n.value.trim(); $$('.tkRow', sh.body).forEach(r => { const s = p.spots.find(x => x.id === r.dataset.id); if (!s) return; const a = $('.tkA', r).value.trim(); if (a !== (s.addr || '')) { s.addr = a; s.lat = s.lon = null; } s.note = $('.tkNt', r).value.trim(); }); };
+  const draw = () => { const top = sh.body.scrollTop; sh.body.innerHTML = `${isNew ? `<div class="field"><label>名稱</label><input id="tkN" value="${esc(p.name)}" placeholder="例如：阿伯雞蛋糕餐車" maxlength="30"></div>
+      <div class="field"><label>分類（地圖旗子的顏色）</label><div class="catPick" id="tkC">${DB.cats.map(c => `<button data-c="${c.id}" class="${p.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('')}</div></div>` : ''}
+    <div class="lbl">遇到它的地點<span class="muted small">（可以加好幾個）</span></div>
+    <div class="small muted" style="margin:-.1rem 0 .55rem">輸入完整地址，App 會幫你定位。每個地點地圖上都會插一支 🚚，最近一次遇到的最明顯。</div>
+    ${p.spots.map((s, i) => `<div class="tkRow card" data-id="${s.id}"><div class="tkRH"><b>📍 地點 ${i + 1}</b>${s.lat != null ? '<span class="tkOk">✓ 已定位</span>' : s.addr ? '<span class="tkNo">儲存時定位</span>' : ''}<span class="grow"></span>${p.spots.length > 1 ? '<button class="btn sm ghost" data-a="del">刪除</button>' : ''}</div>
+      <div class="tkIn"><input class="tkA" value="${esc(s.addr || '')}" placeholder="例如 苗栗市府前路166號" enterkeyhint="done"><button class="btn sm" data-a="me" aria-label="用我現在的位置">📍 現在位置</button></div>
+      <div class="tkIn"><input class="tkNt" value="${esc(s.note || '')}" placeholder="備註，例如 週二、四晚上" maxlength="30"></div>
+      <div class="tkSeen"><span class="grow">最後遇到：<b>${s.seen ? esc(s.seen.replace(/-/g, '/')) : '—'}</b></span><button class="btn sm" data-a="today">今天在這裡</button><button class="btn sm" data-a="seen">改日期</button></div></div>`).join('')}
+    <button class="btn block" data-a="add" style="margin-top:.2rem">＋ 再加一個地點</button>`; sh.body.scrollTop = top; };
+  draw();
+  sh.body.addEventListener('click', async e => { const c = e.target.closest('#tkC [data-c]'); if (c) { buzz(8); read(); p.cat = c.dataset.c; draw(); return; }
+    const b = e.target.closest('[data-a]'); if (!b) return; buzz(8); read(); const r = b.closest('.tkRow'), s = r && p.spots.find(x => x.id === r.dataset.id), a = b.dataset.a;
+    if (a === 'add') { p.spots.push({id: 's' + uid(), addr: '', note: '', seen: ymd(new Date())}); draw(); const L = $$('.tkA', sh.body); L[L.length - 1].focus(); return; }
+    if (!s) return;
+    if (a === 'del') { if (!await ask('要刪除這個地點嗎？', '刪除', true)) return; p.spots.splice(p.spots.indexOf(s), 1); }
+    else if (a === 'today') { s.seen = ymd(new Date()); toast('已記下今天在這裡遇到'); }
+    else if (a === 'seen') { const v = await datePick(s.seen || ymd(new Date())); if (v) s.seen = v; }
+    else if (a === 'me') { Loc.start(); busy('定位中…'); let n = 0; while (!(Loc.last && Date.now() - Loc.last.t < 120000) && n++ < 24) await sleep(500); const L = Loc.last; if (!L || Date.now() - L.t > 120000) { busy(false); toast('暫時抓不到位置，請確認已開啟定位'); return; }
+      s.lat = L.lat; s.lon = L.lon; s.seen = ymd(new Date()); try { const g = await revGeo(L.lat, L.lon); s.addr = g.addr || `${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}`; } catch (er) { s.addr = `${L.lat.toFixed(5)}, ${L.lon.toFixed(5)}`; } busy(false); }
+    draw(); });
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(15); read();
+    if (!p.name) { toast('請輸入名稱'); $('#tkN', sh.body).focus(); return; }
+    p.spots = p.spots.filter(s => s.addr || s.lat != null); if (!p.spots.length) { toast('請至少輸入一個地點'); p.spots.push({id: 's' + uid(), addr: '', note: '', seen: ymd(new Date())}); draw(); return; }
+    busy('定位地址中…'); for (const s of p.spots) { if (s.lat != null) continue; try { const g = await geoAddr(s.addr); s.lat = g.lat; s.lon = g.lon; } catch (er) { busy(false); toast('❌ ' + er.message + '，請改成完整地址（縣市＋路名＋號碼）', 4500); draw(); return; } } busy(false);
+    tkSync(p);
+    if (isNew) { p.id = 'p' + uid(); p.t = Date.now(); p.ord = DB.places.length ? Math.max(...DB.places.map(x => x.ord || 0)) + 1 : 0; DB.places.push(p); await savePlace(p); toast('🚚 已加入收藏'); }
+    else { Object.assign(p0, {spots: p.spots, lat: p.lat, lon: p.lon, addr: p.addr}); await savePlace(p0); toast('✅ 已儲存出沒地點'); }
+    sh.close(); refreshAll(); if (typeof renderAccMap === 'function' && $('#pgAccM.on')) renderAccMap(); done && done(isNew ? p : p0); };
+}
+/* 店家頁的出沒地點 */
+function truckInfoHtml(p) { const L = tkSpots(p);
+  return `<div class="tkBox"><div class="tkBH"><b>🚚 移動餐車</b><span class="muted small">不在固定位置，下面是遇過它的地方</span></div>
+    ${L.map((s, i) => `<div class="tkLn ${i ? '' : 'new'}" data-sid="${s.id}"><span class="grow"><b>${esc(s.addr || '')}</b><small>${s.note ? esc(s.note) + '・' : ''}${s.seen ? '最後遇到 ' + tkMd(s.seen) : ''}${i ? '' : '・最近'}</small></span><button class="btn sm" data-tk="nav">導航</button><button class="btn sm" data-tk="today">今天在這</button></div>`).join('')}
+    <button class="btn sm block" data-tk="edit">✎ 管理出沒地點（新增・刪除）</button></div>`; }
+
 /* ---------- 導航：選擇要用哪個導航軟體 ---------- */
 function navApps(p) {
   const ll = `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`, nm = encodeURIComponent(p.name || '目的地');

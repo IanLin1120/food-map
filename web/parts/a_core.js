@@ -172,6 +172,14 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
 
 /* ---------- 底部面板、對話框 ---------- */
 const sheets = [];
+/* 文字放不下的按鈕、標籤：自動改成可以換行（最多兩三行），還是放不下就把字縮小一點；地圖標籤、日曆格、長條圖這類刻意縮短的不動 */
+const FIT_SKIP = '.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg';
+function fitText() { const L = document.querySelectorAll('button, .btn, .setR .t>b, .optCard b, .field>label, .lbl, .tag, .acT b, .stKpi small');
+  for (const e of L) { if (!e.offsetParent || e.closest(FIT_SKIP)) continue; if (e.scrollWidth <= e.clientWidth + 2) continue;
+    if (!e.classList.contains('fitW')) { e.classList.add('fitW'); if (getComputedStyle(e).justifyContent === 'flex-start' || /setR|optCard|res|amGRow|ebR/.test(e.className)) e.classList.add('left'); if (e.scrollWidth > e.clientWidth + 2) e.classList.add('fitS'); }
+    else if (!e.classList.contains('fitS')) e.classList.add('fitS'); } }
+let fitTm = 0; const fitSoon = () => { clearTimeout(fitTm); fitTm = setTimeout(() => { try { fitText(); } catch (e) {} }, 160); };
+try { new MutationObserver(fitSoon).observe(document.documentElement, {childList: true, subtree: true, characterData: true}); addEventListener('resize', fitSoon); } catch (e) {}
 function sheet(o) {
   const w = el(`<div class="shWrap"><div class="shBg"></div><div class="sheet ${o.full ? 'full' : ''}"><div class="shHead"><b class="shTitle"></b><span class="shTools row"></span><button class="ic shX" aria-label="關閉">✕</button></div><div class="shBody"></div>${o.foot ? '<div class="shFoot"></div>' : ''}</div></div>`);
   $('.shTitle', w).textContent = o.title || '';

@@ -183,7 +183,10 @@ public class MainActivity extends Activity {
 
     void startPageRead(final String id, final String url) { startPageRead(id, url, false); }
 
-    void startPageRead(final String id, final String url, final boolean full) {
+    void startPageRead(final String id, final String url, final boolean full) { startPageRead(id, url, full, null); }
+
+    /** deep != null：網頁載完後執行這段 JS（逐一點開品項讀取內容），每 1.5 秒問一次 window.__fmDeepPoll() 進度，回傳 "DONE" 開頭才結束 */
+    void startPageRead(final String id, final String url, final boolean full, final String deep) {
         if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) { pageDone(id, false, org.json.JSONObject.quote("網址不正確")); return; }
         final android.widget.FrameLayout host = (android.widget.FrameLayout) findViewById(android.R.id.content);
         final WebView w = new WebView(this);
@@ -220,6 +223,37 @@ public class MainActivity extends Activity {
                 });
             }
         };
+        final Runnable[] dpoll = new Runnable[1];
+        dpoll[0] = new Runnable() {
+            public void run() {
+                if (done[0]) return;
+                if (android.os.SystemClock.uptimeMillis() - t0 > 15 * 60000) { w.evaluateJavascript("window.__fmDeepStop&&window.__fmDeepStop()", null); }
+                w.evaluateJavascript("(function(){try{return window.__fmDeepPoll?window.__fmDeepPoll():'WAIT'}catch(e){return 'ERR '+e}})()", new ValueCallback<String>() {
+                    public void onReceiveValue(String v) {
+                        if (done[0]) return;
+                        String t = "";
+                        try { t = v == null || "null".equals(v) ? "" : new org.json.JSONArray("[" + v + "]").getString(0); } catch (Exception e) { t = ""; }
+                        if (t.startsWith("DONE")) {
+                            done[0] = true;
+                            pageDone(id, true, org.json.JSONObject.quote(t.substring(4)));
+                            h.post(cleanup);
+                            return;
+                        }
+                        final String js = "window.__nbPageProg&&window.__nbPageProg(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(t) + ")";
+                        web.evaluateJavascript(js, null);
+                        h.postDelayed(dpoll[0], 1500);
+                    }
+                });
+            }
+        };
+        final Runnable startDeep = new Runnable() {
+            public void run() {
+                if (done[0]) return;
+                w.evaluateJavascript("window.scrollTo(0,0);" + deep, null);
+                h.postDelayed(dpoll[0], 2000);
+            }
+        };
+        final boolean[] deepStarted = {false};
         final Runnable[] poll = new Runnable[1];
         poll[0] = new Runnable() {
             public void run() {
@@ -234,7 +268,7 @@ public class MainActivity extends Activity {
                         boolean bottom = raw % 10 == 1;
                         if (n > 150 && n == last[0] && bottom) stable[0]++; else stable[0] = 0;
                         last[0] = n;
-                        if ((stable[0] >= 2 && el > 5000) || el > (full ? 45000 : 40000)) extract.run(); else h.postDelayed(poll[0], 1000);
+                        if ((stable[0] >= 2 && el > 5000) || el > (full ? 45000 : 40000)) { if (deep != null) { if (!deepStarted[0]) { deepStarted[0] = true; startDeep.run(); } } else extract.run(); } else h.postDelayed(poll[0], 1000);
                     }
                 });
             }
@@ -257,7 +291,8 @@ public class MainActivity extends Activity {
         });
         w.loadUrl(url);
         h.postDelayed(poll[0], 2500);
-        h.postDelayed(new Runnable() { public void run() { if (!done[0]) extract.run(); } }, 50000);
+        if (deep == null) h.postDelayed(new Runnable() { public void run() { if (!done[0]) extract.run(); } }, 50000);
+        else h.postDelayed(new Runnable() { public void run() { if (!done[0] && !deepStarted[0]) { deepStarted[0] = true; startDeep.run(); } } }, 50000);
     }
 
     /* ---------- 發票區：App 內打開財政部電子發票平台，使用者自己登入，按「讀取這一頁」把頁面上的發票傳回 ---------- */
@@ -915,6 +950,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pageText(final String id, final String url) {
             runOnUiThread(new Runnable() { public void run() { startPageRead(id, url, false); } });
+        }
+
+        /** 逐一點開線上點餐網頁的每個品項，讀出尺寸、甜度、加料等內容（script 由網頁端提供） */
+        @JavascriptInterface
+        public void pageDeep(final String id, final String url, final String script) {
+            runOnUiThread(new Runnable() { public void run() { startPageRead(id, url, true, script == null ? "" : script); } });
         }
 
         /** 同 pageText，另外載入圖片並回傳網頁裡的連結與大張圖片（搜尋菜單用） */

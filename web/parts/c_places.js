@@ -195,7 +195,15 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 24. 一張表有好幾個價格欄（例如「吐司｜漢堡｜波羅堡」「蛋餅｜千層｜蔥抓餅」），每個價格一定要對應「正上方那一欄」的標題，由左到右照順序，不要把兩欄對調。輸出前用第一列再核對一次（例如 蔬菜：吐司 25、漢堡 30、波羅堡 35，價格通常由左往右變貴）。
 25. 套餐後面用□勾選的選擇（例如「4 鐵板麵 □蘑菇 □黑胡椒 □魯肉 +蛋+里肌肉」「2 小雞球+千層 □火腿 □鮪魚 □培根」），一律寫成選項，不要寫成尺寸或分開的品項；選項分類寫「套餐編號和名稱・選擇的名稱（選一）」，中間一定要用「・」隔開，例如：選項|4 鐵板麵+蛋+里肌肉・麵的口味（選一）|蘑菇|。
 26. 品名後面括號列出可以擇一的口味或內餡（例如「水餃（高麗菜・韭菜）70」「酸辣湯餃（高麗菜・韭菜）90」），品名只寫「水餃」，括號裡的每一種寫成這個品項專屬的選項，價格留空：選項|水餃・內餡（選一）|高麗菜|、選項|水餃・內餡（選一）|韭菜|。
-27. 飲料店的加料（珍珠、椰果、Q凍、粉粿、仙草…）一律寫成加購，分類照菜單上的名稱（例如 加購|珍珠免費加料|白珍珠|10、加購|手作口感|蜜桃粉粿|10）；「第一份免費、第二份起加價」寫成說明（例如 說明|加料|第一份免費，第二份起照價格加|），每杯最多加幾份也寫成說明（例如 說明|加料|每杯最多加3份|）。`;
+27. 飲料店的加料（珍珠、椰果、Q凍、粉粿、仙草…）一律寫成加購，分類照菜單上的名稱（例如 加購|珍珠免費加料|白珍珠|10、加購|手作口感|蜜桃粉粿|10）；「第一份免費、第二份起加價」寫成說明（例如 說明|加料|第一份免費，第二份起照價格加|），每杯最多加幾份也寫成說明（例如 說明|加料|每杯最多加3份|）。
+28. 同一行用斜線「/」「／」並列好幾個品名、共用一個價格（例如「玉露奶青/桂花奶青 60」「懷舊經典奶茶/翡翠奶綠/鐵觀音奶茶 55」），是好幾個不同的品項，每個品名各寫一行、價格一樣，例如：品項|香醇濃郁|玉露奶青 (L)|60、品項|香醇濃郁|桂花奶青 (L)|60。括號裡面的斜線（例如「熟成酪麥奶茶(含咖啡因/無咖啡因)」）是口味選擇，照第 26 條寫成選項。
+29. 整張菜單共用的冰塊、甜度、溫度選擇（例如最下面寫「冰塊：正常冰｜半冰｜微冰｜去冰｜溫｜熱」「甜度：正常糖｜半糖｜微糖｜一分糖｜無糖」），寫成選項，分類用「飲料・冰塊（選一）」「飲料・甜度（選一）」，例如：選項|飲料・冰塊（選一）|正常冰|、選項|飲料・甜度（選一）|半糖|。
+30. 主餐可以加價升級成套餐（例如「A套餐 +10元 周得紅茶／四季青茶」「C套餐 +59元 紅茶或青茶＋炸豬排／炸蝦／炸牡蠣／黃金脆薯」），每一種套餐寫成一行選項，名稱寫「A套餐（周得紅茶/四季青茶）」，加價寫在價格欄，分類用「套餐升級（選一）」，例如：選項|套餐升級（選一）|A套餐（周得紅茶/四季青茶）|10、選項|套餐升級（選一）|C套餐（紅茶/青茶＋炸豬排/炸蝦/炸牡蠣/黃金脆薯）|59。只適用某一區（例如麵類才能選麵）的選擇，分類開頭寫那一區的名稱，例如：選項|丼飯/麵類・麵（選一，丼飯除外）|鍋燒意麵|。
+31. 品名有中文也有英文翻譯時（例如「豚五花咖哩飯 PORK BELLY CURRY RICE」），品名只寫中文。品名下面的小字括號（例如「海陸雙拼咖哩飯（肉+蝦）」）照抄在品名裡。
+32. 小吃店的點菜單常見：表頭寫「小 $65｜大 $75」，下面再分「米粉｜粄條｜麵」勾選欄，每一列是骨仔肉、餛飩、貢丸、魚丸。這是：每一列是一個品項，尺寸照表頭的小／大價格各寫一行（例如 品項|湯麵|骨仔肉 (小)|65、品項|湯麵|骨仔肉 (大)|75），米粉／粄條／麵寫成選項（例如 選項|湯麵・麵條（選一）|米粉|）。分類用表頭沒有名稱時寫「湯麵」。「外帶附碗另+5元」寫成說明。
+33. 「單價｜數量」兩欄的表格，數量欄是空白的勾選欄，不是價格。
+34. 某個品項正下方列出「+火腿 $10」「+起司 $15」這種加價配料，只屬於那個品項：寫成那個品項專屬的選項，分類「品名・加料（可複選）」，例如 選項|肉蛋吐司・加料（可複選）|火腿|10、選項|肉蛋吐司・加料（可複選）|炙燒起司|20。品項下面寫「口味可選（巧克力／花生／草莓／奶酥）」也是那個品項專屬的選項：選項|果醬厚片吐司・口味（選一）|巧克力|。
+35. 品名和價格之間的「……」「‥‥」點點是排版用的，不要寫進品名。「熱狗*4」「薯餅*2」這種數量照抄在品名裡。區塊標題旁邊的容量（例如 飲品 500cc）寫成說明（說明|飲品|500cc|），不要當成尺寸。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -306,8 +314,18 @@ function parseMenu(t) {
     const row = {t: ty, c, n, p: pp}; if (rg) row.g = rg.replace(/\s+/g, ''); out.push(row); });
   /* 「瓶」「M」這類沒有價格的尺寸：同一品項有其他尺寸有價格時就不要列出來 */
   const priced = new Set(out.filter(r => r.p && szOf(r.n)).map(r => r.c + '|' + baseName(r.n)));
-  return groupMenu(out.filter(r => r.p || !szOf(r.n) || !priced.has(r.c + '|' + baseName(r.n))));
+  return groupMenu(menuSlash(out.filter(r => r.p || !szOf(r.n) || !priced.has(r.c + '|' + baseName(r.n)))));
 }
+/* 「玉露奶青/桂花奶青」同一行兩個品名：拆成兩個品項（括號裡的斜線是口味，不拆） */
+const SL_TAIL = /(便當|飯|麵|湯|堡|餅|捲|鍋|丼|吐司|三明治|奶茶|綠茶|紅茶|青茶|拿鐵)$/;
+function slashParts(n) { const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
+  let depth = 0, cur = '', P = []; for (const ch of base) { if ('(（['.includes(ch)) depth++; else if (')）]'.includes(ch)) depth = Math.max(0, depth - 1); if (!depth && (ch === '/' || ch === '／')) { P.push(cur.trim()); cur = ''; } else cur += ch; } P.push(cur.trim());
+  if (P.length < 2 || P.some(x => x.length < 2 || /^[\d.+$＄]+$/.test(x) || /^[A-Za-z]{1,3}$/.test(x))) return null;
+  const lt = P[P.length - 1].match(SL_TAIL); if (lt && P.slice(0, -1).every(x => !SL_TAIL.test(x) && x.length <= P[P.length - 1].length - 2)) P = P.map((x, i) => i < P.length - 1 ? x + lt[1] : x);
+  return P.map(x => x + tail); }
+function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
+/* 舊的菜單表格也拆一次 */
+function menuSlashFix() { if (DB.scfg.slash54) return; let n = 0; (DB.places || []).forEach(p => { if (!(p.menu || []).length) return; const L = menuSlash(p.menu); if (L.length !== p.menu.length) { p.menu = groupMenu(L); savePlace(p); n++; } }); DB.scfg.slash54 = 1; saveScfg(); return n; }
 /* 把同一個分類的品項排在一起（照第一次出現的順序），品項 → 選項 → 加購 */
 function groupMenu(rows) {
   const out = [], gs = []; (rows || []).forEach(r => { const g = r.g || ''; if (!gs.includes(g)) gs.push(g); });
@@ -597,6 +615,27 @@ function netMenuSearch(p) {
       if (S.aikey && await ask(`要現在用 AI 把這些菜單圖片辨識成表格嗎？${made.length > 1 ? '\n各地區會分開辨識，表格上方可以切換地區。' : ''}（在背景執行）`, '開始辨識')) aiMenu(p, undefined, made); } });
   viewResults(); if (IS_APP && NB.pageRead) search();
 }
+/* 逐一點開品項：App 在背景開網頁，一個一個點開品項讀出尺寸價格、甜度、加料（APK v3.54 以上） */
+const DEEP_JS = "(function(){\nif (window.__fmDeep) return;\nvar S = window.__fmDeep = {n: 0, total: 0, out: [], stop: false, fin: false, msg: '準備中'};\nwindow.__fmDeepStop = function(){ S.stop = true; };\nwindow.__fmDeepPoll = function(){ return S.fin ? 'DONE' + JSON.stringify({t: document.title, u: location.href, x: S.base, items: S.out}) : (S.n + '/' + S.total + ' ' + S.msg); };\nvar sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };\nvar CJK = /[一-鿿]/, PRL = /^[\\s$＄NT元]*\\d{2,4}(\\.\\d+)?(\\s*[$＄]?\\s*\\d{2,4})*\\s*元?$/;\nvar txt = function(e){ return ((e && e.innerText) || '').trim(); };\nvar vis = function(e){ if (!e || !e.getBoundingClientRect) return false; var r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; var cs = getComputedStyle(e); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0; };\nvar BAD = /路.*號|街.*號|電話|營業|評分|登入|購物車|訂單|會員|\\d{1,2}:\\d{2}|總金額|合計|運費|外送費/;\n/* 品項列：最小的、同時有中文品名和一行單純價格的元素 */\nfunction isRow(e){ var t = txt(e); if (!t || t.length > 90 || t.length < 3 || !CJK.test(t) || BAD.test(t)) return false; var L = t.split(/\\n+/).map(function(s){ return s.trim(); }).filter(Boolean); if (L.length > 7 || L.length < 2) return false; return L.some(function(s){ return PRL.test(s); }) && L.some(function(s){ return CJK.test(s) && !PRL.test(s); }); }\nfunction rows(){ var all = document.querySelectorAll('body *'), out = [];\n  for (var i = 0; i < all.length; i++){ var e = all[i]; if (!isRow(e) || !vis(e)) continue; var ok = true; for (var c = e.firstElementChild; c; c = c.nextElementSibling){ if (isRow(c)){ ok = false; break; } } if (ok) out.push(e); }\n  return out; }\nvar keyOf = function(e){ return txt(e).replace(/\\s+/g, ' '); };\nvar nameOf = function(e){ var L = txt(e).split(/\\n+/).map(function(s){ return s.trim(); }).filter(function(s){ return s && CJK.test(s) && !PRL.test(s); }); return L[0] || ''; };\nfunction mark(){ var a = document.querySelectorAll('body *'); for (var i = 0; i < a.length; i++) a[i].__fmOld = vis(a[i]) ? 1 : 0; }\nfunction newBox(){ var a = document.querySelectorAll('body *'), best = null, ba = 0; for (var i = 0; i < a.length; i++){ var e = a[i]; if (e.__fmOld || !vis(e)) continue; var r = e.getBoundingClientRect(), ar = r.width * r.height; if (ar > ba && txt(e).length > 3){ ba = ar; best = e; } } return best; }\nfunction lines(){ return txt(document.body).split(/\\n+/).map(function(s){ return s.trim(); }).filter(Boolean); }\nfunction diff(base){ var cnt = {}; base.forEach(function(s){ cnt[s] = (cnt[s] || 0) + 1; }); return lines().filter(function(s){ if (cnt[s]){ cnt[s]--; return false; } return true; }); }\n/* 收合的「加料 ▼」這類區塊點開 */\nfunction expand(box){ var L = (box || document.body).querySelectorAll('*'), n = 0; for (var i = 0; i < L.length && n < 8; i++){ var e = L[i], t = txt(e); if (!vis(e) || t.length > 8 || !/^(加料|配料|加購|加點|選擇|口味|其他選項|客製|升級)/.test(t)) continue; if (e.firstElementChild && txt(e.firstElementChild) === t) continue; try { e.click(); n++; } catch (x) {} } return n; }\n/* 尺寸：點每個尺寸，讀總金額 */\nasync function sizes(box){ var out = [], L = (box || document.body).querySelectorAll('*'), seen = {};\n  for (var i = 0; i < L.length; i++){ var e = L[i], t = txt(e); if (!vis(e) || !/^(S|M|L|XL|XXL|中杯?|大杯?|小杯?|特大杯?)$/.test(t) || seen[t] || (e.firstElementChild && txt(e.firstElementChild) === t)) continue; seen[t] = 1;\n    try { e.click(); } catch (x) {} await sleep(450); var m = txt(box || document.body).match(/(總金額|小計|合計|金額)\\s*[:：]?\\s*\\$?\\s*(\\d{2,5})/); if (m) out.push(t + ' $' + m[2]); }\n  return out; }\nfunction closeBtn(box){ var a = document.querySelectorAll('body *'), best = null, bs = -1e9; var br = box ? box.getBoundingClientRect() : {left: 0, top: 0, right: innerWidth};\n  for (var i = 0; i < a.length; i++){ var e = a[i]; if (e.__fmOld || !vis(e)) continue; var r = e.getBoundingClientRect(); if (r.width > 70 || r.height > 70 || r.width < 10) continue; var t = txt(e), lab = ((e.getAttribute('aria-label') || '') + ' ' + (e.className && e.className.baseVal != null ? e.className.baseVal : e.className || '')).toLowerCase();\n    var sc = (/close|關閉|cancel|back|dismiss/.test(lab) ? 500 : 0) + (/^[×✕xX╳]$/.test(t) ? 400 : 0) + (t.length ? -50 : 0) + (r.right - br.left) - (r.top - br.top) * 2; if (r.top > br.top + 120) continue; if (sc > bs){ bs = sc; best = e; } }\n  return best; }\nasync function closeIt(base, url0){ for (var k = 0; k < 4; k++){ if (diff(base).length < 3 && location.href === url0) return true;\n    if (location.href !== url0){ history.back(); await sleep(900); continue; }\n    if (k === 0){ var b = closeBtn(S.box); if (b){ try { b.click(); } catch (x) {} await sleep(700); continue; } }\n    if (k === 1){ document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', keyCode: 27, bubbles: true})); await sleep(600); continue; }\n    if (k === 2){ var el = document.elementFromPoint(6, 40); if (el && !el.closest('a[href]') && el.__fmOld){ try { el.click(); } catch (x) {} } await sleep(700); continue; } }\n  return diff(base).length < 3; }\n(async function(){\n  try {\n    await sleep(800); S.base = txt(document.body).slice(0, 60000); var base = lines(), url0 = location.href;\n    var R = rows(), keys = [], seen = {}; R.forEach(function(e){ var k = keyOf(e); if (!seen[k]){ seen[k] = 1; keys.push(k); } }); keys = keys.slice(0, 160); S.total = keys.length;\n    for (var i = 0; i < keys.length && !S.stop; i++){\n      S.n = i + 1; var e = rows().filter(function(x){ return keyOf(x) === keys[i]; })[0]; if (!e) continue; var nm = nameOf(e); S.msg = nm;\n      mark(); try { e.scrollIntoView({block: 'center'}); } catch (x) {} await sleep(250); try { e.click(); } catch (x) {}\n      var box = null, d = []; for (var w = 0; w < 14; w++){ await sleep(250); box = newBox(); d = diff(base); if (location.href !== url0 || (box && txt(box).length > 10) || d.length > 3) break; }\n      if (!(location.href !== url0 || d.length > 3)){ continue; }\n      await sleep(500); S.box = box = newBox(); if (expand(box)){ await sleep(700); }\n      var sz = await sizes(box);\n      var body = box && txt(box).length > 20 ? txt(box) : diff(base).join('\\n');\n      S.out.push({n: nm, row: keys[i], x: body.slice(0, 4000), sz: sz});\n      var ok = await closeIt(base, url0); if (!ok){ S.stuck = (S.stuck || 0) + 1; if (S.stuck > 3) break; base = lines(); }\n    }\n  } catch (err) { S.err = String(err); }\n  S.fin = true;\n})();\n})();\n";
+const NBPROG = {}; window.__nbPageProg = (id, t) => { const f = NBPROG[id]; if (f) f(String(t || '')); };
+const canDeep = () => !!(IS_APP && NB.pageDeep);
+function readDeep(url, onProg) { return new Promise((res, rej) => {
+  if (!canDeep()) { rej(new Error('需要安裝新版 APK（v3.54 以上）才能逐一點開品項')); return; }
+  const id = 'pd' + uid(), tm = setTimeout(() => { delete NBCB[id]; delete NBPROG[id]; rej(new Error('讀取太久（超過 16 分鐘），請稍後再試')); }, 16 * 60000);
+  NBPROG[id] = t => { const m = t.match(/^(\d+)\/(\d+)\s*(.*)$/); if (m && onProg) onProg(+m[1], +m[2], m[3]); };
+  NBCB[id] = r => { clearTimeout(tm); delete NBPROG[id]; if (!r.status) { rej(new Error(r.text || '網頁打不開')); return; } let o = {}; try { o = JSON.parse(r.text); if (typeof o === 'string') o = JSON.parse(o); } catch (e) { rej(new Error('讀到的內容格式不對')); return; }
+    res({title: o.t || '', url: o.u || url, text: String(o.x || ''), items: o.items || []}); };
+  NB.pageDeep(id, url, DEEP_JS); }); }
+function deepText(pg) { return '【品項列表】\n' + pg.text.slice(0, 15000) + '\n\n【每個品項點開後的內容】\n' + pg.items.map(it => `◆ ${it.n}\n列表顯示：${it.row}${(it.sz || []).length ? '\n尺寸價格：' + it.sz.join('、') : ''}\n${String(it.x || '').replace(/\n{2,}/g, '\n')}`).join('\n\n'); }
+const DEEP_PROMPT = `下面是 App 逐一點開線上點餐網頁每個品項後讀到的內容：先是品項列表，接著每個品項（◆ 開頭）點開後的尺寸、溫度、甜度、加料等選擇。
+・品項價格以「尺寸價格」為準，每個尺寸各寫一行（品名後面括號寫尺寸，例如 品項|期間限定|絲絨可可歐蕾 (M)|85、品項|期間限定|絲絨可可歐蕾 (L)|95）；沒有尺寸價格就用列表上的價格。
+・溫度、冰塊、甜度這類不另外收費的選擇寫成選項；大部分飲料都一樣的，分類寫「飲料・甜度（選一）」「飲料・溫度（選一）」；只有某個品項才有的，分類開頭寫那個品名（例如 選項|熟成酪麥奶茶・口味（選一）|無咖啡因|）。
+・加料（波霸珍珠 +10元、酪梨奶蓋 +35元…）寫成加購，分類寫「加料」，每一種加料只寫一次。
+・同一個品項點開後有兩個「加料」區＝每杯最多可以加 2 種料，寫一行說明：說明|加料|每杯最多加2份|（三個區就寫 3 份）。
+・點開後沒有加料區的品項，全部寫在一行說明：說明|加料|不可加料：品名1、品名2|。
+・「加料、溫熱飲僅提供無糖、微糖選項」「僅提供冷飲」「熱飲僅提供中杯」這類提醒寫成說明（分類寫品名或「飲料」）。
+・熱量、糖量、咖啡因標示、圖片、訂購人姓名、總金額、登入後訂購這些不要寫。
+`;
 window.__nbPage = (id, ok, val) => { const f = NBCB[id]; if (f) { delete NBCB[id]; f({status: ok ? 200 : 0, text: typeof val === 'string' ? val : JSON.stringify(val || '')}); } };
 const URL_PROMPT = `以下是一家台灣餐飲店「線上點餐網頁」讀出來的全部文字，裡面會夾雜按鈕、購物車、營業時間、公告、登入等無關文字。
 請只整理出菜單上所有可以點的餐點，照下面的格式輸出，不可遺漏，也不可以自己編造（網頁上沒有的價格就留空）。
@@ -613,23 +652,29 @@ function urlMenuSheet(p) {
     ${p.web && p.web !== u0 ? `<div class="small muted" style="margin:-.4rem 0 .8rem">Google 地圖上這家店的網站：<a href="#" data-a="useWeb">${esc(p.web)}</a>（點一下帶入）</div>` : ''}
     <div class="row wrap" style="margin-bottom:.8rem"><button class="btn sm" data-a="find">🔍 用 Google 搜尋這家店的點餐網頁</button>${u0 ? '<button class="btn sm" data-a="open">在瀏覽器打開看看 ↗</button>' : ''}</div>
     <div class="callout small">💡 找網址的方法：按「用 Google 搜尋」，或在 Google 地圖店家頁的「線上點餐／訂購」、店家 Facebook／LINE 官方帳號裡找到點餐連結，複製後貼到上面。<br>網頁的菜單會隨時更新，網址記住後，之後按表格下方的「重新讀取最新菜單」就能更新。</div>
+    ${canDeep() ? `<button class="setR menuTg" id="uDeep" type="button" style="width:100%;text-align:left;margin:.2rem 0 .8rem"><span class="gRi">🔍</span><div class="t"><b>逐一點開每個品項</b><small>讀出每個品項的尺寸價格、甜度、溫度和加料區（例如你訂）。品項多的話要幾分鐘，在背景進行</small></div><span class="sw2 ${p.menuDeep !== false ? 'on' : ''}"></span></button>` : IS_APP ? '<div class="small muted" style="margin:-.2rem 0 .8rem">💡 更新到 APK v3.54 以上，可以逐一點開每個品項讀取尺寸和加料。</div>' : ''}
     ${IS_APP && NB.pageText ? '' : '<div class="callout warn small">' + (IS_APP ? '需要安裝 APK v1.5.0 以上才能讀取點餐網頁。' : '網頁版沒辦法讀取其他網站的內容，請在 Android App 裡使用。') + '</div>'}`;
   sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, inp = $('#uU', sh.body);
     if (a === 'useWeb') { e.preventDefault(); inp.value = p.web; }
     else if (a === 'paste') { try { const t = (IS_APP && NB.paste ? NB.paste() : await navigator.clipboard.readText()).trim(); const m = t.match(/https?:\/\/\S+/); if (m) inp.value = m[0]; else toast('剪貼簿裡沒有網址'); } catch (er) { toast('請長按輸入框選「貼上」'); inp.focus(); } }
     else if (a === 'find') openUrl('https://www.google.com/search?q=' + encodeURIComponent(p.name + ' ' + (p.addr || '').slice(0, 12) + ' 線上點餐 菜單'));
     else if (a === 'open') openUrl(inp.value.trim() || u0); });
-  sh.foot.onclick = () => { let u = $('#uU', sh.body).value.trim(); if (!u) { toast('請先貼上點餐網頁網址'); return; } if (!/^https?:\/\//i.test(u)) u = 'https://' + u; sh.close(); urlMenu(p, u); };
+  { const dg = $('#uDeep', sh.body); if (dg) dg.onclick = () => { buzz(8); p.menuDeep = p.menuDeep === false; $('.sw2', dg).classList.toggle('on', p.menuDeep !== false); }; }
+  sh.foot.onclick = () => { let u = $('#uU', sh.body).value.trim(); if (!u) { toast('請先貼上點餐網頁網址'); return; } if (!/^https?:\/\//i.test(u)) u = 'https://' + u; sh.close(); urlMenu(p, u, canDeep() && p.menuDeep !== false); };
 }
-async function urlMenu(p, url) {
+async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.menuDeep !== false;
   if (!S.aikey) { needAiKey(); return; } if (AIJ.jobs[p.id]) { toast('這間店的 AI 工作還在進行中'); return; }
   let replace = true; if ((p.menu || []).length) { replace = await ask(`目前表格已有 ${p.menu.length} 個品項。\n按「刪掉舊的、換成新的」＝整份表格換成網頁上的最新菜單。\n按「取消」＝保留舊表格，把新結果加在後面。`, '刪掉舊的、換成新的'); }
   const t0 = Date.now(); AIJ.set(p.id, {kind: 'url', msg: '開啟點餐網頁中…'}); toast('已在背景讀取點餐網頁，完成後會自動帶入表格', 3000);
   let pg, rows = [], err = '', model = '';
-  try { pg = await readPage(url); if (pg.text.replace(/\s+/g, '').length < 40) throw new Error('網頁上沒有讀到菜單文字（可能需要登入，或網址不是菜單頁）');
-    p.menuUrl = url; await savePlace(p);
-    AIJ.msg(p.id, `讀到網頁（${Math.round(pg.text.length / 100) / 10}k 字），AI 整理中…`);
-    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + pg.text.slice(0, 80000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}},
+  try { let body = '';
+    if (deep) { AIJ.msg(p.id, '在背景打開點餐網頁，準備逐一點開品項…'); pg = await readDeep(url, (n, t, nm) => AIJ.msg(p.id, `逐一點開品項 ${n}/${t}${nm ? '・' + nm : ''}`));
+      if (!pg.items.length) { AIJ.msg(p.id, '這個網頁點不開品項，改用整頁文字…'); deep = false; } else body = DEEP_PROMPT + '\n' + deepText(pg); }
+    if (!deep) { pg = await readPage(url); body = pg.text; }
+    if (body.replace(/\s+/g, '').length < 40) throw new Error('網頁上沒有讀到菜單文字（可能需要登入，或網址不是菜單頁）');
+    p.menuUrl = url; p.menuDeep = deep || (canDeep() ? p.menuDeep : undefined); await savePlace(p);
+    AIJ.msg(p.id, deep ? `讀到 ${pg.items.length} 個品項的內容，AI 整理中…` : `讀到網頁（${Math.round(body.length / 100) / 10}k 字），AI 整理中…`);
+    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}},
       {keepPartial: true, firstMs: 120000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
     rows = parseMenu(r.text); model = r.model; if (!rows.length) throw new Error('AI 在這個網頁裡找不到菜單品項');
     AILOG.add({kind: '點餐網頁', place: p.name, model, ms: Date.now() - t0, ok: true, n: rows.length, note: url.slice(0, 80)}); }
@@ -637,7 +682,7 @@ async function urlMenu(p, url) {
   AIJ.set(p.id, null); if (!DB.places.includes(p)) return;
   if (!rows.length) { menuDone(p, '❌ 讀取點餐網頁失敗：' + err); return; }
   p.menu = groupMenu(replace ? rows : (p.menu || []).concat(rows)); p.menuSrc = {kind: 'url', t: Date.now(), url, model, title: pg.title}; await savePlace(p);
-  menuDone(p, `✅ 已從點餐網頁帶入 ${rows.length} 個品項，用時 ${Math.round((Date.now() - t0) / 1000)} 秒`);
+  menuDone(p, `✅ 已從點餐網頁${deep ? '（逐一點開 ' + pg.items.length + ' 個品項）' : ''}帶入 ${rows.length} 個品項，用時 ${Math.round((Date.now() - t0) / 1000)} 秒`);
 }
 /* 到 Google 地圖「菜單」分頁截圖 → 分享回來（Google 沒有開放菜單分頁的資料給其他 App，所以用截圖＋分享） */
 function gmMenuGuide(p) {
@@ -797,6 +842,8 @@ function openPlace(id, toMenu) {
   const onJob = e => { if (e.detail === p.id && !editT) render(); };
   const sh = sheet({title: p.name, full: true, onClose() { document.removeEventListener('fm:job', onJob); }}); sh.tools.innerHTML = '<button class="btn sm" data-a="edit">✎ 編輯</button>';
   document.addEventListener('fm:job', onJob);
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tk]'); if (!b) return; e.stopPropagation(); buzz(10); const a = b.dataset.tk, ln = b.closest('[data-sid]'), s = ln && (p.spots || []).find(x => x.id === ln.dataset.sid);
+    if (a === 'edit') truckEdit(p, () => render()); else if (a === 'nav' && s) navTo({name: p.name, lat: s.lat, lon: s.lon}); else if (a === 'today' && s) { s.seen = ymd(new Date()); tkSync(p); savePlace(p); render(); refreshAll(); toast('已記下今天在這裡遇到 🚚'); } }, true);
   sh.tools.onclick = () => editPlace(p, false, del => { if (del) sh.close(); else render(); });
   const save = debounce(() => savePlace(p), 400);
   /* 菜單表格：上方分類籤（全部、各分類、🧩 組合選項、➕ 加購），下面依序是品項表、組合選項、加購表 */
@@ -887,7 +934,7 @@ function openPlace(id, toMenu) {
         ${stateHtml(p) ? `<div class="small muted row" style="gap:.35rem">${stateHtml(p)}</div>` : ''}</div></div>
       <div class="dActs" style="--n:${(n => n === 4 ? 2 : 3)(3 + !!p.phone + !!p.web + !!S.gkey)}"><button class="btn olive" data-a="nav"><span>🧭</span>導航</button><button class="btn" data-a="gm"><span>🗺️</span>Google 地圖</button><button class="btn" data-a="show"><span>📍</span>在地圖上看</button>
         ${p.phone ? '<button class="btn" data-a="tel"><span>📞</span>撥打電話</button>' : ''}${p.web ? '<button class="btn" data-a="web"><span>🌐</span>網站</button>' : ''}${S.gkey ? '<button class="btn" data-a="gfill"><span>🔄</span>更新資訊</button>' : ''}</div>
-      <div class="info"><div class="ln" data-a="copyAddr"><span class="k">📍</span><span class="v">${esc(p.addr || '（尚未填寫地址）')}</span></div>
+      ${isTruck(p) ? truckInfoHtml(p) : ''}<div class="info">${isTruck(p) ? '' : `<div class="ln" data-a="copyAddr"><span class="k">📍</span><span class="v">${esc(p.addr || '（尚未填寫地址）')}</span></div>`}
         <div class="ln"><span class="k">🕒</span><span class="v hours">${(p.hours || []).length ? p.hours.map((h, i) => `<div class="${i === hi ? 'td' : ''}">${esc(h)}</div>`).join('') : '<span class="muted">（尚未填寫營業時間' + (S.gkey ? '，可按上方「更新資訊」從 Google 帶入' : '') + '）</span>'}</span></div>
         ${p.phone ? `<div class="ln"><span class="k">📞</span><span class="v">${esc(p.phone)}</span></div>` : ''}
         ${p.note ? `<div class="ln"><span class="k">📝</span><span class="v" style="white-space:pre-wrap">${esc(p.note)}</span></div>` : ''}</div>
