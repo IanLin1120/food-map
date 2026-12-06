@@ -172,12 +172,32 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
 
 /* ---------- 底部面板、對話框 ---------- */
 const sheets = [];
-/* 文字放不下的按鈕、標籤：自動改成可以換行（最多兩三行），還是放不下就把字縮小一點；地圖標籤、日曆格、長條圖這類刻意縮短的不動 */
+/* 文字放不下（或貼齊邊框太擠）的按鈕、標籤：①先把文字前面的小圖示拿掉 ②再改成可以換行（最多兩行） ③還是不行就把字縮小一點 ④最後維持按鈕大小，放不下的字變成「…」；地圖標籤、日曆格、長條圖這類刻意縮短的不動 */
 const FIT_SKIP = '.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg';
+const FIT_ICO = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\uFE0F\u200D\p{Extended_Pictographic}\p{Emoji_Modifier}]*$/u;
+function fitOver(e) { if (e.tagName !== 'BUTTON' && !e.classList.contains('btn')) return e.scrollWidth > e.clientWidth + 2;
+  if (!e.classList.contains('fitW')) { const rg0 = document.createRange(); for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim().length > 1) { rg0.selectNodeContents(n); if (new Set([...rg0.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top / 4))).size > 1) return true; } }
+  const cs = getComputedStyle(e), av = e.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (av <= 20) return false;
+  let l = 1e9, r = -1e9; const rg = document.createRange();
+  for (const n of e.childNodes) { let q = null; if (n.nodeType === 3) { if (!n.textContent.trim()) continue; rg.selectNodeContents(n); q = rg.getBoundingClientRect(); } else if (n.nodeType === 1) { const c = getComputedStyle(n); if (c.position === 'absolute' || c.position === 'fixed' || c.display === 'none') continue; q = n.getBoundingClientRect(); } if (q && q.width) { l = Math.min(l, q.left); r = Math.max(r, q.right); } }
+  return r - l > av + 1; }
+/* 按鈕文字前面的 emoji 小圖示（同一行的才拿掉；圖示在上、字在下的格子不動） */
+function fitIco(e) { if (e.classList.contains('fitI')) return false; const cs = getComputedStyle(e); if (/column/.test(cs.flexDirection) && /flex/.test(cs.display)) return false;
+  let n = e.firstChild; while (n && n.nodeType === 3 && !n.textContent.trim()) n = n.nextSibling; if (!n) return false;
+  if (n.nodeType === 1) { if (!/^(I|SPAN|EM)$/.test(n.tagName) || !FIT_ICO.test(n.textContent.trim()) || getComputedStyle(n).display === 'block') return false; n.classList.add('fIco'); }
+  else if (n.nodeType === 3) { const m = n.textContent.match(/^(\s*)((?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\uFE0F\u200D\p{Extended_Pictographic}\p{Emoji_Modifier}]*)\s*/u); if (!m || m[0].length >= n.textContent.length) return false;
+    const sp = document.createElement('span'); sp.className = 'fIco'; sp.textContent = m[2]; n.textContent = n.textContent.slice(m[0].length); e.insertBefore(sp, n); }
+  else return false;
+  e.classList.add('fitI'); return true; }
 function fitText() { const L = document.querySelectorAll('button, .btn, .setR .t>b, .optCard b, .field>label, .lbl, .tag, .acT b, .stKpi small');
-  for (const e of L) { if (!e.offsetParent || e.closest(FIT_SKIP)) continue; if (e.scrollWidth <= e.clientWidth + 2) continue;
-    if (!e.classList.contains('fitW')) { e.classList.add('fitW'); if (getComputedStyle(e).justifyContent === 'flex-start' || /setR|optCard|res|amGRow|ebR/.test(e.className)) e.classList.add('left'); if (e.scrollWidth > e.clientWidth + 2) e.classList.add('fitS'); }
-    else if (!e.classList.contains('fitS')) e.classList.add('fitS'); } }
+  for (const e of L) { if (!e.offsetParent || e.closest(FIT_SKIP) || e.classList.contains('fitE')) continue; if (!fitOver(e)) continue;
+    const isB = e.tagName === 'BUTTON' || e.classList.contains('btn');
+    if (isB && !e.classList.contains('fitI') && fitIco(e) && !fitOver(e)) continue;
+    if (!isB) { if (!e.classList.contains('fitW')) { e.classList.add('fitW'); if (getComputedStyle(e).justifyContent === 'flex-start' || /setR|optCard|res|amGRow|ebR/.test(e.className)) e.classList.add('left'); if (e.scrollWidth > e.clientWidth + 2) e.classList.add('fitS'); } else e.classList.add('fitS'); continue; }
+    /* 按鈕：先縮小字 → 再換行（最多兩行） → 最後變成「…」 */
+    if (!e.classList.contains('fitS')) { e.classList.add('fitS'); if (!fitOver(e)) continue; }
+    if (!e.classList.contains('fitW')) { e.classList.add('fitW'); if (getComputedStyle(e).justifyContent === 'flex-start' || /setR|optCard|res|amGRow|ebR/.test(e.className)) e.classList.add('left'); if (!fitOver(e) && e.scrollHeight <= e.clientHeight + 2) continue; }
+    if (e.scrollHeight > e.clientHeight + 2 || fitOver(e)) e.classList.add('fitE'); } }
 let fitTm = 0; const fitSoon = () => { clearTimeout(fitTm); fitTm = setTimeout(() => { try { fitText(); } catch (e) {} }, 160); };
 try { new MutationObserver(fitSoon).observe(document.documentElement, {childList: true, subtree: true, characterData: true}); addEventListener('resize', fitSoon); } catch (e) {}
 function sheet(o) {

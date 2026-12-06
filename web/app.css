@@ -1920,3 +1920,7 @@ body.amFullOn #accMList{display:none}
 .rmTog{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;padding:.65rem .8rem;margin-bottom:.45rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);font:inherit;color:inherit}.rmTog .rmCk{flex:none;width:1.35rem;height:1.35rem;border-radius:5px;border:1.5px solid var(--border);display:grid;place-items:center;font-weight:900;font-size:.85rem;color:#fff}.rmTog.on .rmCk{background:var(--olive);border-color:var(--olive)}.rmTog .grow{display:flex;flex-direction:column;gap:.12rem;min-width:0}.rmTog b{font-size:.9rem}.rmTog small{font-size:.75rem;color:var(--muted);line-height:1.4}
 .rmTime.sub{font-size:.92rem;min-height:2.5rem;margin:-.1rem 0 .6rem}
 .rmNext{flex-direction:column;align-items:stretch;gap:.35rem}.rmNext>div{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.exSel button{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.fitI .fIco{display:none!important}
+.fitE{overflow:hidden!important}.fitE,.fitE>span:not(.fIco),.fitE>b{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;text-overflow:ellipsis!important;overflow-wrap:anywhere}
+.exSel button>span{margin-right:.3rem}

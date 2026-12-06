@@ -1077,7 +1077,7 @@ function editPlace(src, isNew, done) {
   const d = JSON.parse(JSON.stringify(src));
   const sh = sheet({title: isNew ? '加入收藏' : '編輯地點', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '加入收藏' : '儲存'}</button>`});
   function cat2Html() { return DB.cats.filter(c => c.id !== d.cat).map(c => `<button data-c2="${c.id}" class="${(d.cats2 || []).includes(c.id) ? 'on' : ''}" style="--c:${c.color}">${(d.cats2 || []).includes(c.id) ? '✓ ' : ''}${esc(c.icon)} ${esc(c.name)}</button>`).join('') || '<span class="small muted">先新增其他分類</span>'; }
-  function catHtml() { return DB.cats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + '<button data-c="+" class="mng">⚙️ 新增・編輯</button>'; }
+  function catHtml() { return DB.cats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + '<button data-c="+" class="mng">新增・編輯</button>'; }
   function fill() { sh.body.innerHTML = `
     <div class="field"><label>名稱</label><input id="eN" value="${esc(d.name)}" placeholder="例如：HEN厚食早午餐"></div>
     <div class="field"><label>主要分類（旗子顏色會跟著它）</label><div class="catPick" id="eC">${catHtml()}</div></div>
