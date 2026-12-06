@@ -162,7 +162,7 @@ const Quick = {async check() { if (!(IS_APP && NB.quickTake)) return; const a = 
   while (sheets.length) sheets[sheets.length - 1].close();
   /* 有上鎖：先解鎖才能記帳 */
   if (!S.inAcc) { if (!await enterAcc('Acc')) return; } else { if (!await AccLock.need()) return; showTab('Acc'); } buzz(15);
-  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
+  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('settle:')) { const p = a.slice(7); if (accPeople().some(u => u.id === p)) accSettle(p); } else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
 const mkCats = L => L.map(([n, i, subs], k) => ({id: 'p' + k + uid(), n, i, subs: subs.map(([sn, si, opt], j) => Object.assign({id: 'c' + k + j + uid(), n: sn, i: si}, opt ? {opt: 1} : {}))}));
 async function loadAcc() {
   const v = await IDB.get('kv', 'acc').catch(() => null);
@@ -484,7 +484,7 @@ function rmItems(t, now = new Date()) { const P = rmPlan(t, now), name = t.name 
   if (P.chk && P.chk > now) out.push({id: t.id + '_chk', at: P.chk.getTime(), open: 'tplr:' + t.id, title: `❓ 今天有繳費或消費嗎？`, text: `「${name}」今天還沒記帳。有付款的話點這裡記一筆，確認金額後儲存。`});
   return out; }
 let rmLast = '';
-function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
+function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)).concat(payRmItems()), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
   if (j === rmLast) return; rmLast = j; try { NB.remindSet(JSON.stringify(L)); } catch (e) {} }
 function remindEdit(t) { return new Promise(res => {
   const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00', wk: '', pre: {on: true, hm: '08:00'}, chk: {on: true, hm: '22:30'}}, JSON.parse(JSON.stringify(t.rm || {})));
@@ -757,7 +757,7 @@ function partView(tr) { return new Promise(res => { const po = tr.partOf || {}, 
   const draw = () => { const p = po.p, u = aWho(p), me = aWho(accMe()), o0 = accOwe0(r, p), theyOwe = o0 > 0, L = ((r.part || {})[p] || []).slice().sort((a, b) => (a.d + a.id).localeCompare(b.d + b.id)), x = L.find(y => y.rec === cur.id) || {}, n = L.indexOf(x) + 1;
     const paidTo = L.slice(0, n).reduce((s, y) => s + (+y.amt || 0), 0), leftAfter = r2(Math.abs(o0) - paidTo), rem = Math.abs(accOwe(r, p)), all = partSum(r, p), pct = o0 ? Math.min(100, Math.round(all / Math.abs(o0) * 100)) : 0, prevPct = o0 ? Math.min(100, Math.round((paidTo - (+cur.amt || 0)) / Math.abs(o0) * 100)) : 0, thisPct = o0 ? Math.min(100 - prevPct, Math.round((+cur.amt || 0) / Math.abs(o0) * 100)) : 0;
     const c = accCat(r), lock = recLockSt(r), dd = ymdDate(cur.d), acct = acctName(cur.to || cur.acct);
-    sh.body.innerHTML = `<div class="svHero card ${theyOwe ? 'in' : 'out'}"><span class="svAv">${esc(u.icon)}</span><div class="grow"><small>${theyOwe ? `${esc(u.name)} 還給我` : `我還給 ${esc(u.name)}`}${n ? `・第 ${n} 次` : ''}</small><b>${money(cur.amt)}</b><em>${leftAfter > .005 ? `這次還完還欠 ${money(leftAfter)}` : '這次還完就還清了 🎉'}</em></div></div>
+    sh.body.innerHTML = `<div class="svHero card ${theyOwe ? 'in' : 'out'}"><span class="svAv">${esc(u.icon)}</span><div class="grow"><small>${theyOwe ? `${esc(u.name)} 還給我` : `我還給 ${esc(u.name)}`}${n ? `・第 ${n} 次` : ''}</small><span class="svAmtRow"><b>${money(cur.amt)}</b>${lock ? '' : '<button class="svAmtEd" data-amt="1" aria-label="修改金額">✎ 修改</button>'}</span><em>${leftAfter > .005 ? `這次還完還欠 ${money(leftAfter)}` : '這次還完就還清了 🎉'}</em></div></div>
       <div class="svH"><b>還的是哪一筆記帳</b><small>點一下看當天的詳細內容</small></div>
       <div class="svL card"><button class="svR" data-orig="1"><span class="rvCI sm">${esc(c.i)}</span><span class="grow"><b>${r.d.slice(5).replace('-', '/')} ${esc(r.payee || c.n)}</b><small>${esc(c.n)}・總額 ${money(r.amt)}・${theyOwe ? `${esc(u.name)} 原本欠我` : `我原本欠 ${esc(u.name)}`} ${money(Math.abs(o0))}</small></span><span class="chev">›</span></button></div>
       <div class="svH"><b>還款進度</b><small>${rem > .005 ? `目前還欠 ${money(rem)}` : '已經全部還清 ✓'}</small></div>
@@ -768,7 +768,8 @@ function partView(tr) { return new Promise(res => { const po = tr.partOf || {}, 
       ${lock ? '<div class="svLock">🔒 原本那筆已經結算並確認無誤，部分還款只能看。要修改請到「📜 對帳紀錄」按「取消確認」。</div>' : ''}`;
     sh.foot.innerHTML = lock ? '<button class="btn block" data-a="log">📜 對帳紀錄</button>' : '<button class="btn" data-a="orig">📒 原本那筆</button><button class="btn pri" data-a="mng">💵 管理部分還款</button>'; };
   draw();
-  sh.body.onclick = async e => { const ed = e.target.closest('[data-ed]'); if (ed && !recLockSt(r)) { buzz(10); const x = ((r.part || {})[po.p] || []).find(y => y.rec === cur.id);
+  sh.body.onclick = async e => { if (e.target.closest('[data-amt]') && !recLockSt(r)) { buzz(10); const x = ((r.part || {})[po.p] || []).find(y => y.rec === cur.id); if (x) await partAmtEdit(r, po.p, x); if (!sh.closed) draw(); return; }
+    const ed = e.target.closest('[data-ed]'); if (ed && !recLockSt(r)) { buzz(10); const x = ((r.part || {})[po.p] || []).find(y => y.rec === cur.id);
       if (ed.dataset.ed === 'd') { const v = await datePick(cur.d); if (v && v !== cur.d) { cur.d = v; if (x) x.d = v; saveAcc(); renderAcc(); toast('✅ 已改成 ' + v.replace(/-/g, '/')); } }
       else { const v = await timePick(cur.t || '12:00'); if (v) { cur.t = v; saveAcc(); renderAcc(); toast('✅ 已改成 ' + v); } }
       if (!sh.closed) draw(); return; }
@@ -987,6 +988,46 @@ function unsettleRec(r, p) {
   else if (tr) { tr.amt = Math.abs(st.amt); tr.note = settleNote(st, L); }
   saveAcc();
 }
+/* 部分還款：重新整理每一次的備註（金額改了之後「還欠」要跟著變） */
+function partNotes(r, p) { const u = aWho(p), o0 = accOwe0(r, p), theyOwe = o0 > 0, L = ((r.part || {})[p] || []).slice().sort((a, b) => (a.d + a.id).localeCompare(b.d + b.id)); let paid = 0;
+  L.forEach(x => { paid = r2(paid + (+x.amt || 0)); const t = DB.acc.recs.find(y => y.id === x.rec); if (!t) return; const left = r2(Math.abs(o0) - paid); t.amt = x.amt;
+    t.note = `💵 部分還款：${theyOwe ? `${u.name} 還我` : `我還 ${u.name}`} ${money(x.amt)}\n${r.d.slice(5).replace('-', '/')} ${r.payee || accCat(r).n}(原本 ${money(Math.abs(o0))}，${left > .005 ? '還欠 ' + money(left) : '已還清'})`; }); }
+/* 修改這次部分還款的金額 */
+function partAmtEdit(r, p, x) { return new Promise(res => { const o0 = Math.abs(accOwe0(r, p)), others = r2(partSum(r, p) - (+x.amt || 0)), max = r2(o0 - others);
+  const sh = sheet({title: '✎ 修改這次還款金額', foot: '<button class="btn" data-a="no">取消</button><button class="btn pri" data-a="ok">儲存</button>', onClose() { res(false); }});
+  sh.body.innerHTML = `<div class="paE card"><div class="paRow"><span>原本欠</span><b>${money(o0)}</b></div><div class="paRow"><span>其他次已還</span><b>${money(others)}</b></div><div class="paRow"><span>這次最多</span><b class="pos">${money(max)}</b></div></div>
+    <div class="lbl">這次還款金額</div><div class="paIn"><span>$</span><input id="paA" inputmode="decimal" value="${x.amt}"></div>
+    <div class="paQ"><button data-q="${max}">剛好還清 ${money(max)}</button><button data-q="${x.amt}">維持 ${money(x.amt)}</button></div>`;
+  setTimeout(() => { const i = $('#paA', sh.body); if (i) { i.focus(); i.select(); } }, 250);
+  sh.body.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; buzz(8); $('#paA', sh.body).value = b.dataset.q; };
+  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'no') { sh.close(); return; }
+    const a = r2(numP($('#paA', sh.body).value)); if (!(a > 0)) { toast('請輸入金額'); return; } if (a > max + .005) { toast(`這次最多 ${money(max)}`); return; }
+    x.amt = a; partNotes(r, p); saveAcc(); renderAcc(); toast('✅ 已改成 ' + money(a)); res(true); sh.close(); }; }); }
+/* ---------- 還款・收款提醒：在對帳畫面設定哪天幾點提醒（DB.acc.payRm = {人: {at}}） ---------- */
+const payOwe = p => r2(DB.acc.recs.filter(r => !(r.settled || {})[p]).reduce((s, r) => s + accOwe(r, p), 0));
+function payRmItems(now = Date.now()) { const R = DB.acc.payRm || {}, out = []; Object.keys(R).forEach(p => { const at = +R[p].at; if (!(at > now)) { delete R[p]; return; } const T = payOwe(p), u = aWho(p); if (Math.abs(T) < .01) { delete R[p]; return; }
+    out.push({id: 'pay_' + p, at, open: 'settle:' + p, title: T < 0 ? `💸 記得還錢給 ${u.name}` : `💰 記得跟 ${u.name} 收錢`, text: T < 0 ? `目前我欠 ${u.name} ${money(-T)}。點這裡打開對帳，還完記得按「結清」。` : `${u.name} 目前欠我 ${money(T)}。點這裡打開對帳，收到後記得按「結清」。`}); }); return out; }
+function payRmEdit(p) { return new Promise(res => { const u = aWho(p), T = payOwe(p), R = DB.acc.payRm = DB.acc.payRm || {}, cur = R[p] && +R[p].at > Date.now() ? new Date(+R[p].at) : null;
+  const n0 = new Date(); let d = cur ? ymd(cur) : ymd(n0), t = cur ? `${String(cur.getHours()).padStart(2, '0')}:${String(cur.getMinutes()).padStart(2, '0')}` : '21:00';
+  const sh = sheet({title: `⏰ ${T < 0 ? '還款' : '收款'}提醒・${u.icon} ${u.name}`, full: true, foot: `${cur ? '<button class="btn" data-a="off">取消提醒</button>' : ''}<button class="btn pri" data-a="ok">設定提醒</button>`, onClose() { res(false); }});
+  const Q = () => { const a = new Date(), td = ymd(a), tm = new Date(a); tm.setDate(a.getDate() + 1); const sat = new Date(a); sat.setDate(a.getDate() + ((6 - a.getDay() + 7) % 7 || 7)); const nm = new Date(a.getFullYear(), a.getMonth() + 1, 1);
+    return [['🌙', '今晚', td, '21:00'], ['☀️', '明天早上', ymd(tm), '09:00'], ['🗓️', '這週六', ymd(sat), '10:00'], ['📆', '下個月 1 號', ymd(nm), '09:00']].filter(q => new Date(q[2] + 'T' + q[3]) > a); };
+  if (!cur) { const q = Q()[0]; if (q) { d = q[2]; t = q[3]; } }
+  const draw = () => { const at = new Date(d + 'T' + t), dd = ymdDate(d), app = IS_APP && NB.remindSet, QQ = Q();
+    sh.body.innerHTML = `<div class="svHero card ${T < 0 ? 'out' : 'in'}"><span class="svAv">${esc(u.icon)}</span><div class="grow"><small>${T < 0 ? `我欠 ${esc(u.name)}` : `${esc(u.name)} 欠我`}</small><b>${money(Math.abs(T))}</b><em>到時候在通知欄跳出提醒・連續五次短震動</em></div></div>
+      <div class="lbl">快速選</div><div class="prQ n${QQ.length}">${QQ.map(q => `<button data-qd="${q[2]}" data-qt="${q[3]}" class="${d === q[2] && t === q[3] ? 'on' : ''}"><i>${q[0]}</i><b>${q[1]}</b><small>${q[2].slice(5).replace('-', '/')} ${q[3]}</small></button>`).join('')}</div>
+      <div class="lbl">自訂日期時間</div><div class="prC"><button class="btn" data-a="d">📅 ${d.replace(/-/g, '/')}（${MWD[dd.getDay()]}）</button><button class="btn" data-a="t">🕒 ${t}</button></div>
+      <div class="rmNext card"><div><small>會在這時候提醒</small><b>${at > new Date() ? rmWhen(at) : '⚠️ 時間已經過了'}</b></div></div>
+      ${!app ? '<div class="small muted rmNote">⚠️ 通知只有在日日帳本 App 裡才會跳出。</div>' : `${NB.notifOk && !NB.notifOk() ? '<button class="btn block rmPerm" data-a="perm">⚠️ 還沒允許通知，點這裡允許</button>' : ''}${NB.remindExact && !NB.remindExact() ? '<button class="btn block rmPerm" data-a="exact">⏰ 允許「鬧鐘與提醒」，讓提醒準時跳出</button>' : ''}`}`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-qd],[data-a]'); if (!b) return; buzz(8);
+    if (b.dataset.qd) { d = b.dataset.qd; t = b.dataset.qt; } else if (b.dataset.a === 'd') { const v = await datePick(d); if (v) d = v; } else if (b.dataset.a === 't') { const v = await timePick(t); if (v) t = v; }
+    else if (b.dataset.a === 'perm') { NB.notifAsk(); setTimeout(draw, 1500); return; } else if (b.dataset.a === 'exact') { NB.remindExactAsk(); return; }
+    draw(); };
+  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12);
+    if (b.dataset.a === 'off') { delete R[p]; saveAcc(); toast('已取消提醒'); res(true); sh.close(); return; }
+    const at = new Date(d + 'T' + t); if (!(at > new Date())) { toast('這個時間已經過了，請選之後的時間'); return; }
+    R[p] = {at: at.getTime()}; saveAcc(); toast(`⏰ 會在 ${rmWhen(at)} 提醒你`, 3000); res(true); sh.close(); }; }); }
 function accSettle(p) {
   const u = aWho(p), pend = () => DB.acc.recs.filter(r => !(r.settled || {})[p] && accOwe(r, p)).sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
   if (!pend().length) { toast(`和 ${u.name} 沒有還沒結清的帳`); return; }
@@ -999,7 +1040,7 @@ function accSettle(p) {
     if (!pend().length) { sh.body.innerHTML = undoBar + `<div class="empty mealEmpty"><span class="big">🎉</span>和 ${esc(u.name)} 的帳都結清了</div>`; sh.foot.classList.add('hide'); return; }
     sh.foot.classList.remove('hide'); sh.body.innerHTML = undoBar + `<div class="acStH ${T >= 0 ? 'pos' : 'neg'}"><small>${from.replace(/-/g, '/')} ～ ${to.replace(/-/g, '/')}・${L.length} 筆</small><b>${T >= 0 ? `${esc(u.name)} 欠我` : `我欠 ${esc(u.name)}`}</b><strong>${money(Math.abs(T))}</strong>${P.length !== L.length ? `<small>這次勾選 ${P.length} 筆：${TP >= 0 ? '他還我' : '我還他'} <b>${money(Math.abs(TP))}</b></small>` : ''}</div>
       <div class="acRow2"><button class="btn" data-a="from">從 ${from.replace(/-/g, '/')}</button><button class="btn" data-a="to">到 ${to.replace(/-/g, '/')}</button></div>
-      <div class="stSel"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><button class="btn sm ${from === ymd(new Date()) && to === ymd(new Date()) ? 'pri' : ''}" data-a="today">📅 今日</button><span class="small muted grow">勾選要結清的</span></div>
+      <div class="stSel"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><button class="btn sm ${from === ymd(new Date()) && to === ymd(new Date()) ? 'pri' : ''}" data-a="today">📅 今日</button><button class="btn sm ${(DB.acc.payRm || {})[p] && +DB.acc.payRm[p].at > Date.now() ? 'pri' : ''}" data-a="payRm">⏰ 提醒</button></div>${(DB.acc.payRm || {})[p] && +DB.acc.payRm[p].at > Date.now() ? `<button class="stRmBar" data-a="payRm"><span>⏰</span><span class="grow"><b>${rmWhen(new Date(+DB.acc.payRm[p].at))} 提醒我${T < 0 ? '還款' : '收款'}</b><small>點這裡修改或取消</small></span><span class="chev">›</span></button>` : ''}
       <div class="acStL card">${L.map(r => { const c = accCat(r), o = accOwe(r, p), on = !off.has(r.id), its = (r.items || []).filter(x => (x.ppl || []).includes(p) || (r.payer === p && (x.ppl || []).includes(accMe()))); return `<div class="acStR v2 ${on ? '' : 'dim'}"><button class="acCk2 ${on ? 'on' : ''}" data-ck="${r.id}" aria-label="勾選"></button><div class="acStM"><div class="acStT" data-o="${r.id}"><b class="acStN"><span class="acStIc">${esc(c.i)}</span>${esc(r.payee || c.n)}</b><b class="acStA ${o >= 0 ? 'pos' : 'neg'}">${o >= 0 ? '' : '-'}${money(Math.abs(o))}</b></div>${partSum(r, p) ? `<div class="acStP">原本 ${money(Math.abs(accOwe0(r, p)))}・已先還 ${money(partSum(r, p))}・還欠 <b>${money(Math.abs(o))}</b></div>` : ''}
         <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : r.payer && r.payer !== accMe() ? esc(aWho(r.payer).name) + ' 付' + ((r.xfer || []).some(x => x.for === p && x.by === accMe()) ? '・我代墊' : '') : '我付'}</span></div>
         <div class="acStB3 ${its.length ? 'n3' : 'n2'}">${its.length ? `<button class="stDet ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項</button>` : ''}<button class="stDet" data-pp="${r.id}">💵 部分還款</button><button class="stDet" data-det="${r.id}">明細 ›</button></div>
@@ -1023,6 +1064,7 @@ function accSettle(p) {
     if (d.a === 'addAcct') { const a = await newAcct(d.kind); if (a) { into = a.id; draw(); } return; }
     if (d.a === 'acctMng') { await acctKindManage(d.kind); if (into && !accAcct(into)) into = ''; draw(); return; }
     if (d.a === 'viaMng') { await viaManage(); draw(); return; }
+    if (d.a === 'payRm') { await payRmEdit(p); if (!sh.closed) draw(); return; }
     if (d.a === 'today') { const td = ymd(new Date()); if (from === td && to === td && prevR) { [from, to] = prevR; prevR = null; } else { if (!(from === td && to === td)) prevR = [from, to]; from = td; to = td; } off.clear(); draw(); return; }   /* 今日：只看今天的欠款，再按一次回到原本的日期 */
     if (d.a === 'all') { off.clear(); draw(); return; } if (d.a === 'none') { list().forEach(r => off.add(r.id)); draw(); return; }
     const pd = new Set(pend().map(r => r.d)), dot = k => pd.has(k);   /* 月曆紅點＝和這個人還沒結清的記帳 */
@@ -1784,17 +1826,23 @@ function accSettleHist() {
   const moL = k => `${+k.slice(0, 4)}年${+k.slice(5, 7)}月`;
   /* 未完成：每一筆還沒結清的分帳（對每個人各算一筆） */
   const pend = () => { const out = []; DB.acc.recs.forEach(r => { if (r.type !== 'out' || !(r.split || []).length) return; (r.split || []).map(x => x.p).concat(r.payer ? [r.payer] : []).forEach(p => { if (p === me || (r.settled || {})[p]) return; const o = accOwe(r, p); if (Math.abs(o) >= .01 && !out.some(x => x.r === r && x.p === p)) out.push({p, d: r.d, amt: o, r}); }); }); return out; };
-  const done = () => DB.acc.settles.map(x => ({p: x.p, d: x.d, amt: x.amt, st: x}));
+  /* 已完成：整批還款＋部分還款已經還清（或剩下的已經整批結清）的那幾筆 */
+  const done = () => { const out = DB.acc.settles.map(x => ({p: x.p, d: x.d, amt: x.amt, st: x}));
+    DB.acc.recs.forEach(r => { if (r.type !== 'out' || !r.part) return; Object.keys(r.part).forEach(p => { const L = r.part[p] || []; if (!L.length || p === me) return; const fin = (r.settled || {})[p] || Math.abs(accOwe(r, p)) < .01; if (!fin) return;
+      const sg = accOwe0(r, p) >= 0 ? 1 : -1, last = L.slice().sort((a, b) => (a.d + a.id).localeCompare(b.d + b.id)).pop(); out.push({p, d: last.d, amt: r2(sg * partSum(r, p)), pt: {r, L, last, viaSt: !!(r.settled || {})[p]}}); }); });
+    return out; };
   const draw = () => { const all = st === 'done' ? done() : pend(), ppl = pOrder([...new Set(done().concat(pend()).map(x => x.p))]), L = all.filter(x => !who || x.p === who).sort((a, b) => b.d.localeCompare(a.d));
     const sum = L => L.reduce((t, x) => t + x.amt, 0), groups = [];
     if (by === 'p') pOrder([...new Set(L.map(x => x.p))]).forEach(p => { const LL = L.filter(x => x.p === p), M = []; LL.forEach(x => { const k = x.d.slice(0, 7); let g = M.find(m => m.k === k); if (!g) M.push(g = {k, L: []}); g.L.push(x); }); groups.push({k: 'p:' + p, t: `${aWho(p).icon} ${aWho(p).name}`, L: LL, M}); });
     else { const M = []; L.forEach(x => { const k = x.d.slice(0, 7); let g = M.find(m => m.k === k); if (!g) M.push(g = {k, L: []}); g.L.push(x); }); M.forEach(m => groups.push({k: 'm:' + m.k, t: moL(m.k), L: m.L, M: null})); }
     if (first) { groups.slice(0, 1).forEach(g => { open.add(g.k); if (g.M && g.M[0]) open.add(g.k + '|' + g.M[0].k); }); first = false; }
     const amtTxt = v => st === 'done' ? (v >= 0 ? `他還我 ${money(v)}` : `我還他 ${money(-v)}`) : (v >= 0 ? `欠我 ${money(v)}` : `我欠 ${money(-v)}`);
-    const row = x => { if (st === 'done') { const S = x.st, R = S.recs.map(id => DB.acc.recs.find(y => y.id === id)).filter(Boolean), tr = DB.acc.recs.find(y => y.settle === S.id), ok = open.has('s:' + S.id);
+    const row = x => { if (st === 'done' && x.pt) { const {r, L, last, viaSt} = x.pt;
+        return `<button class="shR shP" data-pt="${last.rec}"><span class="grow"><b>${x.d.slice(5).replace('-', '/')} ${by === 'm' ? esc(aWho(x.p).icon + ' ' + aWho(x.p).name) + '・' : ''}${esc(r.payee || accCat(r).n)}</b><small>💵 部分還款 ${L.length} 次・${viaSt ? '剩下的已整批結清' : '已還清 ✓'}</small></span><b class="${x.amt >= 0 ? 'pos' : 'neg'}">${money(Math.abs(x.amt))}</b></button>`; }
+      if (st === 'done') { const S = x.st, R = S.recs.map(id => DB.acc.recs.find(y => y.id === id)).filter(Boolean), tr = DB.acc.recs.find(y => y.settle === S.id), ok = open.has('s:' + S.id);
         return `<div class="shR"><button class="shRT" data-o="s:${S.id}"><span class="grow"><b>${S.d.slice(5).replace('-', '/')} ${by === 'm' ? esc(aWho(S.p).icon + ' ' + aWho(S.p).name) + '・' : ''}${R.length} 筆</b><small>${tr && acctName(tr.to || tr.acct) ? esc(acctName(tr.to || tr.acct)) : ''}${tr && tr.via ? '・' + esc(tr.via) : ''}${S.ok ? '・✓ 已確認' : ''}</small></span><b class="${S.amt >= 0 ? 'pos' : 'neg'}">${money(Math.abs(S.amt))}</b></button>
           ${ok ? `<div class="shRL">${R.map(r => `<button class="acIt" data-r="${r.id}"><span class="grow">${r.d.slice(5).replace('-', '/')} ${esc(r.payee || accCat(r).n)}</span><b>${money(Math.abs(accOwe(r, S.p)))}</b></button>`).join('') || '<div class="small muted">這批的紀錄已經刪除</div>'}</div>` : ''}</div>`; }
-      return `<button class="shR shP" data-r="${x.r.id}"><span class="grow"><b>${x.d.slice(5).replace('-', '/')} ${by === 'm' ? esc(aWho(x.p).icon + ' ' + aWho(x.p).name) + '・' : ''}${esc(x.r.payee || accCat(x.r).n)}</b><small>${esc(accCat(x.r).i)} ${esc(accCat(x.r).n)}・總額 ${money(x.r.amt)}</small></span><b class="${x.amt >= 0 ? 'pos' : 'neg'}">${money(Math.abs(x.amt))}</b></button>`; };
+      return `<button class="shR shP" data-r="${x.r.id}"><span class="grow"><b>${x.d.slice(5).replace('-', '/')} ${by === 'm' ? esc(aWho(x.p).icon + ' ' + aWho(x.p).name) + '・' : ''}${esc(x.r.payee || accCat(x.r).n)}</b><small>${esc(accCat(x.r).i)} ${esc(accCat(x.r).n)}・總額 ${money(x.r.amt)}${partSum(x.r, x.p) ? `・原本 ${money(Math.abs(accOwe0(x.r, x.p)))}，已先還 ${money(partSum(x.r, x.p))}` : ''}</small></span><span class="shAmt">${partSum(x.r, x.p) ? '<small>還欠</small>' : ''}<b class="${x.amt >= 0 ? 'pos' : 'neg'}">${money(Math.abs(x.amt))}</b></span></button>`; };
     sh.body.innerHTML = `<div class="spSeg two"><button data-st="pend" class="${st === 'pend' ? 'on' : ''}">⏳ 未完成</button><button data-st="done" class="${st === 'done' ? 'on' : ''}">✅ 已完成</button></div>
       <div class="dkSeg shBy"><button data-by="p" class="${by === 'p' ? 'on' : ''}">👥 依人分類</button><button data-by="m" class="${by === 'm' ? 'on' : ''}">📅 依時間分類</button></div>
       ${ppl.length ? `<div class="whoRow pplGrid shWho"><button data-w="" class="${!who ? 'on' : ''}">全部</button>${ppl.map(p => `<button data-w="${p}" class="${who === p ? 'on' : ''}">${esc(aWho(p).icon)} ${esc(aWho(p).name)}</button>`).join('')}</div>` : ''}
@@ -1803,7 +1851,8 @@ function accSettleHist() {
         ${op ? (g.M ? g.M.map(m => { const k2 = g.k + '|' + m.k, o2 = open.has(k2); return `<div class="shM"><button class="shMH" data-o="${k2}"><span>${moL(m.k)}</span><small>${m.L.length} ${st === 'done' ? '次' : '筆'}・${amtTxt(sum(m.L))}</small></button>${o2 ? m.L.map(row).join('') : ''}</div>`; }).join('') : g.L.map(row).join(''))
           + (st === 'pend' && by === 'p' ? `<button class="btn sm block" data-settle="${g.k.slice(2)}" style="margin:.4rem 0 .2rem">🤝 和${esc(aWho(g.k.slice(2)).name)}對帳</button>` : '') : ''}</div>`; }).join('') || `<div class="empty">${st === 'done' ? '還沒有對帳還款的紀錄' : '沒有還沒結清的欠款 👍'}</div>`}`; };
   draw();
-  sh.body.onclick = async e => { const t = e.target.closest('[data-st],[data-by],[data-w],[data-o],[data-r],[data-fa],[data-settle]'); if (!t) return; buzz(8); const d = t.dataset;
+  sh.body.onclick = async e => { const t = e.target.closest('[data-st],[data-by],[data-w],[data-o],[data-r],[data-fa],[data-settle],[data-pt]'); if (!t) return; buzz(8); const d = t.dataset;
+    if (d.pt) { const tr = DB.acc.recs.find(y => y.id === d.pt); if (tr) await partView(tr); if (!sh.closed) draw(); return; }
     if (d.st) { st = d.st; open = new Set(); first = true; draw(); return; }
     if (d.by) { by = d.by; open = new Set(); first = true; draw(); return; }
     if (d.w != null) { who = d.w; open = new Set(); first = true; draw(); return; }
