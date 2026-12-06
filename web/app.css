@@ -1890,3 +1890,9 @@ body.amFullOn #accMList{display:none}
 .lgL{margin:.3rem 0 .1rem;padding-left:1.1rem;font-size:.78rem;line-height:1.55;color:var(--text-2)}.lgR .btn{margin-top:.4rem}
 .hcBox{padding:.65rem .75rem;margin-bottom:.8rem}.hcBox.ok{border-left:3px solid var(--olive)}.hcBox.bad{border-left:3px solid var(--danger)}.hcBox>b{font-size:.88rem;display:block}
 .hcR{display:flex;align-items:center;gap:.5rem;width:100%;border:0;border-top:1px solid var(--border-soft);background:none;padding:.5rem 0 .4rem;margin-top:.4rem;font:inherit;color:inherit;text-align:left}.hcR b{font-size:.82rem;display:block}.hcR small{display:block;font-size:.74rem;color:var(--danger);line-height:1.45}.hcR i{font-style:normal;color:var(--muted)}
+.acCats button.mng{border-style:dashed;border-color:var(--border);background:none}.acCats button.mng span{color:var(--olive)}
+.whoRow button.mng{border-style:dashed;color:var(--olive);background:none}
+.lmL{display:flex;flex-direction:column;gap:.45rem}.lmR{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface)}
+.lmR .lmI{flex:none;font-size:1.3rem;display:flex;align-items:center}.lmR .lmI .aIc,.lmR .lmI svg,.lmR .lmI img{width:1.7rem;height:1.7rem}.lmR b{font-size:.92rem;overflow-wrap:anywhere}.lmR b small{display:block;font-size:.72rem;color:var(--muted);font-weight:600}.lmR .btn{flex:none;white-space:nowrap}
+.typeGrid button.mng,.catPick button.mng{border-style:dashed;color:var(--olive);background:none}
+.acAccts button.add{padding:.35rem .25rem;min-height:3.2rem;font-size:.8rem;gap:.2rem}

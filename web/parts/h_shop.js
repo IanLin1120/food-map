@@ -445,11 +445,11 @@ function pickShopStore(cur) {
 function pickPeople(cur, title, allowNone) {
   return new Promise(res => { let done = false; const sel = new Set(cur || []);
     const sh = sheet({title: title || '選擇人', foot: '<div class="grow ordTot" id="ppT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">確定</button>', onClose() { if (!done) res(null); }});
-    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">選 1 個人＝這個人付；選好幾個人＝平均分攤</div><div class="whoRow">${DB.mcfg.people.map(u => `<button data-id="${u.id}" class="${sel.has(u.id) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}<button data-a="all" class="add">全部的人</button><button data-a="newWho" class="add">＋ 新增人名</button></div>`;
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">選 1 個人＝這個人付；選好幾個人＝平均分攤</div><div class="whoRow">${DB.mcfg.people.map(u => `<button data-id="${u.id}" class="${sel.has(u.id) ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}</button>`).join('')}<button data-a="all" class="add">全部的人</button><button data-a="newWho" class="add mng">⚙️ 新增・編輯</button></div>`;
       $('#ppT', sh.foot).innerHTML = sel.size ? `${sel.size} 人：${esc(pplNames(pOrder([...sel])))}` : '還沒選人'; };
-    draw(); sh.body.onclick = e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
+    draw(); sh.body.onclick = async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
       if (t.dataset.a === 'all') { DB.mcfg.people.forEach(u => sel.add(u.id)); draw(); return; }
-      if (t.dataset.a === 'newWho') { editMealCfg('people', null, u => { if (u) sel.add(u.id); draw(); }); return; }
+      if (t.dataset.a === 'newWho') { await mealPeopleManage(); [...sel].forEach(id => { if (!DB.mcfg.people.some(u => u.id === id)) sel.delete(id); }); draw(); return; }
       if (sel.has(t.dataset.id)) sel.delete(t.dataset.id); else sel.add(t.dataset.id); draw(); };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size && !allowNone) { toast('請至少選 1 個人'); return; } done = true; sh.close(); res(pOrder([...sel])); }; });
 }

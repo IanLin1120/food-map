@@ -283,11 +283,10 @@ function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id 
 
 /* ---------- 選餐別、選店家 ---------- */
 function pickMealType(cur) {
-  return new Promise(res => { let done = false; const sh = sheet({title: '選擇餐別', foot: '<button class="btn" data-a="cfg">⚙️ 管理餐別</button>', onClose() { if (!done) res(null); }});
-    const draw = () => { sh.body.innerHTML = `<div class="typeGrid">${DB.mcfg.types.map(t => `<button data-id="${t.id}" class="${t.id === cur ? 'on' : ''}"><span>${esc(t.icon)}</span>${esc(t.name)}</button>`).join('')}<button data-a="new" class="add"><span>＋</span>新增餐別</button></div>`; };
+  return new Promise(res => { let done = false; const sh = sheet({title: '選擇餐別', onClose() { if (!done) res(null); }});
+    const draw = () => { sh.body.innerHTML = `<div class="typeGrid">${DB.mcfg.types.map(t => `<button data-id="${t.id}" class="${t.id === cur ? 'on' : ''}"><span>${esc(t.icon)}</span>${esc(t.name)}</button>`).join('')}<button data-a="new" class="add mng"><span>⚙️</span>新增・編輯</button></div>`; };
     draw();
-    sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'new') { editMealCfg('types', null, t => { draw(); if (t) { done = true; sh.close(); res(t); } }); return; } done = true; sh.close(); res(DB.mcfg.types.find(t => t.id === b.dataset.id)); };
-    sh.foot.onclick = () => openMealSettings(draw); });
+    sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'new') { listManage({title: '🍽️ 餐別・新增・編輯', items: () => DB.mcfg.types, icon: t => esc(t.icon), name: t => t.name, onEdit: t => new Promise(r => editMealCfg('types', t, () => r())), onAdd: () => new Promise(r => editMealCfg('types', null, () => r())), onSort: (f, t) => { moveItem(DB.mcfg.types, f, t); saveMcfg(); }, addLabel: '＋ 新增餐別'}).then(draw); return; } done = true; sh.close(); res(DB.mcfg.types.find(t => t.id === b.dataset.id)); }; });
 }
 /* 回傳 place 物件、{name} 自填店名、null 不指定；undefined = 取消 */
 function pickStore(cur) {
@@ -443,7 +442,7 @@ function openOrder(m, opt = {}) {
     const L = all.filter(hit); LIST = L; const mine = m.items.filter(x => wkey(x) === who), tot = mealTotal(m), isS = who.startsWith('S:'), sIds = keyIds(who), mt = mine.reduce((s, x) => s + xAmt(x), 0);
     const sets = shareSets(m).map(g => g.key); if (isS && !sets.includes(who)) sets.push(who);
     const RS = P ? rvStats(P) : [], rvN = RS.reduce((a, o) => a + o.c, 0), rvA = rvN ? Math.round(RS.reduce((a, o) => a + o.s, 0) / rvN * 10) / 10 : 0;
-    sh.body.innerHTML = `${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add">＋ 新增人名</button></div>
+    sh.body.innerHTML = `${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add mng">⚙️ 新增・編輯</button></div>
       <div class="whoRow shareRow">${sets.map(k => { const n = m.items.filter(x => wkey(x) === k).reduce((a, x) => a + x.q, 0); return `<button data-who="${esc(k)}" class="share ${k === who ? 'on' : ''}"><span>👥</span>${esc(shareNames(keyIds(k)))}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="share" class="add">👥 一起吃（分攤）</button></div></div>
       ${isS ? `<div class="shareHint">現在點的品項由 <b>${esc(shareNames(sIds))}</b> ${sIds.length} 人一起吃，金額平均分攤</div>` : ''}
       ${mine.length ? `<div class="ordMine"><div class="omH">${isS ? `👥 一起吃・${esc(shareNames(sIds))} 已點 <b>${money(mt)}</b>（每人 ${money(mt / sIds.length)}）` : `${esc(mWho(who).icon)} ${esc(mWho(who).name)} 已點 <b>${money(mt)}</b>`}</div>${mine.map(x => `<div class="omR" data-i="${x.id}"><span class="grow">${esc(x.n)}${xTags(x)}</span><span class="muted">${money(x.p)}</span><span class="q"><button data-a="om">−</button><b>${x.q}</b><button data-a="op">＋</button></span></div>`).join('')}</div>` : ''}
@@ -463,7 +462,7 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.cat != null) { const ox = ($('.ordCats', sh.body) || {}).scrollLeft || 0; cat = b.dataset.cat; draw(); const oc = $('.ordCats', sh.body); if (oc) { oc.scrollLeft = ox; const on = $('.chip.on', oc); if (on && (on.offsetLeft < oc.scrollLeft || on.offsetLeft + on.offsetWidth > oc.scrollLeft + oc.clientWidth)) oc.scrollLeft = on.offsetLeft - oc.clientWidth / 2 + on.offsetWidth / 2; } }   /* 分類列保持原本捲動位置 */
     else if (b.dataset.oi != null) { const o = LIST[+b.dataset.oi], v = o && o.v[+b.dataset.vi]; if (!v) return;
       if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(r.swap ? (o.full || o.n).replace(r.swap.from, r.swap.to) : o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
-    else if (b.dataset.a === 'newWho') editMealCfg('people', null, u => { if (u) who = u.id; draw(); });
+    else if (b.dataset.a === 'newWho') { await mealPeopleManage(); if (!DB.mcfg.people.some(u => u.id === who) && !String(who).startsWith('S:')) who = (DB.mcfg.people[0] || {}).id; draw(); }
     else if (b.dataset.a === 'rv') { buzz(10); openReviews(P.id, {tab: 'sum'}); }
     else if (b.dataset.a === 'share') { const ids = await pickShare(who.startsWith('S:') ? keyIds(who) : [who].filter(Boolean)); if (ids) { who = 'S:' + sortIds(ids).join(','); draw(); } }
     else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10); if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
@@ -523,6 +522,9 @@ function openMealSettings(after) {
       saveMcfg(); draw(); }
     else if (a === 'wipeDays') { if (!await ask('確定要清除「所有日期」的點餐紀錄嗎？這個動作無法復原。', '全部清除', true)) return; DB.days = {}; saveDays(); draw(); } });
 }
+/* 日常點餐的人：⚙️ 新增・編輯 */
+function mealPeopleManage() { return listManage({title: '👥 點餐的人・新增・編輯', items: () => DB.mcfg.people, icon: u => esc(u.icon), name: u => u.name, tip: '點一個可以改名字、換圖示或刪除；按住 ☰ 拖曳排序。這份名單只用在日常點餐。',
+  onEdit: u => new Promise(r => editMealCfg('people', u, () => r())), onAdd: () => new Promise(r => editMealCfg('people', null, () => r())), onSort: (f, t) => { moveItem(DB.mcfg.people, f, t); saveMcfg(); }, addLabel: '＋ 新增人名'}); }
 function editMealCfg(k, it, done) {
   const K = MK[k], L = DB.mcfg[k], isNew = !it, d = it ? Object.assign({}, it) : {id: '', name: '', icon: K.def};
   const sh = sheet({title: (isNew ? '新增' : '編輯') + K.title, full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '新增' : '儲存'}</button>`});

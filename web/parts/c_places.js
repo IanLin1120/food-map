@@ -1074,7 +1074,7 @@ function editPlace(src, isNew, done) {
   const d = JSON.parse(JSON.stringify(src));
   const sh = sheet({title: isNew ? '加入收藏' : '編輯地點', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">${isNew ? '加入收藏' : '儲存'}</button>`});
   function cat2Html() { return DB.cats.filter(c => c.id !== d.cat).map(c => `<button data-c2="${c.id}" class="${(d.cats2 || []).includes(c.id) ? 'on' : ''}" style="--c:${c.color}">${(d.cats2 || []).includes(c.id) ? '✓ ' : ''}${esc(c.icon)} ${esc(c.name)}</button>`).join('') || '<span class="small muted">先新增其他分類</span>'; }
-  function catHtml() { return DB.cats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + '<button data-c="+">＋ 新分類</button>'; }
+  function catHtml() { return DB.cats.map(c => `<button data-c="${c.id}" class="${d.cat === c.id ? 'on' : ''}" style="--c:${c.color}">${esc(c.icon)} ${esc(c.name)}</button>`).join('') + '<button data-c="+" class="mng">⚙️ 新增・編輯</button>'; }
   function fill() { sh.body.innerHTML = `
     <div class="field"><label>名稱</label><input id="eN" value="${esc(d.name)}" placeholder="例如：HEN厚食早午餐"></div>
     <div class="field"><label>主要分類（旗子顏色會跟著它）</label><div class="catPick" id="eC">${catHtml()}</div></div>
@@ -1089,7 +1089,7 @@ function editPlace(src, isNew, done) {
   const read = () => { d.name = $('#eN', sh.body).value.trim(); d.addr = $('#eA', sh.body).value.trim(); d.hours = $('#eH', sh.body).value.split('\n').map(s => s.trim()).filter(Boolean); d.phone = $('#eP', sh.body).value.trim(); d.note = $('#eM', sh.body).value.trim(); { const v = id => ($('#' + id, sh.body) || {value: ''}).value.trim(); d.ig = v('eIG') ? igUrl(v('eIG')) || v('eIG') : ''; d.fb = v('eFB') ? fbUrl(v('eFB')) : ''; d.line = v('eLN') ? lineUrl(v('eLN')) : ''; d.web = v('eWB'); ['ig', 'fb', 'line', 'web'].forEach(k => { if (!d[k]) delete d[k]; }); } };
   fill();
   sh.body.addEventListener('click', async e => { const cb = e.target.closest('#eC button');
-    if (cb) { buzz(8); if (cb.dataset.c === '+') { read(); editCat(null, c => { if (c) d.cat = c.id; fill(); }, 'place'); return; } d.cat = cb.dataset.c; d.cats2 = (d.cats2 || []).filter(x => x !== d.cat); $$('#eC button', sh.body).forEach(b => b.classList.toggle('on', b === cb)); $('#eC2', sh.body).innerHTML = cat2Html(); return; }
+    if (cb) { buzz(8); if (cb.dataset.c === '+') { read(); listManage({title: '🗂️ 收藏分類・新增・編輯', items: () => DB.cats, icon: c => esc(c.icon), name: c => c.name, sub: c => placesIn(c.id).length + ' 間', onEdit: c => new Promise(r => editCat(c, () => r(), 'place')), onAdd: () => new Promise(r => editCat(null, c => { if (c) d.cat = c.id; r(); }, 'place')), onSort: (f, t) => { moveItem(DB.cats, f, t); saveCats(); refreshAll(); }, addLabel: '＋ 新增分類'}).then(() => { if (!DB.cats.some(c => c.id === d.cat)) d.cat = (DB.cats[0] || {}).id || ''; fill(); }); return; } d.cat = cb.dataset.c; d.cats2 = (d.cats2 || []).filter(x => x !== d.cat); $$('#eC button', sh.body).forEach(b => b.classList.toggle('on', b === cb)); $('#eC2', sh.body).innerHTML = cat2Html(); return; }
     const c2 = e.target.closest('#eC2 button'); if (c2) { buzz(8); const k = c2.dataset.c2, L = d.cats2 = d.cats2 || []; const i = L.indexOf(k); i < 0 ? L.push(k) : L.splice(i, 1); $('#eC2', sh.body).innerHTML = cat2Html(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'key') openTutorial('maps');
