@@ -82,8 +82,8 @@ function iconPick(cur, lib) {
 /* 名稱和圖示分開設定（類別、帳戶共用） */
 function nameIcon(title, o, opts = {}) {
   return new Promise(res => { let done = false, ic = o.i || opts.icon || '📁'; const sh = sheet({title, onClose() { if (!done) res(null); }, foot: `${opts.del ? '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>' : ''}<button class="btn pri" data-a="ok">儲存</button>`});
-    sh.body.innerHTML = `<div class="niRow"><button class="niIc" data-a="ic">${icoHtml(ic)}<small>換圖示</small></button><div class="field grow" style="margin:0"><label>名稱</label><input id="niN" value="${esc(o.n || '')}" placeholder="${esc(opts.ph || '')}"></div></div>${opts.extra || ''}`;
-    sh.body.onclick = async e => { const t = e.target.closest('[data-a="ic"]'); if (!t) return; buzz(8); const v = await iconPick(ic, opts.lib); if (v) { ic = v; t.innerHTML = icoHtml(v) + '<small>換圖示</small>'; } };
+    sh.body.innerHTML = `<div class="niRow"><button class="niIc" data-a="ic">${icoHtml(ic)}<small>換圖示</small></button><div class="field grow" style="margin:0"><label>名稱</label><input id="niN" value="${esc(o.n || '')}" placeholder="${esc(opts.ph || '')}"></div></div>${opts.extra || ''}${opts.move ? `<button class="btn block niMv" data-a="mv"><span>📂</span><span class="grow"><b>搬到其他母分類</b><small>${esc(opts.move)}</small></span><span class="chev">›</span></button>` : ''}`;
+    sh.body.onclick = async e => { if (e.target.closest('[data-a="mv"]')) { buzz(8); done = true; sh.close(); res({move: true}); return; } const t = e.target.closest('[data-a="ic"]'); if (!t) return; buzz(8); const v = await iconPick(ic, opts.lib); if (v) { ic = v; t.innerHTML = icoHtml(v) + '<small>換圖示</small>'; } };
     sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'del') { done = true; sh.close(); res({del: true}); return; }
       const n = $('#niN', sh.body).value.trim(); if (!n) { toast('請輸入名稱'); return; } const extra = opts.read ? opts.read(sh.body) : {}; done = true; sh.close(); res(Object.assign({n: n.slice(0, 14), i: ic}, extra)); };
     setTimeout(() => { const i = $('#niN', sh.body); if (i && !o.n) i.focus(); }, 250); });
@@ -536,18 +536,31 @@ const emojiSplit = s => { const m = String(s).trim().match(/^(\p{Extended_Pictog
 /* ---------- 共用：⚙️ 新增・編輯 清單（點一個編輯、按住 ☰ 拖曳排序、下方新增） ---------- */
 function listManage(o) { return new Promise(res => {
   const sh = sheet({title: o.title, full: true, foot: `${o.top ? `<button class="btn" data-a="top">${o.topLabel}</button>` : ''}<button class="btn pri" data-a="add">${o.addLabel || '＋ 新增'}</button>`, onClose() { res(); }});
-  const draw = () => { const L = o.items(); sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">${o.tip || '點一個可以改名稱、換圖示或刪除；按住 ☰ 拖曳排序。'}</div><div class="lmL">${L.map((x, i) => `<div class="lmR" data-i="${i}"><span class="grip"></span><span class="lmI">${o.icon(x)}</span><b class="grow">${esc(o.name(x))}${o.sub && o.sub(x) ? `<small>${esc(o.sub(x))}</small>` : ''}</b><button class="btn sm" data-e="${i}">✎ 編輯</button></div>`).join('') || '<div class="empty">還沒有項目</div>'}</div>`;
+  const draw = () => { const L = o.items(); sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">${o.tip || '點一個可以改名稱、換圖示或刪除；按住 ☰ 拖曳排序。'}</div><div class="lmL">${L.map((x, i) => `<div class="lmR" data-i="${i}"><span class="grip"></span><span class="lmI">${o.icon(x)}</span><b class="grow">${esc(o.name(x))}${o.sub && o.sub(x) ? `<small>${esc(o.sub(x))}</small>` : ''}</b>${o.onMove ? `<button class="btn sm lmMv" data-mv="${i}">📂 搬移</button>` : ''}<button class="btn sm" data-e="${i}">✎ 編輯</button></div>`).join('') || '<div class="empty">還沒有項目</div>'}</div>`;
     if (o.onSort) sortable($('.lmL', sh.body), {item: '.lmR', handle: '.grip', scroller: sh.body, onSort(f, t) { o.onSort(f, t); draw(); }}); };
   draw();
-  sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-e]') || e.target.closest('.lmR'); if (!b || e.target.closest('.grip')) return; buzz(8); const i = +(b.dataset.e != null ? b.dataset.e : b.dataset.i), x = o.items()[i]; if (x) { await o.onEdit(x); if (!sh.closed) draw(); } });
+  sh.body.addEventListener('click', async e => { const mv = e.target.closest('[data-mv]'); if (mv) { buzz(8); const x = o.items()[+mv.dataset.mv]; if (x) { await o.onMove(x); if (!sh.closed) draw(); } return; }
+    const b = e.target.closest('[data-e]') || e.target.closest('.lmR'); if (!b || e.target.closest('.grip')) return; buzz(8); const i = +(b.dataset.e != null ? b.dataset.e : b.dataset.i), x = o.items()[i]; if (x) { await o.onEdit(x); if (!sh.closed) draw(); } });
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'top') await o.top(); else await o.onAdd(); if (!sh.closed) draw(); }; }); }
 /* 某個母分類的子分類（早餐、午餐…） */
 function catSubManage(type, pid) { const L = DB.acc.cats[type], P = L.find(p => p.id === pid); if (!P) return Promise.resolve();
   return listManage({title: `${P.i} ${P.n}・新增・編輯`, items: () => P.subs = P.subs || [], icon: x => esc(x.i || P.i), name: x => x.n,
-    onEdit: async x => { const v = await nameIcon('編輯子分類', x, {del: true}); if (!v) return; if (v.del) { if (!await ask(`刪除「${x.n}」？已經記的帳不會刪除。`, '刪除', true)) return; P.subs.splice(P.subs.indexOf(x), 1); } else Object.assign(x, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); },
+    onEdit: async x => { const v = await nameIcon('編輯子分類', x, {del: true, move: `目前在「${P.n}」`}); if (!v) return; if (v.move) { await catSubMove(type, x); return; } if (v.del) { if (!await ask(`刪除「${x.n}」？已經記的帳不會刪除。`, '刪除', true)) return; P.subs.splice(P.subs.indexOf(x), 1); } else Object.assign(x, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); },
+    onMove: x => catSubMove(type, x), tip: '點一個可以改名稱、換圖示或刪除；<b>📂 搬移</b> 可以搬到其他母分類；按住 ☰ 拖曳排序。',
     onAdd: async () => { const v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; P.subs.push({id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}); saveAcc(); },
     onSort: (f, t) => { moveItem(P.subs, f, t); saveAcc(); },
     top: async () => { const v = await nameIcon('編輯母分類', P); if (!v) return; Object.assign(P, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); }, topLabel: `✎ 改「${P.n}」本身`, addLabel: '＋ 新增子分類'}); }
+/* 子分類搬到同一種（支出／收入）的其他母分類；id 不變，所以已經記的帳、常用紀錄都會跟著過去 */
+function catSubMove(type, x) { return new Promise(res => { const L = DB.acc.cats[type], from = L.find(p => (p.subs || []).includes(x)); if (!from) { res(false); return; }
+  const others = L.filter(p => p !== from); if (!others.length) { toast('只有一個母分類，先新增一個母分類'); res(false); return; }
+  const n = DB.acc.recs.filter(r => r.cat === x.id).length + DB.acc.tpls.filter(t => t.cat === x.id).length;
+  const sh = sheet({title: `📂 把「${x.n}」搬到…`, full: true, foot: '<button class="btn" data-a="newP">＋ 新的母分類</button>', onClose() { res(false); }});
+  sh.body.innerHTML = `<div class="mvFrom card"><span class="mvI">${esc(x.i || from.i)}</span><span class="grow"><b>${esc(x.n)}</b><small>目前在「${esc(from.i)} ${esc(from.n)}」${n ? `・${n} 筆紀錄會一起搬過去` : ''}</small></span></div><div class="lbl">搬到哪個母分類</div>
+    <div class="mvL">${others.map(p => `<button data-to="${p.id}"><span class="mvI">${esc(p.i)}</span><span class="grow"><b>${esc(p.n)}</b><small>${(p.subs || []).length} 個子分類${(p.subs || []).length ? '：' + esc((p.subs || []).slice(0, 3).map(s => s.n).join('、')) : ''}</small></span><span class="chev">›</span></button>`).join('')}</div>`;
+  const go = to => { from.subs.splice(from.subs.indexOf(x), 1); (to.subs = to.subs || []).push(x); saveAcc(); toast(`✅「${x.n}」已搬到「${to.n}」`); res(true); sh.close(); };
+  sh.body.onclick = e => { const b = e.target.closest('[data-to]'); if (!b) return; buzz(10); go(L.find(p => p.id === b.dataset.to)); };
+  sh.foot.onclick = async () => { buzz(10); const v = await nameIcon('新增母分類', {n: '', i: '📁'}); if (!v) return; const p = {id: 'p' + uid(), n: v.n.slice(0, 10), i: v.i, subs: []}; L.push(p); go(p); };
+}); }
 /* 母分類（吃喝、購物…／工作、投資…） */
 function catParManage(type) { const L = DB.acc.cats[type];
   return listManage({title: (type === 'out' ? '📂 支出' : '💰 收入') + '母分類・新增・編輯', items: () => L, icon: p => esc(p.i), name: p => p.n, sub: p => (p.subs || []).length + ' 個子分類：' + (p.subs || []).slice(0, 4).map(x => x.n).join('、'),
@@ -757,7 +770,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(r[d.key])) r[d.key] = DB.acc.accts[DB.acc.accts.length - 1].id; if (r[d.key] && !accAcct(r[d.key])) r[d.key] = ''; draw(); }
       else if (a === 'rmEdit') { keep(); const v = await remindEdit(r); if (v) { if (v.off) delete r.rm; else r.rm = v; } draw(); }
       else if (a === 'parMng') { await catParManage(r.type); if (!DB.acc.cats[r.type].some(p => p.id === openP)) openP = ''; if (r.cat && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); draw(); }
-      else if (a === 'catMng') { await catSubManage(r.type, d.p); if (r.cat && !catFind(r.type, r.cat).s && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); openP = d.p; draw(); }
+      else if (a === 'catMng') { await catSubManage(r.type, d.p); if (r.cat && !catFind(r.type, r.cat).s && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); openP = d.p; { const f = catFind(r.type, r.cat); if (f.s && f.p && f.p.id !== d.p) openP = f.p.id; } draw(); }
       else if (a === 'pplMng') { await accPeopleEdit(); who = who.filter(id => accPeople().some(u => u.id === id)); draw(); }
       else if (a === 'viaMng') { await viaManage(); draw(); }
       else if (a === 'addImg') { const fs = await pickDocs(true); if (!fs.length) return; busy('加入中…'); try { const o = await storePicked(fs, 2000); r.imgs.push(...o.imgs); r.files = (r.files || []).concat(o.files); } catch (er) { toast('❌ ' + er.message, 5000); } finally { busy(false); } draw(); }
@@ -1469,14 +1482,14 @@ async function accCfgClick(e) {
 }
 function editCatTree(ty, done) {
   const sh = sheet({title: ty === 'out' ? '📂 支出分類' : '💰 收入分類', full: true, foot: '<button class="btn pri" data-a="addP">＋ 新增母分類</button>', onClose() { if (done) done(); }});
-  const L = DB.acc.cats[ty]; const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點名稱可以改名、換圖示或刪除；按住母分類或子分類拖曳排序（子分類可以拖到別的母分類）。</div><div id="ctL">${L.map(p => `<div class="ctP card" data-pid="${p.id}"><div class="ctH"><span class="grip"></span><button class="ctN" data-ep="${p.id}"><i>${esc(p.i)}</i><b>${esc(p.n)}</b></button><button class="btn sm" data-as="${p.id}">＋ 子分類</button></div><div class="acCfgL ctS">${(p.subs || []).map(s => `<button class="ctSub" data-es="${p.id}:${s.id}">${esc(s.i || '')} ${esc(s.n)}</button>`).join('')}</div></div>`).join('')}</div>`;
+  const L = DB.acc.cats[ty]; const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點名稱可以改名、換圖示或刪除；按住母分類或子分類拖曳排序；子分類可以直接拖到別的母分類，或點子分類 → 📂 搬到其他母分類。</div><div id="ctL">${L.map(p => `<div class="ctP card" data-pid="${p.id}"><div class="ctH"><span class="grip"></span><button class="ctN" data-ep="${p.id}"><i>${esc(p.i)}</i><b>${esc(p.n)}</b></button><button class="btn sm" data-as="${p.id}">＋ 子分類</button></div><div class="acCfgL ctS">${(p.subs || []).map(s => `<button class="ctSub" data-es="${p.id}:${s.id}">${esc(s.i || '')} ${esc(s.n)}</button>`).join('')}</div></div>`).join('')}</div>`;
     sortable($('#ctL', sh.body), {item: '.ctP', handle: '.grip', handleOnly: true, scroller: sh.body, onSort(f, to) { moveItem(L, f, to); saveAcc(); draw(); }});
     sortable($('#ctL', sh.body), {item: '.ctSub', groups: '.ctS', axis: 'grid', scroller: sh.body, onSort(f, to, gF, gT) { const pF = L.find(p => p.id === gF.closest('.ctP').dataset.pid), pT = L.find(p => p.id === gT.closest('.ctP').dataset.pid); const it = pF.subs.splice(f, 1)[0]; (pT.subs = pT.subs || []).splice(to, 0, it); saveAcc(); draw(); }}); };
   draw();
   sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8); const d = t.dataset;
     if (d.ep) { const p = L.find(x => x.id === d.ep), v = await nameIcon('編輯母分類', p, {del: true}); if (!v) return; if (v.del) { if (L.length <= 1) { toast('至少要留一個'); return; } if (!await ask(`刪除「${p.n}」和它的子分類？已經記的帳不會刪除。`, '刪除', true)) return; L.splice(L.indexOf(p), 1); } else Object.assign(p, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); draw(); }
     else if (d.as) { const p = L.find(x => x.id === d.as), v = await nameIcon(`在「${p.n}」新增子分類`, {n: '', i: p.i}); if (!v) return; (p.subs = p.subs || []).push({id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}); saveAcc(); draw(); }
-    else if (d.es) { const [pid, sid] = d.es.split(':'), p = L.find(x => x.id === pid), sc = p.subs.find(x => x.id === sid), v = await nameIcon('編輯子分類', sc, {del: true}); if (!v) return; if (v.del) { if (!await ask(`刪除「${sc.n}」？已經記的帳不會刪除。`, '刪除', true)) return; p.subs.splice(p.subs.indexOf(sc), 1); } else Object.assign(sc, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); draw(); } });
+    else if (d.es) { const [pid, sid] = d.es.split(':'), p = L.find(x => x.id === pid), sc = p.subs.find(x => x.id === sid), v = await nameIcon('編輯子分類', sc, {del: true, move: `目前在「${p.n}」`}); if (!v) return; if (v.move) { await catSubMove(ty, sc); draw(); return; } if (v.del) { if (!await ask(`刪除「${sc.n}」？已經記的帳不會刪除。`, '刪除', true)) return; p.subs.splice(p.subs.indexOf(sc), 1); } else Object.assign(sc, {n: v.n.slice(0, 10), i: v.i}); saveAcc(); draw(); } });
   sh.foot.onclick = async () => { const v = await nameIcon('新增母分類', {n: '', i: '📁'}); if (!v) return; L.push({id: 'p' + uid(), n: v.n.slice(0, 10), i: v.i, subs: []}); saveAcc(); draw(); };
 }
 function managePayees() {
