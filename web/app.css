@@ -1835,3 +1835,9 @@ body.amFullOn #accMList{display:none}
 .xfTag{display:block;font-size:.7rem;color:var(--olive);font-weight:700}
 .xfL{display:flex;flex-direction:column;gap:.35rem;margin-top:.5rem}.xfR{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border:1px dashed var(--border);border-radius:8px;font-size:.82rem}.xfR small{display:block;color:var(--muted);font-size:.7rem}.xfR .btn{flex:none;white-space:nowrap}
 .xfBtn{margin-top:.55rem}.xfPrev{padding:.6rem .7rem;font-size:.85rem;line-height:1.6;margin-top:.3rem}
+.acStP{font-size:.74rem;color:var(--olive);font-weight:700;margin:.15rem 0 .1rem}.acStP b{color:var(--accent-2)}
+.ppHead{padding:.75rem .8rem;margin-bottom:.7rem}.ppHead>small{display:block;color:var(--muted);font-size:.76rem}
+.ppNums{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.55rem;text-align:center}.ppNums span{display:flex;flex-direction:column;background:var(--surface-2);border-radius:8px;padding:.45rem .2rem}.ppNums small{font-size:.68rem;color:var(--muted);font-weight:700}.ppNums b{font-size:.98rem}
+.ppL{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.4rem}.ppR{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface)}.ppR small{display:block;font-size:.72rem;color:var(--muted)}.ppR .btn{flex:none}
+.ppIn{display:flex;gap:.45rem}.ppIn input{flex:1;min-width:0}.ppIn .btn{flex:none;white-space:nowrap}
+.acOwe .ppBtn{margin:.25rem 0 .1rem;display:inline-flex}
