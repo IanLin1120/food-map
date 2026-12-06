@@ -252,6 +252,7 @@ async function gPlaces(q, c, o) {
 const G_DETAIL = 'id,displayName,formattedAddress,location,regularOpeningHours.weekdayDescriptions,nationalPhoneNumber,rating,userRatingCount,googleMapsUri,websiteUri';
 /* 從 Google 帶入名稱、地址、營業時間、電話、評分 */
 async function gFill(p, force) {
+  if (isTruck(p)) throw new Error('移動餐車不在固定位置，不從 Google 帶入資料（會帶到附近店家的電話和營業時間）');
   let d = null;
   if (p.gid) { d = await jfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(p.gid)}?languageCode=zh-TW&regionCode=TW`, {headers: gHead(G_DETAIL)}, 12000); gThrow(d); }
   else { const body = {textQuery: p.name || p.addr || `${p.lat},${p.lon}`, languageCode: 'zh-TW', regionCode: 'TW', maxResultCount: 1, locationBias: {circle: {center: {latitude: p.lat, longitude: p.lon}, radius: 200}}};
@@ -326,6 +327,8 @@ function openAdd() {
    p.truck = 1、p.spots = [{id, addr, lat, lon, note（例如 週二晚上）, seen（最後一次在這裡遇到的日期）}]
    地圖上每個地點都插一支 🚚，最近遇到的那支最明顯，其他的淡一點；店家本身的座標＝最近遇到的地點 */
 const isTruck = p => !!(p && p.truck);
+/* v3.56：以前按「更新資訊」帶到附近店家的電話、營業時間、評分，全部清掉 */
+function truckFix56() { if (DB.scfg.truck56) return; (DB.places || []).forEach(p => { if (!isTruck(p) || !p.gid) return; ['gid', 'gurl', 'rating', 'ratingN', 'phone'].forEach(k => delete p[k]); p.hours = []; savePlace(p); }); DB.scfg.truck56 = 1; saveScfg(); }
 const tkSpots = p => (p.spots || []).filter(x => x.lat != null).slice().sort((a, b) => String(b.seen || '').localeCompare(String(a.seen || '')));
 function tkSync(p) { const L = tkSpots(p); if (L.length) { p.lat = L[0].lat; p.lon = L[0].lon; p.addr = L[0].addr; } }
 async function geoAddr(q) { q = String(q || '').trim(); if (!q) throw new Error('請輸入地址');

@@ -1828,3 +1828,5 @@ body.amFullOn #accMList{display:none}
 .tkResR{display:flex;align-items:center;gap:.5rem;text-align:left;border:1px solid var(--border-soft);background:var(--surface);border-radius:6px;padding:.45rem .55rem;font:inherit;color:inherit}
 .tkResR b{display:block;font-size:.86rem;overflow-wrap:anywhere}.tkResR small{display:block;font-size:.72rem;color:var(--muted);overflow-wrap:anywhere}.tkResN{font-size:.78rem;color:var(--muted);padding:.2rem .1rem}
 .niF input{accent-color:var(--olive)}
+.ihO{display:block;font-size:.72rem;color:var(--muted);font-weight:600;line-height:1.35;margin-top:.1rem;overflow-wrap:anywhere}
+.einvO{display:block;font-size:.72rem;color:#666;line-height:1.35;font-weight:500}
