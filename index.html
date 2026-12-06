@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.69.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.70.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1958,6 +1958,10 @@ body.amFullOn #accMList{display:none}
 .apRow{display:grid;grid-template-columns:1fr auto;gap:.45rem}.apRow input{min-width:0}.apRow .btn{white-space:nowrap}
 .apLoc{display:flex;align-items:center;gap:.7rem;padding:.7rem .85rem;margin:.2rem 0 .9rem}.apLoc .apI{font-size:1.4rem;flex:none}.apLoc .grow{display:flex;flex-direction:column;gap:.12rem;min-width:0}.apLoc b{font-size:.92rem}.apLoc small{font-size:.76rem;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}.apLoc.ok{border-color:var(--olive)}.apLoc.ok b{color:var(--olive)}
 .apNet{display:flex;align-items:flex-start;gap:.65rem;padding:.7rem .85rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface)}.apNet input{margin-top:.2rem;width:1.15rem;height:1.15rem;flex:none;accent-color:var(--olive)}.apNet .grow{display:flex;flex-direction:column;gap:.15rem}.apNet b{font-size:.9rem}.apNet small{font-size:.75rem;color:var(--muted);line-height:1.45}
+.rmWk{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem}.rmWk button{min-height:2.5rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-weight:800;font-size:.86rem}.rmWk button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.rmTog{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;padding:.65rem .8rem;margin-bottom:.45rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);font:inherit;color:inherit}.rmTog .rmCk{flex:none;width:1.35rem;height:1.35rem;border-radius:5px;border:1.5px solid var(--border);display:grid;place-items:center;font-weight:900;font-size:.85rem;color:#fff}.rmTog.on .rmCk{background:var(--olive);border-color:var(--olive)}.rmTog .grow{display:flex;flex-direction:column;gap:.12rem;min-width:0}.rmTog b{font-size:.9rem}.rmTog small{font-size:.75rem;color:var(--muted);line-height:1.4}
+.rmTime.sub{font-size:.92rem;min-height:2.5rem;margin:-.1rem 0 .6rem}
+.rmNext{flex-direction:column;align-items:stretch;gap:.35rem}.rmNext>div{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
 </style>
 </head>
 <body>
@@ -4420,7 +4424,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.69.0';
+const APP_VERSION = '3.70.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8493,7 +8497,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = '564298c6d6', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[79.4,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[79.2,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[82.9,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[21.4,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,55.8]}],"r_after":[{"i":"r_after_0","t":[15.6,70.4]}],"r_auto":[{"i":"r_auto_0","t":[50,73.6]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}]};
+const GUIDE_V = 'cc4cd8d5ce', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[79.4,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[79.2,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[82.9,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[21.4,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -8558,13 +8562,14 @@ const GUIDE = {
     {t: '⑨ 對帳還款歷史', h: () => GS('h_done', 'h_pend') + gCap('首頁未結清右上角 <b>📚 歷史</b>', '<b>✅ 已完成</b>：最上面顯示<b>結餘</b>，＋ 是別人還我比較多、− 是我還別人比較多', '下面每個人、每個月還是寫「他還我／我還他」', '<b>⏳ 未完成</b>也能切換 <b>全部・小美・阿哲</b>，只看某個人還沒結清的', '點標題就能展開、收合，不用找小三角形')},
     {t: '⑩ 小提醒', h: () => `<div class="gFaq"><div><b>代還款要按「儲存」嗎？</b><span>要。代還款和還原都是在編輯畫面裡改，按「儲存」才會生效。</span></div><div><b>部分還款要按「儲存」嗎？</b><span>不用。按「記下這次還款」就馬上記好，也會自動記一筆轉帳，帳戶餘額跟著變。</span></div><div><b>還款記錯了？</b><span>在部分還款畫面的還款紀錄按「刪除」，那筆轉帳會一起刪掉。</span></div><div><b>改了分帳的人或金額？</b><span>如果代還款裡的人已經不在分帳名單，儲存時那筆代還款會自動拿掉。</span></div></div>`}]},
   remind: {title: '🔔 常用紀錄提醒 說明', steps: [
-    {t: '① 什麼時候用', h: () => `<div class="gScene">🏠 小明每個月 5 號要付房租 $15,000 給阿哲房東，常常忘了記帳</div>` + gCap('把房租存成<b>常用紀錄</b>，再幫它設定提醒', '時間到在通知欄跳出提醒，<b>連續震動五次、不響鈴</b>', '點通知直接打開房租的記一筆，確認後按儲存就好', '只有你設定的常用紀錄會提醒，其他的不會')},
-    {t: '② 打開提醒設定', h: () => GS('r_open') + gCap('常用紀錄 → 按 <b>✎</b> 編輯房租', '名稱下面 <b>🔔 設定提醒（選填）</b>', '上面先選 <b>🔔 提醒</b>（不要了就選 🔕 不提醒）')},
-    {t: '③ 每月固定日期', h: () => GS('r_mon') + gCap('選 <b>📅 每月固定日期</b>，點幾號（例如 5 號）', '<b>月底</b>：每個月最後一天', '沒有 29～31 號的月份，會在那個月最後一天提醒')},
-    {t: '④ 記帳後隔一段時間', h: () => GS('r_after') + gCap('選 <b>⏳ 記帳後隔一段時間</b>', '用 <b>－ ＋</b> 或直接輸入數字，再選 <b>個月</b> 或 <b>天</b>', '快速選：<b>1 個月・2 週・2 個月・3 個月</b>', '從<b>最近一次記這筆</b>開始算，例如 11/5 記了房租 → 12/5 提醒')},
-    {t: '⑤ 自動算日期', h: () => GS('r_auto') + gCap('選 <b>🤖 自動算日期</b>', 'App 會找同店家、同分類的紀錄，算出平均幾天記一次', '例如找到 4 筆房租，平均約每 31 天', '之後每記一次，下次提醒的日期會自動重新計算')},
-    {t: '⑥ 提醒時間・完成', h: () => GS('r_done') + gCap('按 <b>🕒 09:00</b> 改成你要的時間', '<b>下一次提醒</b>會直接顯示日期和時間', '<b>🔔 試發一次</b>：馬上收到一則測試通知', '按 <b>確定</b> → 再按 <b>儲存</b>，常用紀錄清單會出現 🔔 和下次時間')},
-    {t: '⑦ 小提醒', h: () => `<div class="gFaq"><div><b>第一次要允許通知</b><span>如果還沒允許，提醒設定裡會出現「允許通知」的按鈕，點一下就好。</span></div><div><b>想要準時跳出</b><span>出現「⏰ 允許鬧鐘與提醒」時點進去打開，手機省電時才不會晚幾分鐘。</span></div><div><b>App 沒打開也會提醒嗎？</b><span>會。手機重新開機後也會自動排回去。</span></div><div><b>沒有聲音？</b><span>對，只震動五次、不響鈴。想改震動方式可以到手機設定 → 通知 →「常用紀錄提醒」。</span></div></div>`},
+    {t: '① 什麼時候用', h: () => `<div class="gScene">💇 小明大約每個月剪一次頭髮（晨光髮廊 $300），想在<b>週末</b>去，還常常忘了記帳</div>` + gCap('把剪髮存成<b>常用紀錄</b>，再幫它設定提醒', '到期當天跳出「<b>📌 今天記得：剪髮</b>」，<b>連續五次短震動、不響鈴</b>', '可以挑<b>週五／六／日</b>才提醒，那週的<b>星期一先預告</b>', '當天晚上還沒記帳，會再問「<b>今天有繳費或消費嗎？</b>」', '只有你設定的常用紀錄會提醒，其他的不會')},
+    {t: '② 打開提醒設定', h: () => GS('r_open') + gCap('常用紀錄 → 按 <b>✎</b> 編輯', '名稱下面 <b>🔔 設定提醒（選填）</b>', '上面先選 <b>🔔 提醒</b>（不要了就選 🔕 不提醒）')},
+    {t: '③ 每月固定日期', h: () => GS('r_mon') + gCap('選 <b>📅 每月固定日期</b>，點幾號（例如每月 5 號）', '<b>月底</b>：每個月最後一天', '沒有 29～31 號的月份，會在那個月最後一天提醒')},
+    {t: '④ 記帳後隔一段時間', h: () => GS('r_after') + gCap('選 <b>⏳ 記帳後隔一段時間</b>', '用 <b>－ ＋</b> 或直接輸入數字，再選 <b>個月</b> 或 <b>天</b>', '快速選：<b>1 個月・2 週・2 個月・3 個月</b>', '從<b>最近一次記這筆</b>開始算，例如 11/3 剪髮 → 12/3 到期')},
+    {t: '⑤ 自動算日期', h: () => GS('r_auto') + gCap('選 <b>🤖 自動算日期</b>', 'App 會找同店家、同分類的紀錄，算出平均幾天記一次', '之後每記一次，下次提醒的日期會自動重新計算')},
+    {t: '⑥ 週末提醒・週一預告・晚上追問', h: () => GS('r_wk') + gCap('<b>到期後改在週末提醒</b>：選 <b>週五、週六或週日</b>，到期日之後的第一個那天才提醒', '例如 12/3（四）到期、選週六 → <b>12/5（六）</b>提醒', '<b>🗓️ 那週的星期一先預告</b>：週一跳「這週末要做：剪髮」，時間可以自訂', '<b>❓ 當天晚上還沒記帳就追問</b>：預設晚上 22:30，點通知直接打開記一筆', '最下面會列出三個提醒的日期時間')},
+    {t: '⑦ 提醒時間・完成', h: () => GS('r_done') + gCap('按 <b>🕒 當天 09:00</b> 改成你要的時間', '<b>🔔 試發一次</b>：馬上收到一則測試通知（五次短震動）', '按 <b>確定</b> → 再按 <b>儲存</b>，常用紀錄清單會出現 🔔 和下次時間', '當天記好帳，晚上就不會再追問，會自動排到下一次')},
+    {t: '⑧ 小提醒', h: () => `<div class="gFaq"><div><b>常用紀錄不會記時間</b><span>存成常用時不保留時間；點常用紀錄記帳時，明細上的時間會自動換成當下時間。</span></div><div><b>第一次要允許通知</b><span>如果還沒允許，提醒設定裡會出現「允許通知」的按鈕，點一下就好。</span></div><div><b>想要準時跳出</b><span>出現「⏰ 允許鬧鐘與提醒」時點進去打開，手機省電時才不會晚幾分鐘。</span></div><div><b>App 沒打開也會提醒嗎？</b><span>會。手機重新開機後也會自動排回去。</span></div><div><b>沒有聲音？</b><span>對，只有連續五次短震動、不響鈴。</span></div></div>`},
   ]},
   custom: {title: '⚙️ 自訂分類・帳戶・名單 說明', steps: [
     {t: '① 哪裡都有「⚙️ 新增・編輯」', h: () => `<div class="gScene">🧾 小明想把「宵夜」改成「消夜」、再加一個「寵物」母分類</div>` + gCap('看到<b>虛線框的 ⚙️ 新增・編輯</b>，就能在原地新增、改名、換圖示、刪除、拖曳排序', '改完會直接回到原本的畫面，<b>剛剛填的內容不會不見</b>', '已經記過的帳不會因為改名或刪分類而消失')},
@@ -9598,7 +9603,7 @@ const Quick = {async check() { if (!(IS_APP && NB.quickTake)) return; const a = 
   while (sheets.length) sheets[sheets.length - 1].close();
   /* 有上鎖：先解鎖才能記帳 */
   if (!S.inAcc) { if (!await enterAcc('Acc')) return; } else { if (!await AccLock.need()) return; showTab('Acc'); } buzz(15);
-  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
+  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
 const mkCats = L => L.map(([n, i, subs], k) => ({id: 'p' + k + uid(), n, i, subs: subs.map(([sn, si, opt], j) => Object.assign({id: 'c' + k + j + uid(), n: sn, i: si}, opt ? {opt: 1} : {}))}));
 async function loadAcc() {
   const v = await IDB.get('kv', 'acc').catch(() => null);
@@ -9627,7 +9632,7 @@ function accLink(alias, main) { if (!alias || !main || alias === main) return; c
   (A.sameN = A.sameN || {})[alias] = u ? u.name : alias; (A.sameI = A.sameI || {})[alias] = u ? u.icon : '👤'; accSame()[alias] = main; Object.keys(accSame()).forEach(k => { if (accSame()[k] === alias) accSame()[k] = main; });
   const fixSplit = L => { const out = []; (L || []).forEach(x => { const p = f(x.p), o = out.find(y => y.p === p); if (o) o.amt = r2((+o.amt || 0) + (+x.amt || 0)); else out.push(Object.assign({}, x, {p})); }); return out; };
   A.recs.forEach(r => { if (r.payer) r.payer = f(r.payer); if (r.split) r.split = fixSplit(r.split); if (r.settled && r.settled[alias] != null) { if (r.settled[main] == null) r.settled[main] = r.settled[alias]; delete r.settled[alias]; } (r.items || []).forEach(x => { if (x.ppl) x.ppl = [...new Set(x.ppl.map(f))]; }); });
-  A.settles.forEach(t => { if (t.p) t.p = f(t.p); }); A.tpls.forEach(t => { if (t.payer) t.payer = f(t.payer); if (t.split) t.split = fixSplit(t.split); });
+  A.settles.forEach(t => { if (t.p) t.p = f(t.p); }); A.tpls.forEach(t => { tplNoTime(t); if (t.payer) t.payer = f(t.payer); if (t.split) t.split = fixSplit(t.split); });
   if (A.me === alias) A.me = main; A.people = accPeople().filter(x => x.id !== alias); saveAcc(); }
 function accUnlink(alias) { delete accSame()[alias]; saveAcc(); }
 /* 選「同一個人」：先選記帳裡顯示的名字，再選另一個名字（記帳名單或日常點餐名單） */
@@ -9876,35 +9881,59 @@ function accCard(r) {
 }
 /* 點常用紀錄：一律先打開「記一筆」讓你確認內容（金額有設就帶入），按儲存才記下 */
 /* ---------- 常用紀錄提醒：時間到在通知欄跳出、連續震動五次、不響鈴 ----------
-   t.rm = {on, k: 'mon' 每月固定日期 | 'after' 記帳後隔一段時間 | 'auto' 自動算, d: 幾號(0=月底), n, u: 'm' 月 | 'd' 天, hm: '09:00'} */
+   t.rm = {on, k: 'mon' 每月固定日期 | 'after' 記帳後隔一段時間 | 'auto' 自動算, d: 幾號(0=月底), n, u: 'm' 月 | 'd' 天, hm: '09:00',
+           wk: 5|6|0（到期後挑週五／六／日，''=不調整）, pre: {on, hm}（那週一先預告）, chk: {on, hm}（當天晚上還沒記帳就追問）} */
 const RM_K = {mon: ['📅', '每月固定日期'], after: ['⏳', '記帳後隔一段時間'], auto: ['🤖', '自動算日期']};
+const RM_WD = {5: '週五', 6: '週六', 0: '週日'};
 function tplRecs(t) { const ty = t.type || 'out'; if (!t.payee && !t.cat && ty !== 'tr') return [];
   return DB.acc.recs.filter(r => !r.partOf && (r.type || 'out') === ty && (!t.payee || r.payee === t.payee) && (!t.cat || r.cat === t.cat) && (ty !== 'tr' || (r.acct === t.acct && r.to === t.to))).map(r => r.d).filter(Boolean).sort(); }
 function rmAuto(t) { const D = [...new Set(tplRecs(t))]; if (D.length < 2) return {n: 0, cnt: D.length, last: D[D.length - 1] || ''};
   const L = D.slice(-7), gaps = []; for (let i = 1; i < L.length; i++) gaps.push((ymdDate(L[i]) - ymdDate(L[i - 1])) / 864e5);
   return {n: Math.max(1, Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)), cnt: D.length, last: D[D.length - 1]}; }
 const rmDays = (y, m) => new Date(y, m + 1, 0).getDate();
-function rmNext(t, now = new Date()) { const m = t.rm || {}, [H, Mi] = (m.hm || '09:00').split(':').map(Number), at = (y, mo, d) => new Date(y, mo, d, H, Mi, 0, 0);
-  if (m.k === 'mon') { const pick = (y, mo) => at(y, mo, !m.d || m.d > rmDays(y, mo) ? rmDays(y, mo) : m.d); let x = pick(now.getFullYear(), now.getMonth()); if (x <= now) x = pick(now.getFullYear(), now.getMonth() + 1); return {at: x, rep: {k: 'm', d: m.d || 0}}; }
-  const au = rmAuto(t), last = au.last ? ymdDate(au.last) : null, mon = m.k === 'after' && m.u === 'm', n = m.k === 'auto' ? (au.n || 30) : Math.max(1, +m.n || 1);
-  const add = x => { if (mon) { const d = x.getDate(), y = new Date(x.getFullYear(), x.getMonth() + n, 1, H, Mi); y.setDate(Math.min(d, rmDays(y.getFullYear(), y.getMonth()))); return y; } const y = new Date(x); y.setDate(y.getDate() + n); return y; };
-  let x = last ? add(at(last.getFullYear(), last.getMonth(), last.getDate())) : add(at(now.getFullYear(), now.getMonth(), now.getDate())), g = 0; while (x <= now && g++ < 400) x = add(x);
-  return {at: x, rep: mon ? {k: 'M', n} : {k: 'd', n}}; }
-function rmDesc(t, short) { const m = t.rm; if (!m || !m.on) return ''; const hm = m.hm || '09:00';
+const rmAt = (d, hm) => { const [H, Mi] = String(hm || '09:00').split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), H || 0, Mi || 0, 0, 0); };
+const rmDay0 = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const rmWkOn = m => m.k !== 'mon' && m.wk !== '' && m.wk != null && RM_WD[m.wk] != null;
+/* 算出下一個「到期日」：已經記過就往下一期；今天到期但今天的提醒（含晚上追問）都過了也往下一期 */
+function rmPlan(t, now = new Date()) { const m = t.rm || {}, today = rmDay0(now), last = (m.k === 'mon' ? '' : rmAuto(t).last);
+  const lastD = last ? ymdDate(last) : null, au = rmAuto(t), mon = m.k === 'after' && m.u === 'm', n = m.k === 'auto' ? (au.n || 30) : Math.max(1, +m.n || 1);
+  let step, base;
+  if (m.k === 'mon') { const pick = (y, mo) => new Date(y, mo, !m.d || m.d > rmDays(y, mo) ? rmDays(y, mo) : m.d); let y = today.getFullYear(), mo = today.getMonth();
+    base = pick(y, mo); step = d => { mo++; return pick(y, mo); }; }
+  else { const add = d => { if (mon) { const x = new Date(d.getFullYear(), d.getMonth() + n, 1); x.setDate(Math.min(d.getDate(), rmDays(x.getFullYear(), x.getMonth()))); return x; } const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+    let cur = add(lastD || today); base = cur; step = () => { cur = add(cur); return cur; }; }
+  const shift = d => { if (!rmWkOn(m)) return d; const x = new Date(d), w = +m.wk; while (x.getDay() !== w) x.setDate(x.getDate() + 1); return x; };
+  const doneOn = d => tplRecs(t).some(k => k >= ymd(d));   /* 到期日當天或之後已經記過 */
+  let due = shift(base), g = 0;
+  const lastT = d => Math.max(rmAt(d, m.hm).getTime(), m.chk && m.chk.on !== false ? rmAt(d, m.chk.hm || '22:30').getTime() : 0);
+  while (g++ < 400 && (due < today || lastT(due) <= now.getTime() || (m.k === 'mon' && doneOn(due) && ymd(due) <= ymd(today)))) due = shift(step(due));
+  const pre = rmWkOn(m) && m.pre && m.pre.on ? (() => { const x = new Date(due); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return ymd(x) === ymd(due) ? null : rmAt(x, m.pre.hm || '08:00'); })() : null;
+  return {due, at: rmAt(due, m.hm), pre: pre && pre > now ? pre : null, chk: m.chk && m.chk.on !== false ? rmAt(due, m.chk.hm || '22:30') : null,
+    rep: m.k === 'mon' ? {k: 'm', d: m.d || 0} : Object.assign(mon ? {k: 'M', n} : {k: 'd', n}, rmWkOn(m) ? {wd: +m.wk} : {})}; }
+const rmNext = (t, now) => rmPlan(t, now);
+function rmDesc(t) { const m = t.rm; if (!m || !m.on) return ''; const hm = m.hm || '09:00', wk = rmWkOn(m) ? `的${RM_WD[m.wk]}` : '';
   if (m.k === 'mon') return `每月 ${m.d ? m.d + ' 號' : '月底'} ${hm}`;
-  if (m.k === 'after') return `記帳後 ${m.n || 1} ${m.u === 'm' ? '個月' : '天'} ${hm}`;
-  const au = rmAuto(t); return `自動・${au.n ? '約每 ' + au.n + ' 天' : '先用每 30 天'} ${hm}`; }
+  if (m.k === 'after') return `記帳後 ${m.n || 1} ${m.u === 'm' ? '個月' : '天'}${wk} ${hm}`;
+  const au = rmAuto(t); return `自動・${au.n ? '約每 ' + au.n + ' 天' : '先用每 30 天'}${wk} ${hm}`; }
 const rmWhen = d => `${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-function rmItem(t) { const x = rmNext(t), name = t.name || t.payee || '常用紀錄';
-  return {id: t.id, at: x.at.getTime(), rep: x.rep, title: `⭐ 該記帳了：${name}`, text: `${name}${+t.amt ? ' ' + money(t.amt) : ''}・${rmDesc(t)}。點這裡打開記一筆，確認後儲存。`}; }
+const rmMD = d => `${MWD[d.getDay()] === '日' ? '週日' : '週' + MWD[d.getDay()]}（${d.getMonth() + 1}/${d.getDate()}）`;
+/* 一個常用紀錄的通知：當天「今天記得」、那週一「這週末要做」、當天晚上「有沒有繳費或消費」 */
+function rmItems(t, now = new Date()) { const P = rmPlan(t, now), name = t.name || t.payee || '常用紀錄', what = [t.payee && t.payee !== name ? t.payee : '', +t.amt ? money(t.amt) : ''].filter(Boolean).join(' '), m = t.rm, out = [];
+  const chkTxt = P.chk ? `晚上 ${m.chk.hm || '22:30'} 還沒記帳會再提醒你。` : '';
+  if (P.at > now) out.push({id: t.id, at: P.at.getTime(), rep: P.rep, open: 'tpln:' + t.id, title: `📌 今天記得：${name}`, text: `今天要「${name}」${what ? '（' + what + '）' : ''}。完成後記得記帳。${chkTxt}`});
+  if (P.pre) out.push({id: t.id + '_pre', at: P.pre.getTime(), open: 'tpln:' + t.id, title: `🗓️ 這週末要做：${name}`, text: `${rmMD(P.due)}記得「${name}」${what ? '（' + what + '）' : ''}，先排好時間喔。`});
+  if (P.chk && P.chk > now) out.push({id: t.id + '_chk', at: P.chk.getTime(), open: 'tplr:' + t.id, title: `❓ 今天有繳費或消費嗎？`, text: `「${name}」今天還沒記帳。有付款的話點這裡記一筆，確認金額後儲存。`});
+  return out; }
 let rmLast = '';
-function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).map(rmItem), j = JSON.stringify(L.map(x => [x.id, x.at, x.rep, x.title, x.text]));
+function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
   if (j === rmLast) return; rmLast = j; try { NB.remindSet(JSON.stringify(L)); } catch (e) {} }
 function remindEdit(t) { return new Promise(res => {
-  const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00'}, t.rm || {}); if (!t.rm) m.on = true;
+  const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00', wk: '', pre: {on: true, hm: '08:00'}, chk: {on: true, hm: '22:30'}}, JSON.parse(JSON.stringify(t.rm || {})));
+  m.pre = Object.assign({on: true, hm: '08:00'}, m.pre || {}); m.chk = Object.assign({on: true, hm: '22:30'}, m.chk || {});
   const sh = sheet({title: '🔔 常用紀錄提醒', full: true, foot: '<button class="btn" data-a="test">🔔 試發一次</button><button class="btn pri" data-a="ok">確定</button>', onClose() { res(null); }});
-  const draw = () => { const T = Object.assign({}, t, {rm: m}), au = rmAuto(T), nx = m.on ? rmNext(T) : null, app = IS_APP && NB.remindSet;
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">時間到會在通知欄跳出提醒，<b>連續震動五次、不響鈴</b>。點通知會打開「${esc(t.name || '常用紀錄')}」的記一筆，確認金額後儲存。</div>
+  const tog = (a, on, txt, sub) => `<button class="rmTog ${on ? 'on' : ''}" data-tg="${a}"><span class="rmCk">${on ? '✓' : ''}</span><span class="grow"><b>${txt}</b><small>${sub}</small></span></button>`;
+  const draw = () => { const T = Object.assign({}, t, {rm: m}), au = rmAuto(T), P = m.on ? rmPlan(T) : null, app = IS_APP && NB.remindSet, name = esc(t.name || '常用紀錄');
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">到期當天跳出「<b>今天記得：${name}</b>」，<b>連續五次短震動、不響鈴</b>。可以挑週末提醒、週一先預告，當天晚上還沒記帳會再問你有沒有繳費或消費。</div>
       <div class="acType"><button data-on="0" class="${m.on ? '' : 'on'}">🔕 不提醒</button><button data-on="1" class="${m.on ? 'on' : ''}">🔔 提醒</button></div>
       ${m.on ? `<div class="lbl">什麼時候提醒</div><div class="rmK">${Object.entries(RM_K).map(([k, [i, n]]) => `<button data-k="${k}" class="${m.k === k ? 'on' : ''}"><i>${i}</i><span>${n}</span></button>`).join('')}</div>
       ${m.k === 'mon' ? `<div class="lbl">每個月幾號</div><div class="rmDays">${Array.from({length: 31}, (_, i) => i + 1).concat([0]).map(d => `<button data-d="${d}" class="${(m.d || 0) === d ? 'on' : ''}">${d || '月底'}</button>`).join('')}</div><div class="small muted rmNote">沒有 29～31 號的月份，會在那個月的最後一天提醒。</div>`
@@ -9912,25 +9941,36 @@ function remindEdit(t) { return new Promise(res => {
         <div class="rmQuick">${[[1, 'm', '1 個月'], [14, 'd', '2 週'], [2, 'm', '2 個月'], [3, 'm', '3 個月']].map(([n, u, l]) => `<button data-qn="${n}" data-qu="${u}" class="${+m.n === n && m.u === u ? 'on' : ''}">${l}</button>`).join('')}</div>
         <div class="small muted rmNote">${au.last ? `最近一次記這筆：${au.last.replace(/-/g, '/')}` : '還沒有記過這筆，先從今天開始算'}</div>`
       : `<div class="rmAuto card"><b>${au.n ? `平均約每 ${au.n} 天記一次` : '紀錄還不夠，先用每 30 天'}</b><small>${au.cnt ? `找到 ${au.cnt} 筆一樣的紀錄（同店家・同分類）${au.last ? '，最近一次 ' + au.last.replace(/-/g, '/') : ''}` : '還沒有一樣的紀錄'}。之後每記一次，日期會自動重新計算。</small></div>`}
-      <div class="lbl">提醒時間</div><button class="btn block rmTime" data-a="time">🕒 ${esc(m.hm || '09:00')}</button>
-      <div class="rmNext card"><small>下一次提醒</small><b>${nx ? rmWhen(nx.at) : '—'}</b></div>
+      ${m.k !== 'mon' ? `<div class="lbl">到期後改在週末提醒</div><div class="rmWk">${[['', '不調整'], [5, '週五'], [6, '週六'], [0, '週日']].map(([v, l]) => `<button data-wk="${v}" class="${String(m.wk) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="small muted rmNote">${rmWkOn(m) ? `到期日之後的第一個${RM_WD[m.wk]}才提醒（例如 1 個月後剛好週二，就等到那週${RM_WD[m.wk]}）。` : '到期當天就提醒。'}</div>` : ''}
+      <div class="lbl">提醒時間</div><button class="btn block rmTime" data-a="time">🕒 當天 ${esc(m.hm || '09:00')}</button>
+      <div class="lbl">其他提醒</div>
+      ${rmWkOn(m) ? tog('pre', m.pre.on, '🗓️ 那週的星期一先預告', `「這週末要做：${name}」`) + (m.pre.on ? `<button class="btn block rmTime sub" data-a="preT">🕒 星期一 ${esc(m.pre.hm)}</button>` : '') : ''}
+      ${tog('chk', m.chk.on, '❓ 當天晚上還沒記帳就追問', '「今天有繳費或消費嗎？」點通知直接記一筆')}${m.chk.on ? `<button class="btn block rmTime sub" data-a="chkT">🕒 當天晚上 ${esc(m.chk.hm)}</button>` : ''}
+      <div class="rmNext card">${P ? `${P.pre ? `<div><small>🗓️ 週一預告</small><b>${rmWhen(P.pre)}</b></div>` : ''}<div><small>📌 今天記得</small><b>${rmWhen(P.at)}</b></div>${P.chk ? `<div><small>❓ 晚上追問</small><b>${rmWhen(P.chk)}</b></div>` : ''}` : '<div><small>下一次提醒</small><b>—</b></div>'}</div>
       ${!app ? '<div class="small muted rmNote">⚠️ 通知只有在日日帳本 App 裡才會跳出。</div>' : `${NB.notifOk && !NB.notifOk() ? '<button class="btn block rmPerm" data-a="perm">⚠️ 還沒允許通知，點這裡允許</button>' : ''}${NB.remindExact && !NB.remindExact() ? '<button class="btn block rmPerm" data-a="exact">⏰ 允許「鬧鐘與提醒」，讓提醒準時跳出</button><div class="small muted rmNote">沒有允許的話，手機省電時提醒可能晚幾分鐘。</div>' : ''}`}` : ''}`; };
   const readN = () => { const i = $('#rmN', sh.body); if (i) m.n = Math.min(365, Math.max(1, Math.round(+i.value || 1))); };
   draw();
   sh.body.addEventListener('change', e => { if (e.target.id === 'rmN') { readN(); draw(); } });
   sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset; readN();
     if (d.on != null) m.on = d.on === '1'; else if (d.k) m.k = d.k; else if (d.d != null) m.d = +d.d; else if (d.u) m.u = d.u; else if (d.qn) { m.n = +d.qn; m.u = d.qu; }
+    else if (d.wk != null) m.wk = d.wk === '' ? '' : +d.wk; else if (d.tg) m[d.tg].on = !m[d.tg].on;
     else if (d.a === 'nMinus') m.n = Math.max(1, (+m.n || 1) - 1); else if (d.a === 'nPlus') m.n = Math.min(365, (+m.n || 1) + 1);
-    else if (d.a === 'time') { const v = await timePick(m.hm); if (v) m.hm = v; }
+    else if (d.a === 'time') { const v = await timePick(m.hm); if (v) m.hm = v; } else if (d.a === 'preT') { const v = await timePick(m.pre.hm); if (v) m.pre.hm = v; } else if (d.a === 'chkT') { const v = await timePick(m.chk.hm); if (v) m.chk.hm = v; }
     else if (d.a === 'perm') { NB.notifAsk(); setTimeout(draw, 1500); return; } else if (d.a === 'exact') { NB.remindExactAsk(); return; }
     draw(); });
   document.addEventListener('visibilitychange', function f() { if (sh.closed) { document.removeEventListener('visibilitychange', f); return; } if (!document.hidden) draw(); });
   sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); readN();
-    if (b.dataset.a === 'test') { if (!(IS_APP && NB.remindTest)) { toast('通知只有在 App 裡才會跳出'); return; } if (NB.notifOk && !NB.notifOk()) { NB.notifAsk(); return; } NB.remindTest(JSON.stringify(rmItem(Object.assign({}, t, {rm: Object.assign({}, m, {on: true})})))); toast('已送出一則測試通知'); return; }
-    res(m.on ? Object.assign({}, m) : {off: true}); sh.close(); };
+    if (b.dataset.a === 'test') { if (!(IS_APP && NB.remindTest)) { toast('通知只有在 App 裡才會跳出'); return; } if (NB.notifOk && !NB.notifOk()) { NB.notifAsk(); return; }
+      const T = Object.assign({}, t, {rm: Object.assign({}, m, {on: true})}), far = new Date(Date.now() - 864e5 * 400), L = rmItems(T, far); const x = L.find(y => y.id === t.id) || L[0]; if (x) NB.remindTest(JSON.stringify(Object.assign({}, x, {id: t.id + '_test'}))); toast('已送出一則測試通知（五次短震動）'); return; }
+    res(m.on ? JSON.parse(JSON.stringify(m)) : {off: true}); sh.close(); };
 }); }
+/* 常用紀錄不記時間：明細上的時間在真的記帳時才帶入當下時間 */
+const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function tplNoTime(t) { if (t.bill) delete t.bill.time; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)\s+\d{1,2}:\d{2}[ \t]*$/m, '$1'); return t; }
+function tplWithTime(t, hm) { if (t.bill) t.bill.time = hm; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)(\s+\d{1,2}:\d{2})?[ \t]*$/m, `$1 ${hm}`); return t; }
 async function useTpl(t) {
-  const pre = JSON.parse(JSON.stringify(t)); delete pre.id; delete pre.name; delete pre.rm; if (!(+pre.amt > 0)) { pre.amt = 0; pre.split = (pre.split || []).map(x => ({p: x.p, amt: 0})); }
+  const pre = tplWithTime(JSON.parse(JSON.stringify(t)), nowHM()); delete pre.id; delete pre.name; delete pre.rm; if (!(+pre.amt > 0)) { pre.amt = 0; pre.split = (pre.split || []).map(x => ({p: x.p, amt: 0})); }
   await accEdit(null, pre);
 }
 function initAcc() {
@@ -10247,7 +10287,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
     sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; keep(); buzz(10);
       if (TPL) { if (b.dataset.a === 'del') { if (!await ask('刪除這個常用紀錄？', '刪除', true)) return; DB.acc.tpls = DB.acc.tpls.filter(x => x.id !== r.id); saveAcc(); saved = true; sh.close(); res(null); return; }
         const A = build(); if (A < 0) { toast('金額不正確'); return; } if (!r.name) { toast('請輸入常用紀錄名稱'); return; } if (r.type === 'tr' && (!r.to || r.to === r.acct)) { toast('請選擇不同的轉出、轉入帳戶'); return; }
-        const t = JSON.parse(JSON.stringify(r)); ['d', 't', 'settled', 'imgs', 'src', 'items'].forEach(k => delete t[k]); if (!t.id || t.id[0] !== 'T') t.id = 'T' + uid(); t.name = t.name.slice(0, 20);
+        const t = tplNoTime(JSON.parse(JSON.stringify(r))); ['d', 't', 'settled', 'imgs', 'src', 'items'].forEach(k => delete t[k]); if (!t.id || t.id[0] !== 'T') t.id = 'T' + uid(); t.name = t.name.slice(0, 20);
         /* 另存常用：原本那筆不動，存成一筆新的（放在原本那筆後面） */
         if (b.dataset.a === 'saveAs') { const orig = DB.acc.tpls.find(x => x.id === t.id); t.id = 'T' + uid(); if (orig && orig.name === t.name) t.name = (t.name + '（複製）').slice(0, 20);
           const at = DB.acc.tpls.indexOf(orig); if (at >= 0) DB.acc.tpls.splice(at + 1, 0, t); else DB.acc.tpls.push(t); saveAcc(); saved = true; sh.close(); toast('⭐ 已另存成新的常用紀錄'); res(t); return; }
@@ -10258,7 +10298,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (r.type === 'tr' && r.settle && !(r.to || r.acct)) { await alertBox('請選擇收進哪個帳戶（銀行或現金）'); return; }
       if (b.dataset.a === 'tpl') { const nm = ((await askText('常用紀錄的名稱（例如：房租、手機月租）', r.payee || accCat(r).n)) || '').trim(); if (!nm) return;
         /* 常用紀錄可以不填金額：每次使用時再輸入（例如電費） */
-        const t = JSON.parse(JSON.stringify(r)); if (!(+t.amt > 0)) { t.amt = 0; t.split = (t.split || []).map(x => ({p: x.p, amt: 0})); } ['id', 'd', 't', 'settled', 'imgs', 'src', 'items'].forEach(k => delete t[k]); t.id = 'T' + uid(); t.name = nm.slice(0, 20); DB.acc.tpls.push(t); saveAcc(); toast(`⭐ 已存成常用「${t.name}」，在記帳頁「常用紀錄」點一下就會記帳`); return; }
+        const t = tplNoTime(JSON.parse(JSON.stringify(r))); if (!(+t.amt > 0)) { t.amt = 0; t.split = (t.split || []).map(x => ({p: x.p, amt: 0})); } ['id', 'd', 't', 'settled', 'imgs', 'src', 'items'].forEach(k => delete t[k]); t.id = 'T' + uid(); t.name = nm.slice(0, 20); DB.acc.tpls.push(t); saveAcc(); toast(`⭐ 已存成常用「${t.name}」，在記帳頁「常用紀錄」點一下就會記帳`); return; }
       if (mode === 'custom' && r.split.length && Math.abs(r.split.reduce((s, x) => s + x.amt, 0) - A) > 0.01 && !await ask('分攤金額加起來和總金額不一樣，還是要儲存嗎？', '儲存')) return;
       const i = DB.acc.recs.findIndex(x => x.id === r.id); if (i >= 0) DB.acc.recs[i] = r; else DB.acc.recs.push(r);
       if (r0) (r0.imgs || []).filter(id => !r.imgs.includes(id)).forEach(id => imgDel(id));
