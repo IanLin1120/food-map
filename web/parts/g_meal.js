@@ -180,6 +180,24 @@ function mealDiscEdit(m) {
     else return; saveDays(); draw(); });
   sh.foot.addEventListener('click', e => { if (e.target.closest('[data-a="done"]')) sh.close(); });
 }
+/* 只把選到的人記進帳：自己點的照算；一起吃的只算選到的人那幾份；費用、整單折扣照人數比例 */
+function billOnly(b, inc) { if (!inc) return b; const S = new Set(inc), r2 = n => Math.round(n * 100) / 100, old = {};
+  b.items = b.items.filter(x => { old[x.id] = numP(x.amt); const ids = x.ppl || []; if (!ids.length) return true; const keep = ids.filter(id => S.has(id)); if (!keep.length) return false; if (keep.length === ids.length) return true;
+    const f = keep.reduce((s, id) => s + pFrac(x, id), 0); x.amt = r2(numP(x.amt) * f); x.q = Math.round((x.q || 1) * f * 100) / 100; x.p = x.q ? r2(x.amt / x.q) : x.amt; if (x.pw) { const w = {}; keep.forEach(id => { w[id] = x.pw[id]; }); x.pw = w; } x.ppl = keep; return true; });
+  b.disc = (b.disc || []).map(d => { const its = (d.items || []).filter(id => b.items.some(x => x.id === id)); if (!its.length) return null; const o = its.reduce((s, id) => s + old[id], 0), nw = its.reduce((s, id) => s + numP(b.items.find(x => x.id === id).amt), 0); if (Math.abs(o - nw) < .01) return Object.assign(d, {items: its}); return Object.assign(d, {items: its, kind: 'amt', amt: r2(numP(d.amt) * (o ? nw / o : 0))}); }).filter(Boolean);
+  ['odisc', 'fees'].forEach(k => { b[k] = (b[k] || []).map(d => { const ids = d.ppl || []; if (!ids.length) return d; const keep = ids.filter(id => S.has(id)); if (!keep.length) return null; return Object.assign(d, {ppl: keep, amt: r2(numP(d.amt) * keep.length / ids.length), kind: keep.length === ids.length ? d.kind : 'amt'}); }).filter(Boolean); });
+  return b; }
+/* 記成一筆帳前：選要記哪些人（預設全部） */
+function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return Promise.resolve(ids);
+  return new Promise(res => { let done = false; const sel = new Set(cur && cur.length ? cur.filter(id => ids.includes(id)) : ids), per = perNet(m);
+    const sh = sheet({title: '📒 要把哪些人記進帳？', foot: '<div class="grow ordTot" id="mwT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">下一步</button>', onClose() { if (!done) res(null); }});
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">取消勾選的人不會記進這筆帳（他自己點的不算，一起吃的也只算有勾選的人那幾份）。</div>
+      <div class="mwL">${ids.map(id => `<button class="mwR ${sel.has(id) ? 'on' : ''}" data-id="${id}"><span class="ihCk ${sel.has(id) ? 'on' : ''}"></span><span class="mwI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span class="mwA">${money(per[id] || 0)}</span></button>`).join('')}</div>
+      <div class="row" style="gap:.45rem;margin-top:.6rem"><button class="btn sm" data-a="all">全選</button></div>`;
+      const t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
+    draw();
+    sh.body.onclick = e => { const b = e.target.closest('[data-id],[data-a]'); if (!b) return; buzz(8); if (b.dataset.a === 'all') ids.forEach(id => sel.add(id)); else { const id = b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); } draw(); };
+    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size) { toast('至少選 1 個人'); return; } buzz(12); done = true; sh.close(); res(ids.filter(id => sel.has(id))); }; }); }
 function mealBillObj(m) {
   const T = mType(m.type);
   const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
@@ -188,12 +206,14 @@ function mealBillObj(m) {
 }
 const mealAccRec = m => (DB.acc && DB.acc.recs || []).find(r => r.src && r.src.meal === m.id);
 async function mealToAcc(m, k) {
-  if (!await AccLock.need()) return; const b = mealBillObj(m); if (!b) { toast('這一餐還沒有點任何東西'); return; }
-  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 (購物|消費)方式：.*\n\n?/, '\n');
+  if (!await AccLock.need()) return; if (!mealBillObj(m)) { toast('這一餐還沒有點任何東西'); return; }
+  const old0 = mealAccRec(m), inc = await mealWhoPick(m, old0 && old0.src && old0.src.inc); if (!inc) return; const part = inc.length < allIds(m).length;
+  const b = billOnly(mealBillObj(m), part ? inc : null);
+  const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = part ? {meal: m.id, inc} : {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 (購物|消費)方式：.*\n\n?/, '\n');
   let pc = ''; (DB.acc.cats.out || []).forEach(p => (p.subs || []).forEach(c => { if (!pc && c.n === T.name) pc = c.id; })); if (!pc) { const py = DB.acc.payees.find(y => y.n === x.payee); if (py && py.cat) pc = py.cat; } if (pc) x.cat = pc;
   if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（按「取消」只打開那筆記帳）', '用點餐內容更新');
     if (!up) { accEdit(old); return; }
-    const r = JSON.parse(JSON.stringify(old)); Object.assign(r, {amt: x.amt, split: x.split, items: x.items, note: x.note, bill: b}); const sv = await accEdit(r); if (sv) renderMeal(); return; }
+    const r = JSON.parse(JSON.stringify(old)); Object.assign(r, {amt: x.amt, split: x.split, items: x.items, note: x.note, bill: b, src: x.src}); const sv = await accEdit(r); if (sv) renderMeal(); return; }
   buzz(20); const r = await accEdit(null, x); if (r) { toast('✅ 已記成一筆帳，每個人分到的金額也帶進去了', 2500); renderMeal(); }
 }
 async function mealMore(m) {

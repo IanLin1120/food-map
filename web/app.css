@@ -1830,3 +1830,5 @@ body.amFullOn #accMList{display:none}
 .niF input{accent-color:var(--olive)}
 .ihO{display:block;font-size:.72rem;color:var(--muted);font-weight:600;line-height:1.35;margin-top:.1rem;overflow-wrap:anywhere}
 .einvO{display:block;font-size:.72rem;color:#666;line-height:1.35;font-weight:500}
+.mwL{display:flex;flex-direction:column;gap:.4rem}.mwR{display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface);font:inherit;color:inherit;text-align:left}
+.mwR:not(.on){opacity:.6}.mwR .mwI{font-size:1.2rem}.mwR .mwA{font-weight:800;color:var(--accent-2);flex:none}
