@@ -89,7 +89,7 @@ function nameIcon(title, o, opts = {}) {
     setTimeout(() => { const i = $('#niN', sh.body); if (i && !o.n) i.focus(); }, 250); });
 }
 const Acc = {ym: null, day: null, sym: null, statOpen: ''};
-const saveAcc = debounce(() => { try { accLogDiff(); } catch (e) {} IDB.put('kv', 'acc', DB.acc).catch(saveErr); accWidgetPush(); }, 200);
+const saveAcc = debounce(() => { try { accLogDiff(); } catch (e) {} IDB.put('kv', 'acc', DB.acc).catch(saveErr); accWidgetPush(); try { remindSync(); } catch (e) {} }, 200);
 /* ---------- 📜 異動紀錄：每次存檔前後比對，記下新增、修改、刪除了哪一筆、改了什麼（帳戶餘額也是） ----------
    DB.acc.log = [{t, k: add|mod|del|acct, id, s: 說明, b: 修改前, a: 修改後}]，最多留 3000 筆 */
 let accSnapR = null, accSnapA = null;
@@ -162,7 +162,7 @@ const Quick = {async check() { if (!(IS_APP && NB.quickTake)) return; const a = 
   while (sheets.length) sheets[sheets.length - 1].close();
   /* 有上鎖：先解鎖才能記帳 */
   if (!S.inAcc) { if (!await enterAcc('Acc')) return; } else { if (!await AccLock.need()) return; showTab('Acc'); } buzz(15);
-  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); }, 250); }};
+  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
 const mkCats = L => L.map(([n, i, subs], k) => ({id: 'p' + k + uid(), n, i, subs: subs.map(([sn, si, opt], j) => Object.assign({id: 'c' + k + j + uid(), n: sn, i: si}, opt ? {opt: 1} : {}))}));
 async function loadAcc() {
   const v = await IDB.get('kv', 'acc').catch(() => null);
@@ -439,8 +439,62 @@ function accCard(r) {
     <span class="acV ${r.type === 'in' ? 'pos' : 'neg'}">${r.type === 'in' ? '+' : '-'}${money(big)}</span>${lines ? `<span class="acLns">${lines}</span>` : ''}</button>`;
 }
 /* 點常用紀錄：一律先打開「記一筆」讓你確認內容（金額有設就帶入），按儲存才記下 */
+/* ---------- 常用紀錄提醒：時間到在通知欄跳出、連續震動五次、不響鈴 ----------
+   t.rm = {on, k: 'mon' 每月固定日期 | 'after' 記帳後隔一段時間 | 'auto' 自動算, d: 幾號(0=月底), n, u: 'm' 月 | 'd' 天, hm: '09:00'} */
+const RM_K = {mon: ['📅', '每月固定日期'], after: ['⏳', '記帳後隔一段時間'], auto: ['🤖', '自動算日期']};
+function tplRecs(t) { const ty = t.type || 'out'; if (!t.payee && !t.cat && ty !== 'tr') return [];
+  return DB.acc.recs.filter(r => !r.partOf && (r.type || 'out') === ty && (!t.payee || r.payee === t.payee) && (!t.cat || r.cat === t.cat) && (ty !== 'tr' || (r.acct === t.acct && r.to === t.to))).map(r => r.d).filter(Boolean).sort(); }
+function rmAuto(t) { const D = [...new Set(tplRecs(t))]; if (D.length < 2) return {n: 0, cnt: D.length, last: D[D.length - 1] || ''};
+  const L = D.slice(-7), gaps = []; for (let i = 1; i < L.length; i++) gaps.push((ymdDate(L[i]) - ymdDate(L[i - 1])) / 864e5);
+  return {n: Math.max(1, Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)), cnt: D.length, last: D[D.length - 1]}; }
+const rmDays = (y, m) => new Date(y, m + 1, 0).getDate();
+function rmNext(t, now = new Date()) { const m = t.rm || {}, [H, Mi] = (m.hm || '09:00').split(':').map(Number), at = (y, mo, d) => new Date(y, mo, d, H, Mi, 0, 0);
+  if (m.k === 'mon') { const pick = (y, mo) => at(y, mo, !m.d || m.d > rmDays(y, mo) ? rmDays(y, mo) : m.d); let x = pick(now.getFullYear(), now.getMonth()); if (x <= now) x = pick(now.getFullYear(), now.getMonth() + 1); return {at: x, rep: {k: 'm', d: m.d || 0}}; }
+  const au = rmAuto(t), last = au.last ? ymdDate(au.last) : null, mon = m.k === 'after' && m.u === 'm', n = m.k === 'auto' ? (au.n || 30) : Math.max(1, +m.n || 1);
+  const add = x => { if (mon) { const d = x.getDate(), y = new Date(x.getFullYear(), x.getMonth() + n, 1, H, Mi); y.setDate(Math.min(d, rmDays(y.getFullYear(), y.getMonth()))); return y; } const y = new Date(x); y.setDate(y.getDate() + n); return y; };
+  let x = last ? add(at(last.getFullYear(), last.getMonth(), last.getDate())) : add(at(now.getFullYear(), now.getMonth(), now.getDate())), g = 0; while (x <= now && g++ < 400) x = add(x);
+  return {at: x, rep: mon ? {k: 'M', n} : {k: 'd', n}}; }
+function rmDesc(t, short) { const m = t.rm; if (!m || !m.on) return ''; const hm = m.hm || '09:00';
+  if (m.k === 'mon') return `每月 ${m.d ? m.d + ' 號' : '月底'} ${hm}`;
+  if (m.k === 'after') return `記帳後 ${m.n || 1} ${m.u === 'm' ? '個月' : '天'} ${hm}`;
+  const au = rmAuto(t); return `自動・${au.n ? '約每 ' + au.n + ' 天' : '先用每 30 天'} ${hm}`; }
+const rmWhen = d => `${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+function rmItem(t) { const x = rmNext(t), name = t.name || t.payee || '常用紀錄';
+  return {id: t.id, at: x.at.getTime(), rep: x.rep, title: `⭐ 該記帳了：${name}`, text: `${name}${+t.amt ? ' ' + money(t.amt) : ''}・${rmDesc(t)}。點這裡打開記一筆，確認後儲存。`}; }
+let rmLast = '';
+function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).map(rmItem), j = JSON.stringify(L.map(x => [x.id, x.at, x.rep, x.title, x.text]));
+  if (j === rmLast) return; rmLast = j; try { NB.remindSet(JSON.stringify(L)); } catch (e) {} }
+function remindEdit(t) { return new Promise(res => {
+  const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00'}, t.rm || {}); if (!t.rm) m.on = true;
+  const sh = sheet({title: '🔔 常用紀錄提醒', full: true, foot: '<button class="btn" data-a="test">🔔 試發一次</button><button class="btn pri" data-a="ok">確定</button>', onClose() { res(null); }});
+  const draw = () => { const T = Object.assign({}, t, {rm: m}), au = rmAuto(T), nx = m.on ? rmNext(T) : null, app = IS_APP && NB.remindSet;
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">時間到會在通知欄跳出提醒，<b>連續震動五次、不響鈴</b>。點通知會打開「${esc(t.name || '常用紀錄')}」的記一筆，確認金額後儲存。</div>
+      <div class="acType"><button data-on="0" class="${m.on ? '' : 'on'}">🔕 不提醒</button><button data-on="1" class="${m.on ? 'on' : ''}">🔔 提醒</button></div>
+      ${m.on ? `<div class="lbl">什麼時候提醒</div><div class="rmK">${Object.entries(RM_K).map(([k, [i, n]]) => `<button data-k="${k}" class="${m.k === k ? 'on' : ''}"><i>${i}</i><span>${n}</span></button>`).join('')}</div>
+      ${m.k === 'mon' ? `<div class="lbl">每個月幾號</div><div class="rmDays">${Array.from({length: 31}, (_, i) => i + 1).concat([0]).map(d => `<button data-d="${d}" class="${(m.d || 0) === d ? 'on' : ''}">${d || '月底'}</button>`).join('')}</div><div class="small muted rmNote">沒有 29～31 號的月份，會在那個月的最後一天提醒。</div>`
+      : m.k === 'after' ? `<div class="lbl">上次記這筆之後，隔多久提醒</div><div class="rmAfter"><button data-a="nMinus">－</button><input id="rmN" type="number" inputmode="numeric" min="1" max="365" value="${m.n || 1}"><button data-a="nPlus">＋</button><div class="acType"><button data-u="m" class="${m.u === 'm' ? 'on' : ''}">個月</button><button data-u="d" class="${m.u !== 'm' ? 'on' : ''}">天</button></div></div>
+        <div class="rmQuick">${[[1, 'm', '1 個月'], [14, 'd', '2 週'], [2, 'm', '2 個月'], [3, 'm', '3 個月']].map(([n, u, l]) => `<button data-qn="${n}" data-qu="${u}" class="${+m.n === n && m.u === u ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <div class="small muted rmNote">${au.last ? `最近一次記這筆：${au.last.replace(/-/g, '/')}` : '還沒有記過這筆，先從今天開始算'}</div>`
+      : `<div class="rmAuto card"><b>${au.n ? `平均約每 ${au.n} 天記一次` : '紀錄還不夠，先用每 30 天'}</b><small>${au.cnt ? `找到 ${au.cnt} 筆一樣的紀錄（同店家・同分類）${au.last ? '，最近一次 ' + au.last.replace(/-/g, '/') : ''}` : '還沒有一樣的紀錄'}。之後每記一次，日期會自動重新計算。</small></div>`}
+      <div class="lbl">提醒時間</div><button class="btn block rmTime" data-a="time">🕒 ${esc(m.hm || '09:00')}</button>
+      <div class="rmNext card"><small>下一次提醒</small><b>${nx ? rmWhen(nx.at) : '—'}</b></div>
+      ${!app ? '<div class="small muted rmNote">⚠️ 通知只有在日日帳本 App 裡才會跳出。</div>' : `${NB.notifOk && !NB.notifOk() ? '<button class="btn block rmPerm" data-a="perm">⚠️ 還沒允許通知，點這裡允許</button>' : ''}${NB.remindExact && !NB.remindExact() ? '<button class="btn block rmPerm" data-a="exact">⏰ 允許「鬧鐘與提醒」，讓提醒準時跳出</button><div class="small muted rmNote">沒有允許的話，手機省電時提醒可能晚幾分鐘。</div>' : ''}`}` : ''}`; };
+  const readN = () => { const i = $('#rmN', sh.body); if (i) m.n = Math.min(365, Math.max(1, Math.round(+i.value || 1))); };
+  draw();
+  sh.body.addEventListener('change', e => { if (e.target.id === 'rmN') { readN(); draw(); } });
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset; readN();
+    if (d.on != null) m.on = d.on === '1'; else if (d.k) m.k = d.k; else if (d.d != null) m.d = +d.d; else if (d.u) m.u = d.u; else if (d.qn) { m.n = +d.qn; m.u = d.qu; }
+    else if (d.a === 'nMinus') m.n = Math.max(1, (+m.n || 1) - 1); else if (d.a === 'nPlus') m.n = Math.min(365, (+m.n || 1) + 1);
+    else if (d.a === 'time') { const v = await timePick(m.hm); if (v) m.hm = v; }
+    else if (d.a === 'perm') { NB.notifAsk(); setTimeout(draw, 1500); return; } else if (d.a === 'exact') { NB.remindExactAsk(); return; }
+    draw(); });
+  document.addEventListener('visibilitychange', function f() { if (sh.closed) { document.removeEventListener('visibilitychange', f); return; } if (!document.hidden) draw(); });
+  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); readN();
+    if (b.dataset.a === 'test') { if (!(IS_APP && NB.remindTest)) { toast('通知只有在 App 裡才會跳出'); return; } if (NB.notifOk && !NB.notifOk()) { NB.notifAsk(); return; } NB.remindTest(JSON.stringify(rmItem(Object.assign({}, t, {rm: Object.assign({}, m, {on: true})})))); toast('已送出一則測試通知'); return; }
+    res(m.on ? Object.assign({}, m) : {off: true}); sh.close(); };
+}); }
 async function useTpl(t) {
-  const pre = JSON.parse(JSON.stringify(t)); delete pre.id; delete pre.name; if (!(+pre.amt > 0)) { pre.amt = 0; pre.split = (pre.split || []).map(x => ({p: x.p, amt: 0})); }
+  const pre = JSON.parse(JSON.stringify(t)); delete pre.id; delete pre.name; delete pre.rm; if (!(+pre.amt > 0)) { pre.amt = 0; pre.split = (pre.split || []).map(x => ({p: x.p, amt: 0})); }
   await accEdit(null, pre);
 }
 function initAcc() {
@@ -641,7 +695,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="acAmt ${r.type}"><span class="acCur">NT$</span><b id="acA">${expr ? esc(expr) : '0'}</b>${/[+\-×÷]/.test(expr) ? `<small>= ${money(A)}</small>` : ''}</div>
         <div class="acKeys">${['AC', '⌫', '÷', '×', '7', '8', '9', '−', '4', '5', '6', '+', '1', '2', '3', '=', '00', '0', '.'].map(k => `<button data-k="${k}" class="${/[⌫+−×÷]|AC/.test(k) ? 'op' : k === '=' ? 'eq' : ''}">${k}</button>`).join('')}</div>
         ${TPL ? '<div class="small muted" style="margin:-.5rem 0 .8rem">常用紀錄的金額可以留 0（例如每期不一樣的電費），點常用紀錄時會打開「記一筆」讓你輸入金額再儲存。</div>' : ''}
-        ${TPL ? `<div class="field"><label>常用紀錄名稱</label><input id="acTn" value="${esc(r.name || '')}" placeholder="例如：房租、手機月租"></div>` : ''}<div class="acRow2 ${TPL ? 'hide' : ''}"><button class="btn" data-a="date">📅 ${r.d.replace(/-/g, '/')}（${MWD[ymdDate(r.d).getDay()]}）</button><button class="btn" data-a="time">🕒 ${esc(r.t || '時間')}</button></div>
+        ${TPL ? `<div class="field"><label>常用紀錄名稱</label><input id="acTn" value="${esc(r.name || '')}" placeholder="例如：房租、手機月租"></div><button class="btn block rmBtn ${r.rm && r.rm.on ? 'on' : ''}" data-a="rmEdit"><span>🔔</span><span class="grow"><b>${r.rm && r.rm.on ? '提醒：' + esc(rmDesc(r)) : '設定提醒（選填）'}</b><small>${r.rm && r.rm.on ? '下一次 ' + rmWhen(rmNext(r).at) : '固定週期要記的帳，可以到時候跳通知提醒'}</small></span><span class="chev">›</span></button>` : ''}<div class="acRow2 ${TPL ? 'hide' : ''}"><button class="btn" data-a="date">📅 ${r.d.replace(/-/g, '/')}（${MWD[ymdDate(r.d).getDay()]}）</button><button class="btn" data-a="time">🕒 ${esc(r.t || '時間')}</button></div>
         ${tr && r.settle ? (() => { const inn = !r.acct, k = inn ? 'to' : 'acct'; return `<div class="lbl">${inn ? '從哪裡轉進來' : '轉給對方'}</div><div class="acExt">🌐 外部（對方的帳戶／支付）</div><div class="lbl">付款方式</div><div class="acAccts">${settleVia().map(v => `<button data-via="${esc(v)}" class="${v === r.via ? 'on' : ''}">${esc(v)}</button>`).join('')}<button data-a="viaMng" class="add">⚙️ 編輯</button></div><div class="lbl">${inn ? '收進我的哪個帳戶' : '從我的哪個帳戶付'}</div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-sacct="${k}:${x.id}" class="${x.id === r[k] ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}</div>`; })() : tr ? `<div class="lbl">從哪個帳戶轉出</div>${acctPickerHtml(r.acct, 'acct', r.fund)}<div class="lbl">轉入哪個帳戶</div>${acctPickerHtml(r.to, 'to', r.fund2)}<div class="field" style="margin-top:.6rem"><label>手續費（沒有就留空）</label><input id="acFee" value="${+r.fee ? r.fee : ''}" inputmode="decimal" placeholder="0"></div>`
         : r.type === 'loss' ? `<div class="lbl">從哪裡遺失的（現金、銀行、卡片…）</div>${acctPickerHtml(r.acct, 'acct', r.fund)}<div class="small muted" style="margin:.2rem 0 .4rem">💸 金額遺失會從這個帳戶扣掉，另外統計，不算在支出裡。</div>`
         : `${r.type === 'out' && !TPL ? `<div class="acWay">${wayBox(r.way || (r.bill && r.bill.way) || '')}</div>` : ''}<div class="lbl">類別</div>${catPickerHtml(r.type, r.cat, openP)}
@@ -701,6 +755,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'payee') { const p = await pickPayee(r.type, r.payee); if (p === undefined) return; r.payee = p ? p.n : ''; if (p && p.cat && catFind(r.type, p.cat).p) r.cat = p.cat; openP = ''; draw(); }
       else if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { r[d.key] = ac.id; draw(); } }
       else if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(r[d.key])) r[d.key] = DB.acc.accts[DB.acc.accts.length - 1].id; if (r[d.key] && !accAcct(r[d.key])) r[d.key] = ''; draw(); }
+      else if (a === 'rmEdit') { keep(); const v = await remindEdit(r); if (v) { if (v.off) delete r.rm; else r.rm = v; } draw(); }
       else if (a === 'parMng') { await catParManage(r.type); if (!DB.acc.cats[r.type].some(p => p.id === openP)) openP = ''; if (r.cat && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); draw(); }
       else if (a === 'catMng') { await catSubManage(r.type, d.p); if (r.cat && !catFind(r.type, r.cat).s && !catFind(r.type, r.cat).p) r.cat = firstCat(r.type); openP = d.p; draw(); }
       else if (a === 'pplMng') { await accPeopleEdit(); who = who.filter(id => accPeople().some(u => u.id === id)); draw(); }
@@ -1451,7 +1506,7 @@ function tplList() {
   const draw = () => { const G = groups(), n = k => DB.acc.tpls.filter(t => (t.type || 'out') === k).length;
     sh.body.innerHTML = `<div class="acType three"><button data-ty="out" class="${ty === 'out' ? 'on' : ''}">支出 ${n('out') || ''}</button><button data-ty="in" class="${ty === 'in' ? 'on' : ''}">收入 ${n('in') || ''}</button><button data-ty="tr" class="${ty === 'tr' ? 'on' : ''}">轉帳 ${n('tr') || ''}</button></div>
       <div class="tpTop"><span class="small muted">點一下打開記一筆確認；點分類名稱收合，按住可以整組上下移動；按住紀錄拖曳排序；按 ✎ 編輯。</span>${G.length ? `<button class="btn sm" data-fa="1">${G.every(g => tpFolded(g.k)) ? '⊞ 全部展開' : '⊟ 全部收合'}</button>` : ''}</div>
-      <div id="tpL">${G.map(g => `<div class="tpG ${tpFolded(g.k) ? 'fold' : ''}" data-g="${g.k}"><div class="tpGH" data-fg="${g.k}">${G.length > 1 ? '<span class="grip"></span>' : ''}<span class="lbl">${esc(g.n)}</span><em>${g.L.length}</em><i class="tpArr">${tpFolded(g.k) ? '▸' : '▾'}</i></div>${(tpFolded(g.k) ? [] : g.L).map(t => `<div class="tpR card" data-t="${t.id}"><span class="grip"></span><button class="tpUse" data-use="${t.id}"><b>${esc(t.name)}</b><small>${esc([t.payee, t.type === 'tr' ? acctName(t.acct) + ' → ' + acctName(t.to) : acctName(t.acct), (t.split || []).length ? '分帳 ' + t.split.length + ' 人' : ''].filter(Boolean).join('・'))}</small><span class="tpV ${!+t.amt ? '' : t.type === 'in' ? 'pos' : t.type === 'out' ? 'neg' : ''}">${+t.amt ? money(t.amt) : '💬 每次輸入金額'}</span></button><button class="ic" data-ed="${t.id}" aria-label="編輯">✎</button></div>`).join('')}</div>`).join('') || '<div class="empty">這一類還沒有常用紀錄<br><span class="small">按下面「＋ 新增常用紀錄」，或在記一筆時按「⭐ 存成常用」</span></div>'}</div>`;
+      <div id="tpL">${G.map(g => `<div class="tpG ${tpFolded(g.k) ? 'fold' : ''}" data-g="${g.k}"><div class="tpGH" data-fg="${g.k}">${G.length > 1 ? '<span class="grip"></span>' : ''}<span class="lbl">${esc(g.n)}</span><em>${g.L.length}</em><i class="tpArr">${tpFolded(g.k) ? '▸' : '▾'}</i></div>${(tpFolded(g.k) ? [] : g.L).map(t => `<div class="tpR card" data-t="${t.id}"><span class="grip"></span><button class="tpUse" data-use="${t.id}"><b>${esc(t.name)}</b><small>${esc([t.payee, t.type === 'tr' ? acctName(t.acct) + ' → ' + acctName(t.to) : acctName(t.acct), (t.split || []).length ? '分帳 ' + t.split.length + ' 人' : ''].filter(Boolean).join('・'))}</small>${t.rm && t.rm.on ? `<small class="tpRm">🔔 ${esc(rmDesc(t))}・<span class="nw">下次 ${rmWhen(rmNext(t).at)}</span></small>` : ''}<span class="tpV ${!+t.amt ? '' : t.type === 'in' ? 'pos' : t.type === 'out' ? 'neg' : ''}">${+t.amt ? money(t.amt) : '💬 每次輸入金額'}</span></button><button class="ic" data-ed="${t.id}" aria-label="編輯">✎</button></div>`).join('')}</div>`).join('') || '<div class="empty">這一類還沒有常用紀錄<br><span class="small">按下面「＋ 新增常用紀錄」，或在記一筆時按「⭐ 存成常用」</span></div>'}</div>`;
     sortable($('#tpL', sh.body), {item: '.tpR', scope: '.tpG', scroller: sh.body, onSort(f, t, scope) { const ids = $$('.tpR', scope).map(e => e.dataset.t), mv = ids.splice(f, 1)[0]; ids.splice(t, 0, mv);
       const pos = DB.acc.tpls.map((x, i) => ids.includes(x.id) ? i : -1).filter(i => i >= 0), objs = ids.map(id => DB.acc.tpls.find(x => x.id === id)); pos.forEach((p, i) => { DB.acc.tpls[p] = objs[i]; }); saveAcc(); draw(); renderAcc(); }});
     /* 分類整組上下移動 */

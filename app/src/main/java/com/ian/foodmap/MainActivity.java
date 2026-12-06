@@ -613,6 +613,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (locWant && hasLocPerm()) locBegin();
+        try { Remind.armAll(this); } catch (Throwable t) { }
     }
 
     @Override
@@ -912,6 +913,13 @@ public class MainActivity extends Activity {
         public String quickTake() { String q = quickPending; quickPending = null; return q == null ? "" : q; }
         @JavascriptInterface
         public void widgetData(String json) { Quick.sp(MainActivity.this).edit().putString("data", json).apply(); try { Quick.updateWidgets(MainActivity.this); Quick.postNotif(MainActivity.this); } catch (Throwable t) { } }
+        /* 常用紀錄提醒 */
+        @JavascriptInterface public void remindSet(String json) { Remind.setAll(MainActivity.this, json); }
+        @JavascriptInterface public boolean notifOk() { return Build.VERSION.SDK_INT < 33 || checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
+        @JavascriptInterface public void notifAsk() { runOnUiThread(new Runnable() { public void run() { if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF); } }); }
+        @JavascriptInterface public boolean remindExact() { return Remind.exactOk(MainActivity.this); }
+        @JavascriptInterface public void remindExactAsk() { runOnUiThread(new Runnable() { public void run() { try { if (Build.VERSION.SDK_INT >= 31) startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + getPackageName()))); } catch (Exception e) { } } }); }
+        @JavascriptInterface public void remindTest(String json) { try { Remind.post(MainActivity.this, new org.json.JSONObject(json)); } catch (Exception e) { } }
         @JavascriptInterface
         public void quickNotif(final boolean on) {
             Quick.sp(MainActivity.this).edit().putBoolean("qnotif", on).apply();
