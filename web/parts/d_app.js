@@ -163,6 +163,7 @@ function renderSet() {
   $('#setBody').innerHTML = `
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_owe" style="width:100%;text-align:left"><span class="gRi">🤝</span><div class="t"><b>欠款・代還款・部分還款</b><small>誰欠誰、幫別人還、先還一部分</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_set" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>設定・備份</b><small>上鎖、備份換機、金鑰</small></div><span class="chev">›</span></button>
