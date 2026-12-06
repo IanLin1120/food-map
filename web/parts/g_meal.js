@@ -200,7 +200,7 @@ function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size) { toast('至少選 1 個人'); return; } buzz(12); done = true; sh.close(); res(ids.filter(id => sel.has(id))); }; }); }
 function mealBillObj(m) {
   const T = mType(m.type);
-  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n + xParen(x), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
+  const items = (m.items || []).filter(x => xAmt(x) || x.n).map(x => Object.assign({id: x.id || 'i' + uid(), n: x.n, o: [x.s, x.o].filter(Boolean).join('，'), p: numP(x.p), q: x.q || 1, amt: Math.round(xAmt(x) * 100) / 100, ppl: isShare(x) ? sortIds(x.share) : x.who && x.who !== SHARE ? [x.who] : []}, isShare(x) && shCustom(m, x.share) ? {pw: Object.assign({}, shCustom(m, x.share))} : {}));
   if (!items.length) return null; const P = FP().find(p => p.id === m.place);
   return {id: 'x' + uid(), place: m.place || '', pname: P ? '' : (m.pname || T.name), way: '', time: m.t || '', items, fees: JSON.parse(JSON.stringify(m.fees || [])), disc: JSON.parse(JSON.stringify(m.disc || [])), odisc: JSON.parse(JSON.stringify(m.odisc || [])), total: '', imgs: [], meal: m.id, note: T.name};
 }
@@ -229,6 +229,42 @@ async function mealMore(m) {
       if (isNaN(d)) { toast('日期格式不正確'); return; } const c = JSON.parse(JSON.stringify(m)); c.id = 'm' + uid(); c.items.forEach(x => { x.id = 'i' + uid(); }); (DB.days[ymd(d)] = DB.days[ymd(d)] || []).push(c); saveDays(); renderMeal(); toast(`已複製到 ${ymd(d)}`); }
     else if (a === 'toAcc') mealToAcc(m, Meal.sel);
     else if (a === 'del') { if (!await ask(`確定要刪除這一餐（${T.name}${m.pname ? '・' + m.pname : ''}）嗎？`, '刪除', true)) return; const L = DB.days[Meal.sel]; L.splice(L.indexOf(m), 1); mealChanged(); } };
+}
+
+
+/* ---------- ⭐ 美食評論：從日常點餐帶出那天點了什麼，每道菜給星星、寫評論（只存在店家裡，不顯示在記一餐） ----------
+   p.rv = {'餐id:品項id': {s: 星星 1-5, t: 評論, d: 日期, n: 品名, who: [人id]}} */
+const rvKey = (m, x) => m.id + ':' + x.id;
+const rvName = n => String(n || '').replace(/\s*[（(][^()（）]*[)）]\s*$/, '').replace(/\s+/g, '');
+/* 這間店每道菜的平均星星（點餐時參考） */
+function rvStats(p) { const by = {}; Object.values((p && p.rv) || {}).forEach(r => { if (!r.s && !r.t) return; const k = rvName(r.n); const o = by[k] = by[k] || {n: r.n, s: 0, c: 0, t: [], last: ''}; if (r.s) { o.s += r.s; o.c++; } if (r.t) o.t.push({t: r.t, d: r.d}); if ((r.d || '') > o.last) o.last = r.d || ''; });
+  return Object.values(by).map(o => Object.assign(o, {avg: o.c ? Math.round(o.s / o.c * 10) / 10 : 0})).sort((a, b) => b.avg - a.avg || b.c - a.c); }
+const rvStars = (v, sz) => `<span class="rvSt ${sz || ''}">${[1, 2, 3, 4, 5].map(i => `<i class="${v >= i ? 'on' : v >= i - .5 ? 'half' : ''}">★</i>`).join('')}</span>`;
+function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id === pid); if (!p) return;
+  let tab = opt.tab || 'day', open = null; const save = debounce(() => savePlace(p), 500);
+  const sh = sheet({title: '⭐ 美食評論・' + p.name, full: true});
+  const days = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id && (m.items || []).length) L.push({k, m}); })); return L; };
+  const draw = () => { const top = sh.body.scrollTop, D = days(), S = rvStats(p), nR = Object.values(p.rv || {}).filter(r => r.s || r.t).length;
+    sh.body.innerHTML = `<div class="rvTabs seg two"><button data-tab="day" class="${tab === 'day' ? 'on' : ''}">📅 依日期評論</button><button data-tab="sum" class="${tab === 'sum' ? 'on' : ''}">📊 每道菜評分</button></div>` + (tab === 'sum'
+      ? (S.length ? `<div class="small muted rvTip">每道菜的平均星星和大家寫過的評論，點餐前可以參考。</div>` + S.map(o => `<div class="rvSum card"><div class="rvSumH"><b class="grow">${esc(o.n)}</b>${o.c ? `${rvStars(o.avg)}<em>${o.avg.toFixed(1)}</em>` : '<em class="muted">沒有星星</em>'}</div><div class="rvSumM">${o.c} 次評分・最近 ${esc((o.last || '').slice(5).replace('-', '/'))}</div>${o.t.slice(-3).reverse().map(c => `<div class="rvQ">「${esc(c.t)}」<small>${esc((c.d || '').slice(5).replace('-', '/'))}</small></div>`).join('')}</div>`).join('') : '<div class="empty mealEmpty"><span class="big">⭐</span>還沒有評論<br><span class="small">切到「依日期評論」幫吃過的餐點打星星</span></div>')
+      : (D.length ? `<div class="small muted rvTip">從日常點餐帶出那天點了什麼，點一下星星評分、在下面寫評論。${nR ? `已評 ${nR} 道` : ''}</div>` + D.map(({k, m}, di) => { const T = mType(m.type), its = m.items, done = its.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, isO = open == null ? di === 0 : open === m.id;
+          return `<div class="rvDay card ${isO ? 'on' : ''}"><button class="rvDayH" data-day="${m.id}"><span class="rvDate"><b>${+k.slice(5, 7)}/${+k.slice(8, 10)}</b><small>${'日一二三四五六'[ymdDate(k).getDay()]}</small></span><span class="grow"><b>${esc(T.icon + ' ' + T.name)}</b><small>${its.length} 道・已評 ${done} 道</small></span><span class="rvChev">${isO ? '▴' : '▾'}</span></button>
+            ${isO ? `<div class="rvItems">${its.map(x => { const r = (p.rv || {})[rvKey(m, x)] || {}, ppl = isShare(x) ? x.share : [x.who];
+              return `<div class="rvIt" data-k="${rvKey(m, x)}" data-m="${m.id}" data-x="${x.id}"><div class="rvItH"><b class="grow">${esc(x.n)}${xTags(x)}</b><span class="rvWho">${ppl.map(id => `<i title="${esc(mWho(id).name)}">${esc(mWho(id).icon)}</i>`).join('')}</span></div>
+                <div class="rvStarBtn">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${(r.s || 0) >= i ? 'on' : ''}" aria-label="${i} 顆星">★</button>`).join('')}<span class="rvSV">${r.s ? r.s + ' / 5' : '還沒評分'}</span></div>
+                <textarea class="rvTx" rows="2" placeholder="寫下這道菜的評論，例如 份量、口味、會不會再點">${esc(r.t || '')}</textarea></div>`; }).join('')}</div>` : ''}</div>`; }).join('')
+        : '<div class="empty mealEmpty"><span class="big">🍽️</span>這間店還沒有點餐紀錄<br><span class="small">在日常「記一餐」選這間店、點好餐點，這裡就會帶出那天吃了什麼</span></div>'));
+    sh.body.scrollTop = top; };
+  const upd = (it, f) => { const m = Object.values(DB.days || {}).flat().find(y => y.id === it.dataset.m), x = m && m.items.find(y => y.id === it.dataset.x); if (!x) return; const k = it.dataset.k, k2 = Object.keys(DB.days).find(d => (DB.days[d] || []).includes(m));
+    p.rv = p.rv || {}; const r = p.rv[k] = Object.assign(p.rv[k] || {}, {n: x.n, d: k2, who: isShare(x) ? x.share.slice() : [x.who]}); f(r); if (!r.s && !r.t) delete p.rv[k]; save(); };
+  const cnt = it => { const card = it.closest('.rvDay'), L = $$('.rvIt', card), n = L.filter(x => { const r = (p.rv || {})[x.dataset.k]; return r && (r.s || r.t); }).length, sm = $('.rvDayH .grow small', card); if (sm) sm.textContent = `${L.length} 道・已評 ${n} 道`; };
+  draw();
+  sh.body.addEventListener('click', e => { const b = e.target.closest('[data-tab],[data-day],[data-star]'); if (!b) return; buzz(8);
+    if (b.dataset.tab) { tab = b.dataset.tab; draw(); return; }
+    if (b.dataset.day) { const cur = open == null ? (days()[0] || {m: {}}).m.id : open; open = cur === b.dataset.day ? '' : b.dataset.day; draw(); return; }
+    const it = b.closest('.rvIt'), v = +b.dataset.star; upd(it, r => { r.s = r.s === v ? 0 : v; }); const s = ((p.rv || {})[it.dataset.k] || {}).s || 0;
+    $$('[data-star]', it).forEach(x => x.classList.toggle('on', +x.dataset.star <= s)); $('.rvSV', it).textContent = s ? s + ' / 5' : '還沒評分'; cnt(it); buzz(12); });
+  sh.body.addEventListener('input', e => { const t = e.target.closest('.rvTx'); if (!t) return; upd(t.closest('.rvIt'), r => { r.t = t.value.trim(); }); cnt(t); });
 }
 
 /* ---------- 選餐別、選店家 ---------- */
@@ -392,14 +428,15 @@ function openOrder(m, opt = {}) {
     const all = cus.concat(C.list), cats = [...new Set(all.map(o => o.c))], hit = o => (!q || o.n.toLowerCase().includes(q)) && (!cat || o.c === cat);
     const L = all.filter(hit); LIST = L; const mine = m.items.filter(x => wkey(x) === who), tot = mealTotal(m), isS = who.startsWith('S:'), sIds = keyIds(who), mt = mine.reduce((s, x) => s + xAmt(x), 0);
     const sets = shareSets(m).map(g => g.key); if (isS && !sets.includes(who)) sets.push(who);
-    sh.body.innerHTML = `<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add">＋ 新增人名</button></div>
+    const RS = P ? rvStats(P) : [], rvN = RS.reduce((a, o) => a + o.c, 0), rvA = rvN ? Math.round(RS.reduce((a, o) => a + o.s, 0) / rvN * 10) / 10 : 0;
+    sh.body.innerHTML = `${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add">＋ 新增人名</button></div>
       <div class="whoRow shareRow">${sets.map(k => { const n = m.items.filter(x => wkey(x) === k).reduce((a, x) => a + x.q, 0); return `<button data-who="${esc(k)}" class="share ${k === who ? 'on' : ''}"><span>👥</span>${esc(shareNames(keyIds(k)))}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="share" class="add">👥 一起吃（分攤）</button></div></div>
       ${isS ? `<div class="shareHint">現在點的品項由 <b>${esc(shareNames(sIds))}</b> ${sIds.length} 人一起吃，金額平均分攤</div>` : ''}
       ${mine.length ? `<div class="ordMine"><div class="omH">${isS ? `👥 一起吃・${esc(shareNames(sIds))} 已點 <b>${money(mt)}</b>（每人 ${money(mt / sIds.length)}）` : `${esc(mWho(who).icon)} ${esc(mWho(who).name)} 已點 <b>${money(mt)}</b>`}</div>${mine.map(x => `<div class="omR" data-i="${x.id}"><span class="grow">${esc(x.n)}${xTags(x)}</span><span class="muted">${money(x.p)}</span><span class="q"><button data-a="om">−</button><b>${x.q}</b><button data-a="op">＋</button></span></div>`).join('')}</div>` : ''}
       ${C.regs.length > 1 ? `<div class="regBar"><span>📍 區域</span><div class="seg">${C.regs.map(r => `<button data-rg="${esc(r)}" class="${r === rg ? 'on' : ''}">${esc(r)}</button>`).join('')}</div></div>` : ''}
       ${all.length ? `<div class="searchBox" style="margin:.2rem 0 .5rem"><input id="oQ" type="search" placeholder="搜尋品項…" value="${esc(q)}"></div>${cats.length > 1 ? `<div class="chipRow ordCats"><button class="chip ${cat ? '' : 'on'}" data-cat="">全部</button>${cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}` : ''}
       <div class="ordList">${L.length ? (() => { let lc = ''; return L.map(o => { const h = o.c !== lc ? `<div class="olC">${esc(o.c)}</div>` : ''; lc = o.c;
-          const oi = L.indexOf(o); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
+          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
         : `<div class="empty" style="padding:1.2rem">${!P ? (m.pname ? '這家店不在收藏裡，可以用下面的「自訂品項」輸入' : '還沒有選店家，可以用下面的「自訂品項」輸入') : !(P.menu || []).length ? '這家店還沒有菜單表格<br><span class="small">到收藏打開店家，用「✨ Gemini 辨識」或「🤖 Claude 辨識」建立菜單；或用下面的「自訂品項」</span>' : '找不到符合的品項'}</div>`}</div>
       <div class="ordCus"><div class="lbl">自訂品項（菜單沒有的，會記住下次可以直接點）</div><div class="row" style="gap:.4rem"><input id="cN" placeholder="品名" maxlength="30" class="grow"><input id="cP" placeholder="單價" inputmode="decimal" style="width:5.5rem"><button class="btn sm pri" data-a="cusAdd">加入</button></div></div>`;
     $('#oTot', sh.foot).innerHTML = `這餐 ${m.items.reduce((s, x) => s + x.q, 0)} 份 · <b>${money(tot)}</b>`;
@@ -413,6 +450,7 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.oi != null) { const o = LIST[+b.dataset.oi], v = o && o.v[+b.dataset.vi]; if (!v) return;
       if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(r.swap ? (o.full || o.n).replace(r.swap.from, r.swap.to) : o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
     else if (b.dataset.a === 'newWho') editMealCfg('people', null, u => { if (u) who = u.id; draw(); });
+    else if (b.dataset.a === 'rv') { buzz(10); openReviews(P.id, {tab: 'sum'}); }
     else if (b.dataset.a === 'share') { const ids = await pickShare(who.startsWith('S:') ? keyIds(who) : [who].filter(Boolean)); if (ids) { who = 'S:' + sortIds(ids).join(','); draw(); } }
     else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10); if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
     else if (b.dataset.a === 'cusAdd') { const n = $('#cN', sh.body).value.trim(), p = numP($('#cP', sh.body).value); if (!n) { toast('請輸入品名'); return; }

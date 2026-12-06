@@ -561,7 +561,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
               return `<div class="acOwe">${ks.map(k => { const [a, b] = k.split('>'), via = X.filter(x => (x.for === a && x.by === b) || (x.by === a && x.to === b)); const cp = a === me ? b : b === me ? a : '', pd = cp && r0 ? partSum(r, cp) : 0; return `<div class="owR"><div class="owL"><span class="grow">${esc(aWho(a).name)} → ${esc(aWho(b).name)}</span><b>${money(E[k])}</b></div>${via.length ? `<small class="xfTag">${via.map(x => x.for === a ? `${esc(aWho(x.by).name)}代墊` : `含代 ${esc(aWho(x.for).name)} 還 ${money(x.amt)}`).join('・')}</small>` : ''}${pd ? `<small class="xfTag pp">已先還 ${money(pd)}・還欠 ${money(Math.max(0, r2(E[k] - pd)))}</small>` : ''}${cp && r0 && !(r.settled || {})[cp] ? `<button class="btn sm block ppBtn" data-pp="${cp}">💵 部分還款</button>` : ''}</div>`; }).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>
                 ${X.length ? `<div class="xfL">${X.map(x => `<div class="xfR"><span class="grow">🔁 ${esc(aWho(x.by).name)} 幫 ${esc(aWho(x.for).name)} 還 ${esc(aWho(x.to).name)} <b>${money(x.amt)}</b><small>${esc((x.d || '').replace(/-/g, '/'))}</small></span><button class="btn sm" data-unx="${x.id}">還原</button></div>`).join('')}</div>` : ''}
                 ${nd >= 2 ? '<button class="btn sm block xfBtn" data-a="xfer">🔁 代還款（幫別人還）</button>' : ''}`; })()}` : ''}</div>` : ''}
-        ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
+        ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
       sh.body.scrollTop = top; $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); }); };
     draw();
     const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = n.value.replace(/\s+$/, ''); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); };
@@ -804,7 +804,7 @@ function billToAccRec(b, k) {
   const c = billCalc(b), me = accMe(), tot = r2(c.total != null ? c.total : c.computed), per = c.per, ids = pOrder(Object.keys(per));
   let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && Math.abs(diff) < 1 + split.length) { const tg = split.find(x => x.p === me) || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額算在自己身上 */
   if (split.length === 1 && split[0].p === me) split = [];
-  const items = (b.items || []).map(x => ({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}));
+  const items = (b.items || []).map(x => Object.assign({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}, x.o ? {o: x.o} : {}));
   const note = accNoteFromBill(b);
   return {id: 'r' + uid(), d: k, t: b.time || '', type: 'out', amt: tot, cat: accGuessCat(b), acct: (DB.acc.accts[0] || {}).id || '', note, payee: billStore(b) || '', payer: me, split, items, imgs: [], src: {bill: b.id}, inv: b.inv || ''};
 }
@@ -1579,6 +1579,11 @@ async function accUpload(fs0, p) {
   editBill(b, {detached: true, onDone: async bb => { if (!(bb.items || []).length && !(bb.fees || []).length) { for (const id of bb.imgs || []) imgDel(id); return; }
     const x = billToAccRec(bb, k); x.bill = bb; x.imgs = (bb.imgs || []).slice(); const r = await accEdit(null, x); if (!r) for (const id of x.imgs) if (!DB.acc.recs.some(rr => (rr.imgs || []).includes(id))) imgDel(id); }}); }
 /* v3.52.2：以前的明細備註重新整理（組合價只寫組合價、折扣寫出方式、括號用半形）；備註後面自己加的文字保留 */
+/* v3.62：以前從日常點餐記成的帳，品名後面的「(XXL，去冰，無糖)」搬到備註欄（一個一個用「，」分開） */
+function mealNoteFix62() { if (DB.scfg.mealO62) return; let n = 0;
+  const fix = x => { if (!x || x.o) return; const m = String(x.n || '').match(/^(.+?)\(([^()]+)\)$/); if (!m) return; x.n = m[1].trim(); x.o = m[2].split(/[，,]/).map(t => t.trim()).filter(Boolean).join('，'); n++; };
+  (DB.acc.recs || []).forEach(r => { if (!(r.src && r.src.meal)) return; ((r.bill && r.bill.items) || []).forEach(fix); (r.items || []).forEach(fix); });
+  if (n) saveAcc(); DB.scfg.mealO62 = 1; saveScfg(); return n; }
 function noteFix52() { if (DB.scfg.noteFix52) return; let n = 0;
   (DB.acc && DB.acc.recs || []).forEach(r => { if (!r.note) return; let t = r.note;
     if (r.bill && (r.bill.items || []).length && /^🏪 /.test(t) && /合計：/.test(t)) { const lines = t.split('\n'), k = lines.findIndex(x => /^合計：/.test(x)); if (k >= 0) { const head = noteParen(accNoteFromBill(r.bill)); t = [head].concat(lines.slice(k + 1)).join('\n'); } }
