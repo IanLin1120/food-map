@@ -1884,3 +1884,9 @@ body.amFullOn #accMList{display:none}
 .rvEq{color:var(--olive);font-weight:900;margin:0 .35rem}
 .rvGL{border-top:1px solid var(--border-soft);padding:.55rem .6rem .65rem;display:flex;flex-direction:column;gap:.55rem;background:var(--surface-2)}
 .rvG .rvIt{background:var(--surface-3)}
+.lgDay{font-size:.78rem;font-weight:800;color:var(--muted);margin:.7rem 0 .35rem}
+.lgR{padding:.55rem .7rem;margin-bottom:.45rem}.lgR.k-del{border-left:3px solid var(--danger)}.lgR.k-add{border-left:3px solid var(--olive)}.lgR.k-mod{border-left:3px solid #d08a1e}.lgR.k-acct{border-left:3px solid #5d7f86}
+.lgH{display:flex;align-items:flex-start;gap:.5rem}.lgI{flex:none}.lgH b{font-size:.84rem;overflow-wrap:anywhere;line-height:1.4}.lgH small{display:block;font-size:.7rem;color:var(--muted)}
+.lgL{margin:.3rem 0 .1rem;padding-left:1.1rem;font-size:.78rem;line-height:1.55;color:var(--text-2)}.lgR .btn{margin-top:.4rem}
+.hcBox{padding:.65rem .75rem;margin-bottom:.8rem}.hcBox.ok{border-left:3px solid var(--olive)}.hcBox.bad{border-left:3px solid var(--danger)}.hcBox>b{font-size:.88rem;display:block}
+.hcR{display:flex;align-items:center;gap:.5rem;width:100%;border:0;border-top:1px solid var(--border-soft);background:none;padding:.5rem 0 .4rem;margin-top:.4rem;font:inherit;color:inherit;text-align:left}.hcR b{font-size:.82rem;display:block}.hcR small{display:block;font-size:.74rem;color:var(--danger);line-height:1.45}.hcR i{font-style:normal;color:var(--muted)}

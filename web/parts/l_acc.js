@@ -79,7 +79,63 @@ function nameIcon(title, o, opts = {}) {
     setTimeout(() => { const i = $('#niN', sh.body); if (i && !o.n) i.focus(); }, 250); });
 }
 const Acc = {ym: null, day: null, sym: null, statOpen: ''};
-const saveAcc = debounce(() => { IDB.put('kv', 'acc', DB.acc).catch(saveErr); accWidgetPush(); }, 200);
+const saveAcc = debounce(() => { try { accLogDiff(); } catch (e) {} IDB.put('kv', 'acc', DB.acc).catch(saveErr); accWidgetPush(); }, 200);
+/* ---------- 📜 異動紀錄：每次存檔前後比對，記下新增、修改、刪除了哪一筆、改了什麼（帳戶餘額也是） ----------
+   DB.acc.log = [{t, k: add|mod|del|acct, id, s: 說明, b: 修改前, a: 修改後}]，最多留 3000 筆 */
+let accSnapR = null, accSnapA = null;
+function accSnap() { if (!DB.acc) return; accSnapR = new Map(DB.acc.recs.map(r => [r.id, JSON.stringify(r)])); accSnapA = new Map(DB.acc.accts.map(a => [a.id, JSON.stringify(a)])); }
+const logAcctTxt = r => { if (!r) return ''; const a = accAcct(r.acct), f = a && a.kind === 'pay' ? accAcct(r.fund || a.fund) : null; return a ? a.n + (f ? `（${f.n}）` : '') : ''; };
+const logRecTxt = r => `${(r.d || '').slice(5).replace('-', '/')} ${r.payee || String(r.note || '').split('\n')[0].slice(0, 20) || accCat(r).n}　${{out: '支出', in: '收入', tr: '轉帳', loss: '遺失'}[r.type] || ''} ${money(r.amt)}`;
+function logDiff(b, a) { const L = [], f = (n, x, y) => { if (String(x || '') !== String(y || '')) L.push(`${n}：${x || '（空）'} → ${y || '（空）'}`); };
+  f('日期', b.d, a.d); f('時間', b.t, a.t); f('金額', b.amt != null ? money(b.amt) : '', a.amt != null ? money(a.amt) : ''); f('類型', b.type, a.type); f('商家', b.payee, a.payee);
+  f(b.type === 'tr' ? '轉出帳戶' : '帳戶', logAcctTxt(b), logAcctTxt(a)); if (b.type === 'tr' || a.type === 'tr') f('轉入帳戶', acctName(b.to), acctName(a.to));
+  f('類別', b.cat ? accCat(b).n : '', a.cat ? accCat(a).n : ''); f('誰付的錢', b.payer ? aWho(b.payer).name : '', a.payer ? aWho(a.payer).name : '');
+  const sp = r => (r.split || []).map(s => aWho(s.p).name + ' ' + s.amt).join('、'); f('分帳', sp(b), sp(a));
+  const st = r => Object.keys(r.settled || {}).map(p => aWho(p).name).join('、'); f('已結清', st(b), st(a));
+  const pt = r => Object.keys(r.part || {}).map(p => aWho(p).name + ' 已還 ' + partSum(r, p)).join('、'); f('部分還款', pt(b), pt(a));
+  const xf = r => (r.xfer || []).map(x => `${aWho(x.by).name}代${aWho(x.for).name}還${x.amt}`).join('、'); f('代還款', xf(b), xf(a));
+  if (String(b.note || '') !== String(a.note || '')) L.push('備註／消費明細有修改'); if (JSON.stringify(b.items || []) !== JSON.stringify(a.items || [])) L.push('品項有修改');
+  if ((b.imgs || []).length !== (a.imgs || []).length || (b.files || []).length !== (a.files || []).length) L.push('圖片・檔案有修改');
+  return L; }
+function accLogDiff() { if (!DB.acc) return; if (!accSnapR) { accSnap(); return; } const log = DB.acc.log = DB.acc.log || [], now = Date.now(), seen = new Set();
+  DB.acc.recs.forEach(r => { seen.add(r.id); const j = JSON.stringify(r), o = accSnapR.get(r.id); if (o === j) return;
+    if (o == null) log.push({t: now, k: 'add', id: r.id, s: logRecTxt(r) + (logAcctTxt(r) ? '・' + logAcctTxt(r) : '') + (r.type === 'tr' && r.to ? ' → ' + acctName(r.to) : '')});
+    else { const b = JSON.parse(o), L = logDiff(b, r); if (L.length) log.push({t: now, k: 'mod', id: r.id, s: logRecTxt(r), L}); } });
+  accSnapR.forEach((o, id) => { if (!seen.has(id)) { const b = JSON.parse(o); log.push({t: now, k: 'del', id, s: logRecTxt(b) + (logAcctTxt(b) ? '・' + logAcctTxt(b) : ''), b: o}); } });
+  const seenA = new Set(); DB.acc.accts.forEach(a => { seenA.add(a.id); const j = JSON.stringify(a), o = accSnapA.get(a.id); if (o === j) return;
+    if (o == null) { log.push({t: now, k: 'acct', id: a.id, s: `新增帳戶「${a.n}」`, L: [`期初餘額 ${money(+a.bal0 || 0)}`]}); return; } const b = JSON.parse(o), L = [];
+    if (b.n !== a.n) L.push(`名稱：${b.n} → ${a.n}`); if (r2(+b.bal0 || 0) !== r2(+a.bal0 || 0)) L.push(`調整餘額：${r2((+a.bal0 || 0) - (+b.bal0 || 0)) > 0 ? '+' : ''}${money(r2((+a.bal0 || 0) - (+b.bal0 || 0)))}（目前餘額 ${money(acctBal(a))}）`); if (b.kind !== a.kind) L.push(`種類：${(AK[b.kind] || [b.kind])[0]} → ${(AK[a.kind] || [a.kind])[0]}`); if ((b.fund || '') !== (a.fund || '')) L.push(`扣款帳戶：${acctName(b.fund) || '（無）'} → ${acctName(a.fund) || '（無）'}`);
+    if (L.length) log.push({t: now, k: 'acct', id: a.id, s: `帳戶「${a.n}」`, L}); });
+  accSnapA.forEach((o, id) => { if (!seenA.has(id)) log.push({t: now, k: 'acct', id, s: `刪除帳戶「${JSON.parse(o).n}」`, L: []}); });
+  if (log.length > 2000) log.splice(0, log.length - 2000); accSnap(); }
+/* 🩺 帳務檢查：找出會讓餘額算錯的紀錄 */
+function accHealth() { const I = [], has = id => !!accAcct(id), me = accMe();
+  DB.acc.recs.forEach(r => { const t = logRecTxt(r);
+    if ((r.type === 'out' || r.type === 'in' || r.type === 'loss') && (r.payer || me) === me && !r.acct) I.push({r, t, m: '沒有選帳戶，這筆錢不會從任何帳戶扣（或存進任何帳戶）'});
+    else if (r.type === 'out' && (r.payer || me) !== me) { /* 別人付的，不會動到我的帳戶 */ }
+    else if (r.acct && !has(r.acct)) I.push({r, t, m: '用的帳戶已經被刪掉了，這筆不會算進任何帳戶'});
+    else if (r.acct && accAcct(r.acct).kind === 'pay' && !realAcct(r.acct, r.fund)) I.push({r, t, m: `「${accAcct(r.acct).n}」還沒設定綁定扣款帳戶，這筆錢不會從任何帳戶扣`});
+    if (r.type === 'tr') { if (r.to && !has(r.to)) I.push({r, t, m: '轉入的帳戶已經被刪掉了'}); if (!r.settle && !r.partOf && r.acct && r.to && realAcct(r.acct) === realAcct(r.to)) I.push({r, t, m: '轉出和轉入是同一個帳戶'}); if (r.settle && !DB.acc.settles.some(x => x.id === r.settle)) I.push({r, t, m: '這是對帳產生的轉帳，但那次結清紀錄已經不見了'}); }
+    if (r.type === 'out' && (r.split || []).length) { const sm = r2(r.split.reduce((a, x) => a + (+x.amt || 0), 0)); if (Math.abs(sm - (+r.amt || 0)) > 0.5) I.push({r, t, m: `分帳加起來 ${money(sm)}，和金額 ${money(r.amt)} 不一樣`}); }
+    Object.keys(r.part || {}).forEach(p => { if (partSum(r, p) > Math.abs(accOwe0(r, p)) + 0.5) I.push({r, t, m: `${aWho(p).name} 的部分還款比原本欠的還多`}); }); });
+  return I; }
+/* 看異動紀錄（可以只看某個帳戶）；刪掉的紀錄可以復原 */
+function accLogView(acctId) { const sh = sheet({title: acctId ? '📜 異動紀錄・' + (accAcct(acctId) || {}).n : '📜 異動紀錄', full: true}); let q = '';
+  const inv = e => { if (!acctId) return true; if (e.k === 'acct') return e.id === acctId; const js = [e.a, e.b].filter(Boolean).map(x => { try { return JSON.parse(x); } catch (er) { return null; } }).filter(Boolean); const cur = DB.acc.recs.find(r => r.id === e.id); if (cur) js.push(cur);
+    return js.some(r => realAcct(r.acct, r.fund) === acctId || r.acct === acctId || r.to === acctId); };
+  const draw = () => { const L = (DB.acc.log || []).filter(inv).filter(e => !q || (e.s + ' ' + (e.L || []).join(' ')).includes(q)).slice().reverse(), G = []; L.forEach(e => { const k = ymd(new Date(e.t)); let g = G[G.length - 1]; if (!g || g.k !== k) G.push(g = {k, L: []}); g.L.push(e); });
+    const H = acctId ? [] : accHealth();
+    sh.body.innerHTML = (acctId ? '' : `<div class="hcBox card ${H.length ? 'bad' : 'ok'}"><b>🩺 帳務檢查：${H.length ? `找到 ${H.length} 筆可能讓餘額算錯的紀錄` : '沒有發現問題 👍'}</b>${H.slice(0, 30).map(h => `<button class="hcR" data-open="${h.r.id}"><span class="grow"><b>${esc(h.t)}</b><small>${esc(h.m)}</small></span><i>›</i></button>`).join('')}</div>`) + `<div class="small muted" style="margin-bottom:.6rem">每一次新增、修改、刪除記帳，和調整帳戶餘額，都會記在這裡（從 v3.64 開始記錄）。刪掉的紀錄可以按「復原」。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="lgQ" type="search" placeholder="搜尋商家、金額…" value="${esc(q)}"></div>`
+      + (G.length ? G.map(g => `<div class="lgDay">${+g.k.slice(5, 7)}/${+g.k.slice(8, 10)}（${'日一二三四五六'[ymdDate(g.k).getDay()]}）</div>` + g.L.map(e => { const ic = {add: '➕', mod: '✏️', del: '🗑️', acct: '🏦'}[e.k], tm = new Date(e.t), hh = String(tm.getHours()).padStart(2, '0') + ':' + String(tm.getMinutes()).padStart(2, '0'), gone = e.k === 'del' && !DB.acc.recs.some(r => r.id === e.id);
+        return `<div class="lgR card k-${e.k}"><div class="lgH"><span class="lgI">${ic}</span><span class="grow"><b>${{add: '新增', mod: '修改', del: '刪除', acct: '帳戶'}[e.k]}・${esc(e.s)}</b><small>${hh}</small></span></div>${(e.L || []).length ? `<ul class="lgL">${e.L.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+          ${gone ? `<button class="btn sm block" data-undel="${e.t}|${e.id}">↩ 復原這筆</button>` : e.k !== 'acct' && DB.acc.recs.some(r => r.id === e.id) ? `<button class="btn sm block" data-open="${e.id}">打開這筆 ›</button>` : ''}</div>`; }).join('')).join('') : '<div class="empty">還沒有異動紀錄</div>'); };
+  draw();
+  sh.body.addEventListener('input', debounce(e => { if (e.target.id !== 'lgQ') return; q = e.target.value.trim(); const pos = e.target.selectionStart; draw(); const i = $('#lgQ', sh.body); i.focus(); try { i.setSelectionRange(pos, pos); } catch (er) {} }, 300));
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-undel],[data-open]'); if (!b) return; buzz(10);
+    if (b.dataset.open) { const r = DB.acc.recs.find(x => x.id === b.dataset.open); if (r) { await accEdit(r); draw(); } return; }
+    const [t, id] = b.dataset.undel.split('|'), en = (DB.acc.log || []).find(x => String(x.t) === t && x.id === id); if (!en || !en.b) return; const r = JSON.parse(en.b);
+    if (!await ask(`復原這筆紀錄？\n${logRecTxt(r)}`, '復原')) return; DB.acc.recs.push(r); saveAcc(); renderAcc(); if (curTab === 'AccA') renderAccAsset(); toast('↩ 已復原'); draw(); }); }
+
 /* 桌面小工具、通知欄：把本月支出、收入、今天支出交給 App 顯示 */
 function accWidgetPush() {
   if (!(IS_APP && NB.widgetData) || !DB.acc) return;
@@ -872,15 +928,15 @@ async function accAssetClick(e) {
 function editAcct(a) {
   if (!a) return; let kind = a.kind, pf = a.payFrom || '', fund = a.fund || '', ic = a.i, logo = a.logo || '';
   const sh = sheet({title: '編輯帳戶', full: true, foot: '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button><button class="btn pri" data-a="ok">儲存</button>'});
-  const flows = DB.acc.recs.filter(r => acctFlow(r, a.id)).sort(recSort), payUse = DB.acc.recs.filter(r => r.acct === a.id).sort(recSort);
+  let flows = [], payUse = [], bal0Shown = null; const reload = () => { flows = DB.acc.recs.filter(r => acctFlow(r, a.id)).sort(recSort); payUse = DB.acc.recs.filter(r => r.acct === a.id).sort(recSort); }; reload();
   /* 收支明細依月份分組，可以收合；預設只打開最新的月份 */
   const moOpen = new Set(); { const f = (flows[0] || payUse[0]); if (f) moOpen.add(f.d.slice(0, 7)); }
-  const draw = () => { const cur = acctBal(a); sh.body.innerHTML = `<div class="niRow"><button class="niIc" data-a="ic">${aIco({i: ic, logo, kind})}<small>換圖示</small></button><div class="field grow" style="margin:0"><label>名稱</label><input id="eaN" value="${esc(a.n)}"></div></div>
+  const draw = () => { const cur = acctBal(a); bal0Shown = String(cur); sh.body.innerHTML = `<div class="niRow"><button class="niIc" data-a="ic">${aIco({i: ic, logo, kind})}<small>換圖示</small></button><div class="field grow" style="margin:0"><label>名稱</label><input id="eaN" value="${esc(a.n)}"></div></div>
     <div class="lbl">種類</div><div class="dkSeg acKind">${Object.entries(AK).map(([k, [n, i]]) => `<button data-k="${k}" class="${kind === k ? 'on' : ''}"><span>${i}</span><b>${n}</b></button>`).join('')}</div>
     ${kind === 'pay' ? `<div class="lbl" style="margin-top:.8rem">綁定哪個帳戶扣款（記帳時預設從這裡扣）</div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'card' || x.kind === 'stored').map(x => `<button data-fd="${x.id}" class="${fund === x.id ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('') || '<span class="muted small">先新增銀行、信用卡或儲值帳戶</span>'}</div>`
       : `<div class="field" style="margin-top:.8rem"><label>目前餘額${kind === 'card' ? '（信用卡欠款請填負數，例如 -3500）' : ''}</label><input id="eaB" value="${cur}" inputmode="decimal"></div>`}
     ${kind === 'card' ? `<div class="field"><label>每月幾號還款（1～28）</label><input id="eaD" value="${a.payDay || ''}" inputmode="numeric" placeholder="例如 5"></div><div class="lbl">從哪個帳戶自動扣款還款</div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank').map(x => `<button data-pf="${x.id}" class="${pf === x.id ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('') || '<span class="muted small">先在「銀行」新增帳戶</span>'}</div>` : ''}
-    <div class="lbl" style="margin-top:1rem">${kind === 'pay' ? '用這個付款方式的紀錄' : '收支明細'}</div>${(() => { const L = kind === 'pay' ? payUse : flows, val = r => kind === 'pay' ? -(+r.amt || 0) : acctFlow(r, a.id); if (!L.length) return '<div class="card"><div class="empty" style="padding:.8rem">還沒有紀錄</div></div>';
+    <div class="lbl" style="margin-top:1rem">${kind === 'pay' ? '用這個付款方式的紀錄' : '收支明細'}</div><button class="btn sm block" data-a="alog" style="margin-bottom:.5rem">📜 這個帳戶的異動紀錄</button>${(() => { const L = kind === 'pay' ? payUse : flows, val = r => kind === 'pay' ? -(+r.amt || 0) : acctFlow(r, a.id); if (!L.length) return '<div class="card"><div class="empty" style="padding:.8rem">還沒有紀錄</div></div>';
       const G = []; L.forEach(r => { const k = r.d.slice(0, 7); let g = G[G.length - 1]; if (!g || g.k !== k) G.push(g = {k, L: []}); g.L.push(r); }); const allOpen = G.every(g => moOpen.has(g.k));
       return `<div class="moBar"><span class="muted small">共 ${L.length} 筆・${G.length} 個月</span><button class="btn sm" data-a="moAll">${allOpen ? '⊟ 全部收合' : '⊞ 全部展開'}</button></div>` + G.map(g => { const op = moOpen.has(g.k), inn = g.L.reduce((t, r) => t + Math.max(0, val(r)), 0), out = g.L.reduce((t, r) => t + Math.min(0, val(r)), 0);
         return `<div class="moG card ${op ? 'on' : ''}"><button class="moH" data-mo="${g.k}"><b>${op ? '▾' : '▸'} ${+g.k.slice(0, 4)}年${+g.k.slice(5)}月</b><small>${g.L.length} 筆</small><span class="grow"></span>${inn ? `<em class="pos">+${money(inn)}</em>` : ''}${out ? `<em class="neg">${money(out)}</em>` : ''}</button>
@@ -890,14 +946,15 @@ function editAcct(a) {
   sh.body.onclick = async e => { const t = e.target.closest('button'); if (!t) return; buzz(8); keepN();
     if (t.dataset.mo) { const k = t.dataset.mo; moOpen.has(k) ? moOpen.delete(k) : moOpen.add(k); }
     else if (t.dataset.a === 'moAll') { const ks = [...new Set((kind === 'pay' ? payUse : flows).map(r => r.d.slice(0, 7)))], all = ks.every(k => moOpen.has(k)); ks.forEach(k => all ? moOpen.delete(k) : moOpen.add(k)); }
-    else if (t.dataset.rid) { const r = DB.acc.recs.find(x => x.id === t.dataset.rid); if (r) accEdit(r); return; }
+    else if (t.dataset.rid) { const r = DB.acc.recs.find(x => x.id === t.dataset.rid); if (!r) return; await accEdit(r); if (!document.body.contains(sh.body)) return; reload(); const bb = $('#eaB', sh.body), edited = bb && bb.value !== bal0Shown; draw(); if (edited && a._b != null && $('#eaB', sh.body)) $('#eaB', sh.body).value = a._b; return; }   /* 改完那筆記帳回來：明細和目前餘額重新計算（沒手動改過餘額就用新的） */
+    else if (t.dataset.a === 'alog') { accLogView(a.id); return; }
     else if (t.dataset.a === 'ic') { const v = await iconPick(ic, 'fin'); if (v) { ic = v; logo = ''; } }
     else if (t.dataset.k) kind = t.dataset.k; else if (t.dataset.pf) pf = t.dataset.pf; else if (t.dataset.fd) fund = t.dataset.fd; else return;
     draw(); if (a._n != null) $('#eaN', sh.body).value = a._n; if (a._b != null && $('#eaB', sh.body)) $('#eaB', sh.body).value = a._b; if (a._d != null && $('#eaD', sh.body)) $('#eaD', sh.body).value = a._d; };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); keepN(); delete a._n; delete a._b; delete a._d;
     if (b.dataset.a === 'del') { const used = DB.acc.recs.some(r => r.acct === a.id || r.to === a.id); if (!await ask(used ? `「${a.n}」已經有記帳紀錄，刪除帳戶後那些紀錄會變成沒有帳戶，確定嗎？` : `刪除「${a.n}」？`, '刪除', true)) return; DB.acc.accts = DB.acc.accts.filter(x => x !== a); saveAcc(); sh.close(); renderAccAsset(); return; }
     const nm = $('#eaN', sh.body).value.trim(); if (!nm) { toast('請輸入名稱'); return; } a.n = nm.slice(0, 16); a.i = ic || AK[kind][1]; a.logo = logo; a.kind = kind;
-    if (kind === 'pay') { a.fund = fund; a.bal0 = 0; } else { const want = parseFloat(String($('#eaB', sh.body).value).replace(/[^\d.\-]/g, '')); if (!isNaN(want)) a.bal0 = r2((+a.bal0 || 0) + want - acctBal(a)); }
+    if (kind === 'pay') { a.fund = fund; a.bal0 = 0; } else { const want = parseFloat(String($('#eaB', sh.body).value).replace(/[^\d.\-]/g, '')); const bbv = $('#eaB', sh.body).value; if (!isNaN(want) && bbv.trim() !== bal0Shown && Math.abs(want - acctBal(a)) > 0.004) a.bal0 = r2((+a.bal0 || 0) + want - acctBal(a)); }   /* 只有手動改了「目前餘額」才調整，避免畫面上的舊數字蓋掉 */
     if (kind === 'card') { a.payDay = Math.max(0, Math.min(28, parseInt($('#eaD', sh.body).value) || 0)); a.payFrom = pf; }
     saveAcc(); sh.close(); renderAccAsset(); toast('✅ 已儲存'); };
 }
@@ -1265,6 +1322,7 @@ function renderAccCfg() {
       <button class="setR" data-a="opt" style="width:100%;text-align:left"><span class="gRi">🧭</span><div class="t"><b>非必要消費</b><small>分析頁「必要／非必要」用</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>商家・帳戶・常用</h3><div class="setC"><button class="setR" data-a="phones" style="width:100%;text-align:left"><span class="gRi">📱</span><div class="t"><b>我的手機號碼</b><small>${(DB.acc.phones || []).length ? `已記 ${(DB.acc.phones || []).length} 支號碼` : "電信帳單遮住的門號用這裡對出完整號碼"}</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="payees" style="width:100%;text-align:left"><span class="gRi">🏪</span><div class="t"><b>商家／對象名稱</b><small>${DB.acc.payees.length ? DB.acc.payees.length + ' 個・' : ''}例如台灣自來水公司，各自歸到分類</small></div><span class="chev">›</span></button>
+      <button class="setR" data-a="alogAll" style="width:100%;text-align:left"><span class="gRi">📜</span><div class="t"><b>異動紀錄</b><small>每一次新增、修改、刪除記帳和調整餘額</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="accts" style="width:100%;text-align:left"><span class="gRi">🏦</span><div class="t"><b>帳戶</b><small>${DB.acc.accts.length} 個・現金、銀行、信用卡、行動支付</small></div><span class="chev">›</span></button>
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>匯出</h3><div class="setC"><button class="setR" data-a="csv" style="width:100%;text-align:left"><span class="gRi">📤</span><div class="t"><b>匯出 CSV</b><small>依日期匯出消費和資產明細</small></div><span class="chev">›</span></button></div></div>
@@ -1284,6 +1342,7 @@ async function accCfgClick(e) {
   if (t.dataset.me) { DB.acc.me = t.dataset.me; saveAcc(); renderAccCfg(); return; }
   if (t.dataset.unlink) { const k = t.dataset.unlink, a = accSameName(k); if (!await ask(`取消「${a ? a.name : (DB.acc.sameN || {})[k] || ''}」＝「${aWho(k).name}」？\n已經併在一起的紀錄不會拆開，之後從分帳匯入的才會分開算。`, '取消連結', true)) return; buzz(15); accUnlink(k); renderAccCfg(); return; }
   if (a === 'billCfg') { openShopSettings(); return; }
+  if (a === 'alogAll') { accLogView(); return; }
   if (a === 'phones') { phoneManage(); return; }
   if (a === 'oldBillBtn') { S.accOldBill = !S.accOldBill; saveS(); buzz(15); const w = t.querySelector('.sw2'); if (w) w.classList.toggle('on', !!S.accOldBill); toast(S.accOldBill ? '已顯示「從以前的分帳帶入」按鈕' : '已隱藏「從以前的分帳帶入」按鈕'); return; }
   if (a === 'people') { await accPeopleEdit(); renderAccCfg(); return; }
