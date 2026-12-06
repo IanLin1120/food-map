@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.59.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.60.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1877,6 +1877,12 @@ body.amFullOn #accMList{display:none}
 .xfTag{display:block;font-size:.7rem;color:var(--olive);font-weight:700}
 .xfL{display:flex;flex-direction:column;gap:.35rem;margin-top:.5rem}.xfR{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border:1px dashed var(--border);border-radius:8px;font-size:.82rem}.xfR small{display:block;color:var(--muted);font-size:.7rem}.xfR .btn{flex:none;white-space:nowrap}
 .xfBtn{margin-top:.55rem}.xfPrev{padding:.6rem .7rem;font-size:.85rem;line-height:1.6;margin-top:.3rem}
+.acStP{font-size:.74rem;color:var(--olive);font-weight:700;margin:.15rem 0 .1rem}.acStP b{color:var(--accent-2)}
+.ppHead{padding:.75rem .8rem;margin-bottom:.7rem}.ppHead>small{display:block;color:var(--muted);font-size:.76rem}
+.ppNums{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.55rem;text-align:center}.ppNums span{display:flex;flex-direction:column;background:var(--surface-2);border-radius:8px;padding:.45rem .2rem}.ppNums small{font-size:.68rem;color:var(--muted);font-weight:700}.ppNums b{font-size:.98rem}
+.ppL{display:flex;flex-direction:column;gap:.35rem;margin-bottom:.4rem}.ppR{display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;border:1px solid var(--border-soft);border-radius:8px;background:var(--surface)}.ppR small{display:block;font-size:.72rem;color:var(--muted)}.ppR .btn{flex:none}
+.ppIn{display:flex;gap:.45rem}.ppIn input{flex:1;min-width:0}.ppIn .btn{flex:none;white-space:nowrap}
+.acOwe .ppBtn{margin:.25rem 0 .1rem;display:inline-flex}
 </style>
 </head>
 <body>
@@ -4339,7 +4345,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.59.0';
+const APP_VERSION = '3.60.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9379,16 +9385,45 @@ const realAcct = (id, fund) => { const a = accAcct(id); if (a && a.kind === 'pay
 const firstCat = ty => { const p = DB.acc.cats[ty][0]; return p ? ((p.subs || [])[0] || p).id : ''; };
 const r2 = n => Math.round(n * 100) / 100;
 /* 一筆分帳裡「誰欠誰多少」：每個人欠付錢的人自己那份；再套上代還款（r.xfer）
-   代還款 {by: 因因, for: 安安, to: 小胖弟, amt}：因因 幫 安安 還給 小胖弟 → 安安 不欠 小胖弟、改成 安安 欠 因因 */
+   代還款 {by: A, for: B, to: C, amt}：A 幫 B 還給 C → B 不欠 C、改成 B 欠 A */
 function accEdges(r) { const E = {}, payer = r.payer || accMe();
   const add = (a, b, v) => { v = r2(+v || 0); if (!v || a === b) return; const k2 = b + '>' + a; if (E[k2]) { const m = Math.min(E[k2], v); E[k2] = r2(E[k2] - m); v = r2(v - m); if (E[k2] < 0.005) delete E[k2]; } if (v > 0.004) E[a + '>' + b] = r2((E[a + '>' + b] || 0) + v); };
   (r.split || []).forEach(s => { if (s.p !== payer) add(s.p, payer, s.amt); });
   (r.xfer || []).forEach(x => { add(x.to, x.for, x.amt); add(x.by, x.to, x.amt); add(x.for, x.by, x.amt); });
   return E; }
-function accOwe(r, p) {
+/* 原本欠多少（還沒扣部分還款）：正數＝p 欠我，負數＝我欠 p */
+function accOwe0(r, p) {
   if (r.type !== 'out' || !(r.split || []).length) return 0; const me = accMe(), E = accEdges(r);
   return r2((E[p + '>' + me] || 0) - (E[me + '>' + p] || 0));
 }
+/* 部分還款 r.part = {人: [{id, d, amt, rec}]}：扣掉已經先還的，剩下的才是還欠多少 */
+const partSum = (r, p) => r2(((r.part || {})[p] || []).reduce((s, x) => s + (+x.amt || 0), 0));
+function accOwe(r, p) { const o = accOwe0(r, p); if (!o) return 0; const pd = partSum(r, p); if (!pd) return o; return o > 0 ? r2(Math.max(0, o - pd)) : r2(Math.min(0, o + pd)); }
+/* 一筆欠款先還一部分：記下哪天還了多少、錢進出哪個帳戶，剩下還欠多少 */
+function partPay(rid, p) { const r = DB.acc.recs.find(x => x.id === rid); if (!r) return Promise.resolve(false); const u = aWho(p);
+  return new Promise(res => { let into = '', via = '', d = ymd(new Date()), changed = false;
+    const sh = sheet({title: `💵 部分還款・${u.icon} ${u.name}`, full: true, foot: '<button class="btn pri block" data-a="ok">記下這次還款</button>', onClose() { res(changed); }});
+    const draw = () => { const o0 = accOwe0(r, p), rem = accOwe(r, p), L = (r.part || {})[p] || [], theyOwe = o0 > 0, av = $('#ppA', sh.body) ? $('#ppA', sh.body).value : '';
+      sh.body.innerHTML = `<div class="ppHead card"><b>${esc(r.payee || accCat(r).n)}</b><small>${r.d.replace(/-/g, '/')}・總額 ${money(r.amt)}</small>
+          <div class="ppNums"><span><small>${theyOwe ? `${esc(u.name)} 原本欠我` : `我原本欠 ${esc(u.name)}`}</small><b>${money(Math.abs(o0))}</b></span><span><small>已先還</small><b class="pos">${money(partSum(r, p))}</b></span><span><small>還欠</small><b class="${rem ? 'neg' : 'pos'}">${rem ? money(Math.abs(rem)) : '已還清 ✓'}</b></span></div></div>
+        ${L.length ? `<div class="lbl">還款紀錄</div><div class="ppL">${L.map(x => `<div class="ppR"><span class="grow"><b>${esc(x.d.replace(/-/g, '/'))}</b><small>${theyOwe ? '對方還我' : '我還對方'}${x.acct ? '・' + esc(acctName(x.acct)) : ''}${x.via ? '・' + esc(x.via) : ''}</small></span><b>${money(x.amt)}</b><button class="btn sm" data-del="${x.id}">刪除</button></div>`).join('')}</div>` : ''}
+        ${rem ? `<div class="lbl">這次${theyOwe ? `${esc(u.name)} 還我` : `我還 ${esc(u.name)}`}多少</div><div class="ppIn"><input id="ppA" inputmode="decimal" placeholder="最多 ${Math.abs(rem)}" value="${esc(av)}"><button class="btn" data-a="dt">📅 ${d.slice(5).replace('-', '/')}</button></div>
+          <div class="lbl">${theyOwe ? '錢收進哪個帳戶' : '從哪個帳戶付給他'}<span class="req">必選</span></div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-acct="${x.id}" class="${x.id === into ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}</div>
+          <div class="lbl">${theyOwe ? '對方怎麼付給我的' : '我怎麼付給他的'}（選填）</div><div class="acAccts">${SETTLE_VIA.map(v => `<button data-via="${v}" class="${v === via ? 'on' : ''}">${v}</button>`).join('')}</div>` : '<div class="empty">這筆已經還清了 🎉</div>'}`;
+      sh.foot.classList.toggle('hide', !rem); };
+    draw();
+    sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-acct],[data-via],[data-del],[data-a]'); if (!b) return; buzz(8);
+      if (b.dataset.acct) { into = b.dataset.acct; draw(); return; } if (b.dataset.via) { via = via === b.dataset.via ? '' : b.dataset.via; draw(); return; }
+      if (b.dataset.a === 'dt') { const v = await datePick(d); if (v) { d = v; draw(); } return; }
+      if (b.dataset.del) { const L = r.part[p], x = L.find(y => y.id === b.dataset.del); if (!x || !await ask(`刪除 ${x.d.replace(/-/g, '/')} 這次還款 ${money(x.amt)}？\n（對應的轉帳紀錄也會刪掉）`, '刪除', true)) return;
+        r.part[p] = L.filter(y => y !== x); if (!r.part[p].length) delete r.part[p]; if (!Object.keys(r.part).length) delete r.part; DB.acc.recs = DB.acc.recs.filter(y => y.id !== x.rec); saveAcc(); renderAcc(); changed = true; draw(); toast('已刪除這次還款'); } });
+    sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; const o0 = accOwe0(r, p), rem = accOwe(r, p), a = r2(numP(($('#ppA', sh.body) || {}).value)), theyOwe = o0 > 0;
+      if (!(a > 0)) { toast('請輸入金額'); return; } if (a > Math.abs(rem) + 0.005) { toast(`最多還 ${money(Math.abs(rem))}`); return; } const ac = accAcct(into); if (!ac) { toast(theyOwe ? '請選錢收進哪個帳戶' : '請選從哪個帳戶付'); return; }
+      buzz(20); const now = new Date(), id = 'q' + uid(), left = r2(Math.abs(rem) - a);
+      const tr = {id: 'r' + uid(), d, t: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), type: 'tr', amt: a, acct: theyOwe ? '' : into, to: theyOwe ? into : '', fee: 0, via, partOf: {r: r.id, p, id},
+        note: `💵 部分還款：${theyOwe ? `${u.name} 還我` : `我還 ${u.name}`} ${money(a)}\n${r.d.slice(5).replace('-', '/')} ${r.payee || accCat(r).n}（原本 ${money(Math.abs(o0))}，${left ? '還欠 ' + money(left) : '已還清'}）`};
+      DB.acc.recs.push(tr); r.part = r.part || {}; (r.part[p] = r.part[p] || []).push({id, d, amt: a, rec: tr.id, acct: into, via}); saveAcc(); renderAcc(); changed = true;
+      toast(left ? `✅ 已記下還款 ${money(a)}，還欠 ${money(left)}` : '🎉 已全部還清', 3000); $('#ppA', sh.body) && ($('#ppA', sh.body).value = ''); draw(); }; }); }
 /* 代還款：選誰幫誰還 */
 function xferEdit(r, sp, payer) { const debt = sp.filter(s => s.p !== payer).map(s => s.p);
   return new Promise(res => { let by = debt[0], fo = debt[1], done = false;
@@ -9514,8 +9549,10 @@ function accAutoPay() {
 }
 
 /* ---------- ① 記帳（月曆） ---------- */
+/* 部分還款的轉帳紀錄被刪掉了 → 那次還款也拿掉 */
+function partClean() { const ids = new Set(DB.acc.recs.map(x => x.id)); let ch = false; DB.acc.recs.forEach(r => { if (!r.part) return; Object.keys(r.part).forEach(p => { const L = r.part[p].filter(x => !x.rec || ids.has(x.rec)); if (L.length !== r.part[p].length) { ch = true; if (L.length) r.part[p] = L; else delete r.part[p]; } }); if (!Object.keys(r.part).length) delete r.part; }); if (ch) saveAcc(); }
 function renderAcc() {
-  const box = $('#accBody'); if (!box || !DB.acc) return; accAutoPay(); const now = new Date(); if (!Acc.ym) Acc.ym = [now.getFullYear(), now.getMonth()];
+  const box = $('#accBody'); if (!box || !DB.acc) return; accAutoPay(); partClean(); const now = new Date(); if (!Acc.ym) Acc.ym = [now.getFullYear(), now.getMonth()];
   const [Y, Mo] = Acc.ym, pre = `${Y}-${String(Mo + 1).padStart(2, '0')}`, first = new Date(Y, Mo, 1), nd = new Date(Y, Mo + 1, 0).getDate(), today = ymd(now);
   const mon = DB.acc.recs.filter(r => r.d && r.d.startsWith(pre)), out = mon.reduce((s, r) => s + (r.type === 'out' ? accMine(r) : 0), 0), inc = mon.reduce((s, r) => s + (r.type === 'in' ? +r.amt || 0 : 0), 0);
   const net = {}, trD = {}; mon.forEach(r => { if (r.type !== 'tr') net[r.d] = (net[r.d] || 0) + accSign(r) * accMine(r); else trD[r.d] = 1; });
@@ -9744,7 +9781,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
             <div class="acShares">${sp.map(s => `<div class="acShR"><span>${esc(aWho(s.p).icon)} ${esc(aWho(s.p).name)}</span>${mode === 'custom' ? `<input data-cu="${s.p}" value="${custom[s.p] != null ? custom[s.p] : ''}" inputmode="decimal" placeholder="0">` : `<b>${money(s.amt)}</b>`}</div>`).join('')}</div>
             ${mode === 'custom' && Math.abs(sumSp - A) > 0.01 ? `<div class="blWarn">⚠️ 分攤合計 ${money(sumSp)}，和金額 ${money(A)} 差 ${money(A - sumSp)}</div>` : ''}
             ${(() => { const X = (r.xfer || []).filter(x => x.to === payer && sp.some(s => s.p === x.by) && sp.some(s => s.p === x.for)), E = accEdges({split: sp, payer, xfer: X}), ks = Object.keys(E), nd = sp.filter(s => s.p !== payer).length;
-              return `<div class="acOwe">${ks.map(k => { const [a, b] = k.split('>'), via = X.filter(x => (x.for === a && x.by === b) || (x.by === a && x.to === b)); return `<span>${esc(aWho(a).name)} → ${esc(aWho(b).name)}　<b>${money(E[k])}</b>${via.length ? `<small class="xfTag">${via.map(x => x.for === a ? `${esc(aWho(x.by).name)}代墊` : `含代 ${esc(aWho(x.for).name)} 還 ${money(x.amt)}`).join('・')}</small>` : ''}</span>`; }).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>
+              return `<div class="acOwe">${ks.map(k => { const [a, b] = k.split('>'), via = X.filter(x => (x.for === a && x.by === b) || (x.by === a && x.to === b)); const cp = a === me ? b : b === me ? a : '', pd = cp && r0 ? partSum(r, cp) : 0; return `<span>${esc(aWho(a).name)} → ${esc(aWho(b).name)}　<b>${money(E[k])}</b>${pd ? `<small class="xfTag">已先還 ${money(pd)}・還欠 ${money(Math.max(0, r2(E[k] - pd)))}</small>` : ''}${cp && r0 && !(r.settled || {})[cp] ? `<button class="btn sm ppBtn" data-pp="${cp}">💵 部分還款</button>` : ''}${via.length ? `<small class="xfTag">${via.map(x => x.for === a ? `${esc(aWho(x.by).name)}代墊` : `含代 ${esc(aWho(x.for).name)} 還 ${money(x.amt)}`).join('・')}</small>` : ''}</span>`; }).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>
                 ${X.length ? `<div class="xfL">${X.map(x => `<div class="xfR"><span class="grow">🔁 ${esc(aWho(x.by).name)} 幫 ${esc(aWho(x.for).name)} 還 ${esc(aWho(x.to).name)} <b>${money(x.amt)}</b><small>${esc((x.d || '').replace(/-/g, '/'))}</small></span><button class="btn sm" data-unx="${x.id}">還原</button></div>`).join('')}</div>` : ''}
                 ${nd >= 2 ? '<button class="btn sm block xfBtn" data-a="xfer">🔁 代還款（幫別人還）</button>' : ''}`; })()}` : ''}</div>` : ''}
         ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
@@ -9761,6 +9798,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         else if (k === '.') { if (!/\./.test(expr.split(/[+\-×÷]/).pop() || '')) expr += (expr && !/[+\-×÷]$/.test(expr) ? '' : '0') + '.'; } else if (expr.replace(/[^\d]/g, '').length < 12) expr = (expr === '0' ? '' : expr) + k; draw(); return; }
       if (d.via) { r.via = r.via === d.via ? '' : d.via; draw(); return; }
       if (d.sacct) { const [k, id] = d.sacct.split(':'); r[k] = id; draw(); return; }
+      if (d.pp) { const db = DB.acc.recs.find(x => x.id === r.id); if (!db) return; await partPay(r.id, d.pp); if (db.part) r.part = JSON.parse(JSON.stringify(db.part)); else delete r.part; draw(); return; }
       if (d.a === 'xfer') { const sp2 = shares(), py = r.payer || me; const x = await xferEdit(r, sp2, py); if (x) { r.xfer = (r.xfer || []).concat([x]); toast(`✅ ${aWho(x.for).name} 改成欠 ${aWho(x.by).name} ${money(x.amt)}，按「儲存」才會生效`, 3500); } draw(); return; }
       if (d.unx) { const x = (r.xfer || []).find(y => y.id === d.unx); if (!x) return;
         if (!await ask(`還原這筆代還款？\n${aWho(x.by).name} 幫 ${aWho(x.for).name} 還 ${aWho(x.to).name} ${money(x.amt)}\n\n還原後回到原本的樣子：${aWho(x.for).name} 欠 ${aWho(x.to).name}，不再欠 ${aWho(x.by).name}。`, '還原')) return;
@@ -9879,9 +9917,9 @@ function accSettle(p) {
     sh.foot.classList.remove('hide'); sh.body.innerHTML = undoBar + `<div class="acStH ${T >= 0 ? 'pos' : 'neg'}"><small>${from.replace(/-/g, '/')} ～ ${to.replace(/-/g, '/')}・${L.length} 筆</small><b>${T >= 0 ? `${esc(u.name)} 欠我` : `我欠 ${esc(u.name)}`}</b><strong>${money(Math.abs(T))}</strong>${P.length !== L.length ? `<small>這次勾選 ${P.length} 筆：${TP >= 0 ? '他還我' : '我還他'} <b>${money(Math.abs(TP))}</b></small>` : ''}</div>
       <div class="acRow2"><button class="btn" data-a="from">從 ${from.replace(/-/g, '/')}</button><button class="btn" data-a="to">到 ${to.replace(/-/g, '/')}</button></div>
       <div class="stSel"><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button><button class="btn sm ${from === ymd(new Date()) && to === ymd(new Date()) ? 'pri' : ''}" data-a="today">📅 今日</button><span class="small muted grow">勾選要結清的</span></div>
-      <div class="acStL card">${L.map(r => { const c = accCat(r), o = accOwe(r, p), on = !off.has(r.id), its = (r.items || []).filter(x => (x.ppl || []).includes(p) || (r.payer === p && (x.ppl || []).includes(accMe()))); return `<div class="acStR v2 ${on ? '' : 'dim'}"><button class="acCk2 ${on ? 'on' : ''}" data-ck="${r.id}" aria-label="勾選"></button><div class="acStM"><div class="acStT" data-o="${r.id}"><b class="acStN"><span class="acStIc">${esc(c.i)}</span>${esc(r.payee || c.n)}</b><b class="acStA ${o >= 0 ? 'pos' : 'neg'}">${o >= 0 ? '' : '-'}${money(Math.abs(o))}</b></div>
-        <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : '我付'}</span>${its.length ? '' : `<button class="stDet" data-det="${r.id}">明細 ›</button>`}</div>
-        ${its.length ? `<div class="acStB"><button class="acStI ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項 ${open.has(r.id) ? '▴' : '▾'}</button><button class="stDet" data-det="${r.id}">明細 ›</button></div>` : ''}
+      <div class="acStL card">${L.map(r => { const c = accCat(r), o = accOwe(r, p), on = !off.has(r.id), its = (r.items || []).filter(x => (x.ppl || []).includes(p) || (r.payer === p && (x.ppl || []).includes(accMe()))); return `<div class="acStR v2 ${on ? '' : 'dim'}"><button class="acCk2 ${on ? 'on' : ''}" data-ck="${r.id}" aria-label="勾選"></button><div class="acStM"><div class="acStT" data-o="${r.id}"><b class="acStN"><span class="acStIc">${esc(c.i)}</span>${esc(r.payee || c.n)}</b><b class="acStA ${o >= 0 ? 'pos' : 'neg'}">${o >= 0 ? '' : '-'}${money(Math.abs(o))}</b></div>${partSum(r, p) ? `<div class="acStP">原本 ${money(Math.abs(accOwe0(r, p)))}・已先還 ${money(partSum(r, p))}・還欠 <b>${money(Math.abs(o))}</b></div>` : ''}
+        <div class="acStS"><span class="grow">${r.d.slice(5).replace('-', '/')}・總額 ${money(r.amt)}・${r.payer === p ? esc(u.name) + ' 付' : '我付'}</span>${its.length ? '' : `<button class="stDet" data-pp="${r.id}">部分還款</button><button class="stDet" data-det="${r.id}">明細 ›</button>`}</div>
+        ${its.length ? `<div class="acStB"><button class="acStI ${open.has(r.id) ? 'on' : ''}" data-o="${r.id}">${its.length} 個品項 ${open.has(r.id) ? '▴' : '▾'}</button><button class="stDet" data-pp="${r.id}">部分還款</button><button class="stDet" data-det="${r.id}">明細 ›</button></div>` : ''}
         ${open.has(r.id) && its.length ? `<div class="acStIt">${its.map(x => `<span>${esc(x.n)}<em>${money(x.amt * pFrac(x, p))}</em></span>`).join('')}</div>` : ''}</div></div>`; }).join('') || '<div class="empty">這段期間沒有紀錄</div>'}</div>
       <div class="lbl" style="margin-top:.8rem">勾選的這 ${P.length} 筆：${TP >= 0 ? '錢收進哪個帳戶' : '從哪個帳戶付給他'}<span class="req">必選</span></div>
       <div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-acct="${x.id}" class="${x.id === into ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}<button data-a="addAcct" data-kind="bank" class="add">＋ 新增銀行</button></div>
@@ -9890,7 +9928,8 @@ function accSettle(p) {
     sh.body.scrollTop = top; };
   const text = () => { const L = picked(), T = sum(L); return [`🤝 ${u.name} 對帳（${from.replace(/-/g, '/')}～${to.replace(/-/g, '/')}）`, ''].concat(L.map(r => { const c = accCat(r), o = accOwe(r, p), its = (r.items || []).filter(x => (x.ppl || []).includes(p)); return `${r.d.slice(5).replace('-', '/')} ${r.payee || c.n}　${o >= 0 ? '' : '-'}${money(Math.abs(o))}` + (its.length ? '\n' + its.map(x => `　・${x.n} ${money(x.amt / ((x.ppl || []).length || 1))}`).join('\n') : ''); })).concat(['', T >= 0 ? `合計：${u.name} 欠我 ${money(T)}` : `合計：我欠 ${u.name} ${money(-T)}`]).join('\n'); };
   draw();
-  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-det],[data-a],[data-o],[data-ck],[data-acct],[data-kind],[data-fund],[data-via]'); if (!t) return; buzz(8); const d = t.dataset;
+  sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-pp],[data-det],[data-a],[data-o],[data-ck],[data-acct],[data-kind],[data-fund],[data-via]'); if (!t) return; buzz(8); const d = t.dataset;
+    if (d.pp) { await partPay(d.pp, p); if (document.body.contains(sh.body)) draw(); return; }
     if (d.det) { const r = DB.acc.recs.find(x => x.id === d.det); if (r) { await accEdit(r); if (document.body.contains(sh.body)) draw(); } return; }   /* 看明細：關掉後回到對帳 */
     if (d.a === 'undoLast') { sh.foot.onclick({target: t}); return; }
     if (d.via) { via = via === d.via ? '' : d.via; draw(); return; }
