@@ -19,7 +19,7 @@
   if (!S.onboard) welcome();
   Upd.boot();
   Share.check(); document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(() => Share.check(), 300); setTimeout(() => Quick.check(), 200); } });
-  setTimeout(() => { Quick.check(); accWidgetPush(); try { remindSync(); } catch (e) {} }, 400);
+  setTimeout(() => { Quick.check(); accWidgetPush(); try { remindSync(); } catch (e) {} try { const L = accSplitRepair(); if (L) { saveAcc(); if (L.length) { window.__rep = L; if (curTab === 'Acc') renderAcc(); } } } catch (e) { console.warn(e); } }, 400);
   if (/[#&]r=[A-Za-z0-9_-]/.test(location.hash)) setTimeout(() => recOpenLink(location.hash), 700);   /* 網頁版打開朋友分享的食譜連結 */
   window.__ready = true;
 })();
