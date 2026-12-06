@@ -279,7 +279,8 @@ function localMatches(q) { q = q.toLowerCase(); return DB.places.filter(p => (p.
 function renderResults(q, remote, note) {
   const box = $('#mResults'), loc = localMatches(q); M.results = remote || [];
   const html = loc.map(p => { const c = catOf(p.cat); return `<button class="res" data-id="${p.id}"><span class="rIc" style="background:${c.color}">${esc(c.icon)}</span><span class="grow"><b>${esc(p.name)}</b><small>已收藏 · ${esc(c.name)}${p.addr ? ' · ' + esc(p.addr) : ''}</small></span></button>`; }).join('') +
-    (remote || []).map((r, i) => `<button class="res" data-i="${i}"><span class="rIc">📍</span><span class="grow"><b>${esc(r.name)}</b><small>${r.tag ? esc(r.tag) + ' · ' : ''}${esc(r.addr)}</small></span></button>`).join('') + (note ? `<div class="resNote">${note}</div>` : '');
+    (remote || []).map((r, i) => `<button class="res" data-i="${i}"><span class="rIc">📍</span><span class="grow"><b>${esc(r.name)}</b><small>${r.tag ? esc(r.tag) + ' · ' : ''}${esc(r.addr)}</small></span></button>`).join('') + (note ? `<div class="resNote">${note}</div>` : '') + (remote ? addrRowHtml(q, 'data-addr="1"') : '');
+  if (remote && isAddrQ(q)) M.addrQ = q; M.lastQ = q;
   box.innerHTML = html; box.classList.toggle('hide', !html);
 }
 /* 像 Google 地圖：搜尋「停車場」這類關鍵字時，把所有結果都標在地圖上，點標籤就能加入收藏 */
@@ -307,6 +308,7 @@ function initSearch() {
   $('#mQgo').onclick = () => { inp.blur(); doSearch(inp.value, true); };
   $('#mQx').onclick = () => { inp.value = ''; $('#mQx').style.display = 'none'; searchSeq++; hideResults(); resMarks(null); inp.focus(); };
   $('#mResults').addEventListener('click', e => { const k = e.target.closest('[data-a="key"]'); if (k) { hideResults(); openTutorial('maps'); return; }
+    if (e.target.closest('[data-addr]')) { buzz(10); hideResults(); addrPlace(isAddrQ(M.lastQ || '') ? M.lastQ : '', p => { refreshAll(); selectPlace(p.id, true); }); return; }
     const b = e.target.closest('.res'); if (!b) return; hideResults();
     if (b.dataset.id) selectPlace(b.dataset.id, true); else { const r = M.results[+b.dataset.i]; if (r) showDraft(Object.assign({}, r), true); } });
 }
@@ -334,6 +336,40 @@ function tkSync(p) { const L = tkSpots(p); if (L.length) { p.lat = L[0].lat; p.l
 async function geoAddr(q) { q = String(q || '').trim(); if (!q) throw new Error('請輸入地址');
   if (S.gkey) { try { const r = await gPlaces(q, null, {n: 1}); if (r[0]) return r[0]; } catch (e) {} }
   const r = await nomSearch(q); if (r[0]) return r[0]; throw new Error(`找不到「${q}」這個地址`); }
+/* ---------- 用完整地址自訂店家：Google 上沒有店名的小店，打地址找位置、自己取名，再上網找電話、IG、FB ---------- */
+const isAddrQ = q => /[路街道巷弄段]/.test(q) && /\d/.test(q) || /號/.test(q);
+function addrRowHtml(q, attr) { return `<button class="addrRow" ${attr}><span class="rIc">📮</span><span class="grow"><b>${isAddrQ(q) ? '用這個地址自訂店家' : '找不到店家？用地址自訂店名'}</b><small>${isAddrQ(q) ? esc(q) : '店家沒在 Google 地圖建名稱時，打完整地址、自己取店名'}</small></span><span class="chev">›</span></button>`; }
+/* 上網找電話、網站、Instagram、Facebook（Google 金鑰找電話網站，App 背景搜尋 IG、FB） */
+async function placeNetFind(p, step) { const f = {};
+  if (S.gkey && p.name) { try { const c = {name: `${p.name} ${p.addr || ''}`.trim(), addr: '', lat: p.lat, lon: p.lon}; step && step('📞 找電話、網站…'); await gFill(c);
+      const near = c.lat == null || p.lat == null || Math.hypot(c.lat - p.lat, c.lon - p.lon) < .003; if (near) { if (c.phone) f.phone = c.phone; const k = socKind(c.web); if (k) f[k] = c.web; if (!p.hours || !p.hours.length) f.hours = c.hours; } } catch (e) {} }
+  if (IS_APP && NB.pageRead && p.name) { step && step('📸 找 Instagram、Facebook…'); const q = `${brandName(p.name)} ${(p.addr || '').replace(/^(台灣|臺灣)/, '').replace(/^\d{3,6}/, '').slice(0, 6)} instagram facebook 電話`; let links = [], txt = '';
+    try { const pg = await readPage('https://www.google.com/search?hl=zh-TW&num=20&q=' + encodeURIComponent(q), true); links = pg.links.map(l => realUrl(l.h)); txt = pg.text || ''; } catch (e) {}
+    if (!links.some(socKind)) { try { const d = await readPage('https://html.duckduckgo.com/html/?kl=tw-tzh&q=' + encodeURIComponent(q)); links = links.concat(d.links.map(l => realUrl(l.h))); txt += d.text || ''; } catch (e) {} }
+    const o = socFrom(links.filter(u => /instagram|facebook|fb\.|line\.me|lin\.ee/i.test(u))); ['ig', 'fb', 'line'].forEach(k => { if (o[k] && !f[k]) f[k] = o[k]; });
+    if (!f.phone) { const m = String(txt).match(/(?:電話|TEL|Tel)[:：\s]*((?:0\d{1,2}[-\s]?\d{3,4}[-\s]?\d{3,4})|(?:09\d{2}[-\s]?\d{3}[-\s]?\d{3}))/); if (m) f.phone = m[1].trim(); } }
+  return f; }
+function addrPlace(q0, done) {
+  let loc = null, seq = 0; const st = {name: '', addr: String(q0 || '').trim(), net: true};
+  const sh = sheet({title: '📮 用地址自訂店家', full: true, foot: '<button class="btn pri block" data-a="ok">下一步：選收藏分類</button>'});
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">有些店家沒在 Google 地圖建立名稱，搜尋店名會找不到。打<b>完整地址</b>找到位置，再自己取店名就能收藏。</div>
+      <div class="field"><label>店家名稱</label><input id="apN" value="${esc(st.name)}" placeholder="例如：巷口阿姨早餐"></div>
+      <div class="field"><label>完整地址</label><div class="apRow"><input id="apA" value="${esc(st.addr)}" placeholder="例如：苗栗縣頭份市中正路 100 號"><button class="btn" data-a="find">🔍 找位置</button></div></div>
+      <div class="apLoc card ${loc ? 'ok' : ''}">${loc ? `<span class="apI">📍</span><span class="grow"><b>找到位置</b><small>${esc(loc.addr || st.addr)}</small></span>` : `<span class="apI">🗺️</span><span class="grow"><b>還沒找位置</b><small>輸入地址後按「🔍 找位置」，或直接按下一步自動找</small></span>`}</div>
+      <label class="apNet"><input type="checkbox" id="apNet" ${st.net ? 'checked' : ''}><span class="grow"><b>🌐 上網找電話、Instagram、Facebook</b><small>用店名＋地址搜尋，找到的會自動帶入（之後可以在「📱 社群」修改）</small></span></label>`; };
+  const read = () => { const n = $('#apN', sh.body), a = $('#apA', sh.body), c = $('#apNet', sh.body); if (n) st.name = n.value.trim(); if (a) { const v = a.value.trim(); if (v !== st.addr) loc = null; st.addr = v; } if (c) st.net = c.checked; };
+  const find = async () => { read(); if (!st.addr) { toast('請輸入完整地址'); return false; } const my = ++seq; busy('🔍 找地址位置…');
+    try { const r = await geoAddr(st.addr); if (my !== seq) return false; loc = {lat: r.lat, lon: r.lon, addr: cleanAddr(r.addr || st.addr)}; busy(false); draw(); buzz(20); return true; }
+    catch (e) { busy(false); toast('❌ ' + e.message + '，請確認地址（縣市＋路名＋門牌）', 4000); return false; } };
+  draw();
+  sh.body.addEventListener('click', e => { if (e.target.closest('[data-a="find"]')) { buzz(10); find(); } });
+  sh.body.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'apA') { e.preventDefault(); find(); } });
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(12); read();
+    if (!st.name) { toast('請輸入店家名稱'); $('#apN', sh.body).focus(); return; } if (!loc && !await find()) return;
+    const p = {id: '', name: st.name.slice(0, 40), addr: loc.addr || st.addr, lat: loc.lat, lon: loc.lon, cat: (typeof M !== 'undefined' && M.filter && M.filter !== 'all' ? M.filter : (DB.cats[0] || {}).id) || '', hours: [], phone: '', note: '', albums: [], menu: [], gid: '', gurl: '', own: 1};
+    if (st.net) { busy('🌐 上網找店家資訊…'); try { const f = await placeNetFind(p, t => busy(t)); if (f.hours && f.hours.length) p.hours = f.hours; const add = placeInfoApply(p, f); busy(false); toast(add.length ? `✨ 找到 ${add.join('、')}，已帶入` : '網路上沒找到電話或社群，之後可以自己補', 3500); } catch (er) { busy(false); } }
+    sh.close(); editPlace(p, true, done); };
+}
 const tkLabel = s => s.place && s.addr && s.place !== s.addr ? `${s.place}（${s.addr}）` : s.addr || s.place || '';
 const tkMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : '';
 function truckEdit(p0, done) {

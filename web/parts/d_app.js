@@ -27,7 +27,7 @@ async function renderRec() {
   const row = r => { const u = covers.get(r.id), c = rcatOf(rcatKey(r)); return `<div class="rrow" data-id="${r.id}"><div class="rth" ${u ? `style="background-image:url('${u}')"` : ''}>${u ? '' : esc(r.type === 'ratio' ? '⚖️' : c.icon)}</div><div class="grow"><b>${esc(r.title || '未命名食譜')}</b><small>${recMeta(r)}</small></div>${q ? '' : '<span class="grip rGrip"></span>'}</div>`; };
   const secs = DB.rcats.map(c => ({c, srt: true})); if (DB.recipes.some(r => !rcatKey(r))) secs.push({c: RUNCAT, srt: false});
   const html = secs.map(({c, srt}) => { const rs = DB.recipes.filter(r => rcatKey(r) === c.id && hit(r)); if (q && !rs.length) return '';
-    return `<div class="sec rsec ${S.rfold[c.id] && !q ? 'fold' : ''}" data-cat="${c.id}" ${srt && !q ? 'data-srt' : ''} style="--c:${c.color}"><div class="secHead">${srt && !q ? '<span class="grip secGrip"></span>' : ''}<span class="ico">${esc(c.icon)}</span><b class="grow" data-a="fold">${esc(c.name)} <span class="cnt">${rs.length} 道</span></b><button class="ic chev" data-a="fold" aria-label="收合">▾</button></div>
+    return `<div class="sec rsec ${S.rfold[c.id] && !q ? 'fold' : ''}" data-cat="${c.id}" ${srt && !q ? 'data-srt' : ''} style="--c:${c.color}"><div class="secHead">${srt && !q ? '<span class="grip secGrip"></span>' : ''}<span class="ico">${esc(c.icon)}</span><b class="grow" data-a="fold">${esc(c.name)} <span class="cnt">${rs.length} 道</span></b></div>
       ${rs.length ? `<div class="secList">${rs.map(row).join('')}</div>` : ''}</div>`; }).join('');
   box.innerHTML = html || `<div class="empty"><span class="big">📖</span>${q ? '找不到符合的食譜' : '還沒有食譜<br><span class="small">按右上角「＋ 新增」，或用「✨ 圖片匯入」把食譜截圖變成表格</span>'}</div>`;
   box.dataset.q = q; foldBtn('rec');
