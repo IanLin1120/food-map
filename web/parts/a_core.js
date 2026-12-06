@@ -368,7 +368,7 @@ const Viewer = {items: [], i: 0, z: 1, title: '',
     $('#vPrev').disabled = Viewer.i <= 0; $('#vNext').disabled = Viewer.i >= Viewer.items.length - 1; },
   zoom(z, abs) { const sc = $('#vScroll'), im = $('#vImg'); const old = Viewer.z; Viewer.z = Math.max(1, Math.min(8, abs ? z : Viewer.z * z));
     const cx = (sc.scrollLeft + sc.clientWidth / 2) / (sc.scrollWidth || 1), cy = (sc.scrollTop + sc.clientHeight / 2) / (sc.scrollHeight || 1);
-    const fit = () => { const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1, k = Math.min(sc.clientWidth / nw, sc.clientHeight / nh); im.style.width = nw * k * Viewer.z + 'px'; im.style.height = nh * k * Viewer.z + 'px';
+    const fit = () => { const nw = im.naturalWidth || 1, cs = getComputedStyle(sc), pw = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), nh = im.naturalHeight || 1, k = pw / nw;   /* 寬度優先：左右剛好放滿，不用左右滑；長圖上下捲動 */ im.style.width = nw * k * Viewer.z + 'px'; im.style.height = nh * k * Viewer.z + 'px';
       if (old !== Viewer.z) { sc.scrollLeft = cx * sc.scrollWidth - sc.clientWidth / 2; sc.scrollTop = cy * sc.scrollHeight - sc.clientHeight / 2; } };
     if (im.complete && im.naturalWidth) fit(); else im.onload = fit; },
   step(d) { const n = Viewer.i + d; if (n < 0 || n >= Viewer.items.length) { buzz(30); return; } buzz(10); Viewer.i = n; Viewer.show(); },

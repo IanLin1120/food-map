@@ -161,10 +161,32 @@ const acctName = id => { const a = accAcct(id); return a ? (/^(m|img):/.test(Str
 const realAcct = (id, fund) => { const a = accAcct(id); if (a && a.kind === 'pay') return fund || a.fund || ''; return id; };
 const firstCat = ty => { const p = DB.acc.cats[ty][0]; return p ? ((p.subs || [])[0] || p).id : ''; };
 const r2 = n => Math.round(n * 100) / 100;
+/* 一筆分帳裡「誰欠誰多少」：每個人欠付錢的人自己那份；再套上代還款（r.xfer）
+   代還款 {by: 因因, for: 安安, to: 小胖弟, amt}：因因 幫 安安 還給 小胖弟 → 安安 不欠 小胖弟、改成 安安 欠 因因 */
+function accEdges(r) { const E = {}, payer = r.payer || accMe();
+  const add = (a, b, v) => { v = r2(+v || 0); if (!v || a === b) return; const k2 = b + '>' + a; if (E[k2]) { const m = Math.min(E[k2], v); E[k2] = r2(E[k2] - m); v = r2(v - m); if (E[k2] < 0.005) delete E[k2]; } if (v > 0.004) E[a + '>' + b] = r2((E[a + '>' + b] || 0) + v); };
+  (r.split || []).forEach(s => { if (s.p !== payer) add(s.p, payer, s.amt); });
+  (r.xfer || []).forEach(x => { add(x.to, x.for, x.amt); add(x.by, x.to, x.amt); add(x.for, x.by, x.amt); });
+  return E; }
 function accOwe(r, p) {
-  if (r.type !== 'out' || !(r.split || []).length) return 0; const me = accMe(), payer = r.payer || me, sh = id => (r.split.find(s => s.p === id) || {}).amt || 0;
-  if (payer === me && p !== me) return sh(p); if (payer === p) return -sh(me); return 0;
+  if (r.type !== 'out' || !(r.split || []).length) return 0; const me = accMe(), E = accEdges(r);
+  return r2((E[p + '>' + me] || 0) - (E[me + '>' + p] || 0));
 }
+/* 代還款：選誰幫誰還 */
+function xferEdit(r, sp, payer) { const debt = sp.filter(s => s.p !== payer).map(s => s.p);
+  return new Promise(res => { let by = debt[0], fo = debt[1], done = false;
+    const sh = sheet({title: '🔁 代還款（幫別人還）', foot: '<button class="btn pri block" data-a="ok">確定</button>', onClose() { if (!done) res(null); }});
+    const cur = () => { const E = accEdges({split: sp, payer, xfer: r.xfer || []}); return E[fo + '>' + payer] || 0; };
+    const draw = () => { const amt0 = $('#xfA', sh.body) ? $('#xfA', sh.body).value : '';
+      sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem"><b>${esc(aWho(by).name)}</b> 幫 <b>${esc(aWho(fo).name)}</b> 把欠 ${esc(aWho(payer).name)} 的錢一起還了：${esc(aWho(fo).name)} 就不欠 ${esc(aWho(payer).name)}，改成欠 ${esc(aWho(by).name)}。之後可以按「還原」回到原本的樣子。</div>
+        <div class="lbl">誰幫忙還（先墊錢的人）</div><div class="whoRow pplGrid">${debt.map(p => `<button data-by="${p}" class="${by === p ? 'on' : ''}">${esc(aWho(p).icon)} ${esc(aWho(p).name)}</button>`).join('')}</div>
+        <div class="lbl">幫誰還</div><div class="whoRow pplGrid">${debt.filter(p => p !== by).map(p => `<button data-fo="${p}" class="${fo === p ? 'on' : ''}">${esc(aWho(p).icon)} ${esc(aWho(p).name)}</button>`).join('')}</div>
+        <div class="field"><label>代還多少（${esc(aWho(fo).name)} 目前欠 ${esc(aWho(payer).name)} ${money(cur())}）</label><input id="xfA" inputmode="decimal" value="${esc(amt0 || cur())}"></div>
+        <div class="xfPrev card">${esc(aWho(by).name)} 付給 ${esc(aWho(payer).name)}<br>→ ${esc(aWho(fo).name)} 改成欠 <b>${esc(aWho(by).name)}</b></div>`; };
+    draw();
+    sh.body.onclick = e => { const b = e.target.closest('[data-by],[data-fo]'); if (!b) return; buzz(8); const keepA = b.dataset.by == null; if (b.dataset.by) { by = b.dataset.by; if (fo === by) fo = debt.find(p => p !== by); } else fo = b.dataset.fo; if (!keepA) $('#xfA', sh.body).value = ''; else $('#xfA', sh.body).value = ''; draw(); };
+    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const a = r2(numP($('#xfA', sh.body).value)), mx = cur(); if (!(a > 0)) { toast('請輸入金額'); return; } if (a > mx + 0.01) { toast(`${aWho(fo).name} 只欠 ${money(mx)}`); return; }
+      buzz(15); done = true; sh.close(); res({id: 'x' + uid(), by, for: fo, to: payer, amt: a, d: ymd(new Date())}); }; }); }
 function accDebts() { const per = {}; (DB.acc ? DB.acc.recs : []).forEach(r => [...new Set((r.split || []).map(s => s.p).concat(r.payer ? [r.payer] : []))].forEach(p => {   /* 付錢的人通常也在分帳名單裡，要去重複，不然會算兩次 */ if (p === accMe() || (r.settled || {})[p]) return; const o = accOwe(r, p); if (o) per[p] = r2((per[p] || 0) + o); })); Object.keys(per).forEach(p => { if (Math.abs(per[p]) < 0.01) delete per[p]; }); return per; }
 const accSign = r => r.type === 'in' ? 1 : r.type === 'out' ? -1 : 0;
 const accMine = r => r.type === 'in' ? +r.amt || 0 : r.type !== 'out' ? 0 : (r.split || []).length ? ((r.split.find(s => s.p === accMe()) || {}).amt || 0) : +r.amt || 0;
@@ -504,7 +526,10 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
           ${who.length ? `<div class="dkSeg acMode"><button data-mode="even" class="${mode === 'even' ? 'on' : ''}">平均分</button><button data-mode="custom" class="${mode === 'custom' ? 'on' : ''}">自訂金額</button></div>
             <div class="acShares">${sp.map(s => `<div class="acShR"><span>${esc(aWho(s.p).icon)} ${esc(aWho(s.p).name)}</span>${mode === 'custom' ? `<input data-cu="${s.p}" value="${custom[s.p] != null ? custom[s.p] : ''}" inputmode="decimal" placeholder="0">` : `<b>${money(s.amt)}</b>`}</div>`).join('')}</div>
             ${mode === 'custom' && Math.abs(sumSp - A) > 0.01 ? `<div class="blWarn">⚠️ 分攤合計 ${money(sumSp)}，和金額 ${money(A)} 差 ${money(A - sumSp)}</div>` : ''}
-            <div class="acOwe">${sp.filter(s => s.p !== payer).map(s => `<span>${esc(aWho(s.p).name)} → ${esc(aWho(payer).name)}　<b>${money(s.amt)}</b></span>`).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>` : ''}</div>` : ''}
+            ${(() => { const X = (r.xfer || []).filter(x => x.to === payer && sp.some(s => s.p === x.by) && sp.some(s => s.p === x.for)), E = accEdges({split: sp, payer, xfer: X}), ks = Object.keys(E), nd = sp.filter(s => s.p !== payer).length;
+              return `<div class="acOwe">${ks.map(k => { const [a, b] = k.split('>'), via = X.filter(x => (x.for === a && x.by === b) || (x.by === a && x.to === b)); return `<span>${esc(aWho(a).name)} → ${esc(aWho(b).name)}　<b>${money(E[k])}</b>${via.length ? `<small class="xfTag">${via.map(x => x.for === a ? `${esc(aWho(x.by).name)}代墊` : `含代 ${esc(aWho(x.for).name)} 還 ${money(x.amt)}`).join('・')}</small>` : ''}</span>`; }).join('') || '<span class="muted">只有付錢的人自己，沒有欠款</span>'}</div>
+                ${X.length ? `<div class="xfL">${X.map(x => `<div class="xfR"><span class="grow">🔁 ${esc(aWho(x.by).name)} 幫 ${esc(aWho(x.for).name)} 還 ${esc(aWho(x.to).name)} <b>${money(x.amt)}</b><small>${esc((x.d || '').replace(/-/g, '/'))}</small></span><button class="btn sm" data-unx="${x.id}">還原</button></div>`).join('')}</div>` : ''}
+                ${nd >= 2 ? '<button class="btn sm block xfBtn" data-a="xfer">🔁 代還款（幫別人還）</button>' : ''}`; })()}` : ''}</div>` : ''}
         ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
       sh.body.scrollTop = top; $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); }); };
     draw();
@@ -519,6 +544,11 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         else if (k === '.') { if (!/\./.test(expr.split(/[+\-×÷]/).pop() || '')) expr += (expr && !/[+\-×÷]$/.test(expr) ? '' : '0') + '.'; } else if (expr.replace(/[^\d]/g, '').length < 12) expr = (expr === '0' ? '' : expr) + k; draw(); return; }
       if (d.via) { r.via = r.via === d.via ? '' : d.via; draw(); return; }
       if (d.sacct) { const [k, id] = d.sacct.split(':'); r[k] = id; draw(); return; }
+      if (d.a === 'xfer') { const sp2 = shares(), py = r.payer || me; const x = await xferEdit(r, sp2, py); if (x) { r.xfer = (r.xfer || []).concat([x]); toast(`✅ ${aWho(x.for).name} 改成欠 ${aWho(x.by).name} ${money(x.amt)}，按「儲存」才會生效`, 3500); } draw(); return; }
+      if (d.unx) { const x = (r.xfer || []).find(y => y.id === d.unx); if (!x) return;
+        if (!await ask(`還原這筆代還款？\n${aWho(x.by).name} 幫 ${aWho(x.for).name} 還 ${aWho(x.to).name} ${money(x.amt)}\n\n還原後回到原本的樣子：${aWho(x.for).name} 欠 ${aWho(x.to).name}，不再欠 ${aWho(x.by).name}。`, '還原')) return;
+        if (!await ask(`再確認一次：真的要還原嗎？\n（如果大家其實已經照代還款還完錢，還原後欠款會跟實際不同）`, '確定還原', true)) return;
+        r.xfer = (r.xfer || []).filter(y => y.id !== d.unx); if (!r.xfer.length) delete r.xfer; toast('已還原，按「儲存」才會生效'); draw(); return; }
       if (d.unst) { if (!await ask(`把這筆改回和 ${aWho(d.unst).name} 未結清？那次結清的還款金額會跟著減少。`, '改回未結清')) return; const db = DB.acc.recs.find(x => x.id === r.id); if (db) unsettleRec(db, d.unst); delete r.settled[d.unst]; r.settled = Object.assign({}, r.settled); renderAcc(); toast('已改回未結清'); draw(); return; }
       if (d.ty) { if (r.type !== d.ty) { r.type = d.ty; openP = ''; if (d.ty === 'out' || d.ty === 'in') r.cat = firstCat(d.ty); } draw(); return; }
       if (d.par) { openP = d.par; const P = DB.acc.cats[r.type].find(p => p.id === d.par); if (P && !(P.subs || []).length) r.cat = P.id; draw(); return; }
@@ -572,7 +602,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         x.imgs = await copyImgs(pick.b.imgs); if (x.inv) accLinkInv(r, x.inv);
         Object.assign(r, {d: x.d, t: x.t || r.t, type: 'out', cat: x.cat, payee: x.payee, note: x.note, items: x.items, split: x.split, payer: me, src: x.src}); r.imgs = r.imgs.concat(x.imgs); expr = String(x.amt);
         who = x.split.map(s => s.p); custom = {}; x.split.forEach(s => { custom[s.p] = s.amt; }); mode = x.split.length && x.split.some((s, i, A2) => Math.abs(s.amt - A2[0].amt) > 0.011) ? 'custom' : 'even'; pick.b.acc = r.id; saveBills(); draw(); toast('已帶入分帳明細'); } });
-    const build = () => { const A = calc(); r.amt = A; if (r.type === 'out') { r.split = shares(); if (r.split.length === 1 && r.split[0].p === (r.payer || me)) r.split = []; } else { r.split = []; r.payer = me; } if (r.type === 'tr' || r.type === 'loss') { r.cat = ''; r.payee = ''; } return A; };
+    const build = () => { const A = calc(); r.amt = A; if (r.type === 'out') { r.split = shares(); if (r.split.length === 1 && r.split[0].p === (r.payer || me)) r.split = []; } if (r.xfer) { const py = r.payer || me; r.xfer = r.xfer.filter(x => x.to === py && (r.split || []).some(s2 => s2.p === x.by) && (r.split || []).some(s2 => s2.p === x.for)); if (!r.xfer.length) delete r.xfer; } else { r.split = []; r.payer = me; } if (r.type === 'tr' || r.type === 'loss') { r.cat = ''; r.payee = ''; } return A; };
     sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; keep(); buzz(10);
       if (TPL) { if (b.dataset.a === 'del') { if (!await ask('刪除這個常用紀錄？', '刪除', true)) return; DB.acc.tpls = DB.acc.tpls.filter(x => x.id !== r.id); saveAcc(); saved = true; sh.close(); res(null); return; }
         const A = build(); if (A < 0) { toast('金額不正確'); return; } if (!r.name) { toast('請輸入常用紀錄名稱'); return; } if (r.type === 'tr' && (!r.to || r.to === r.acct)) { toast('請選擇不同的轉出、轉入帳戶'); return; }
