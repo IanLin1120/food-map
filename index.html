@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.81.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.82.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4489,7 +4489,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.81.0';
+const APP_VERSION = '3.82.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8669,8 +8669,8 @@ const GUIDE = {
     {t: '③ 零件更換', h: () => GS('v_parts') + gCap('列出機油、齒輪油、空氣濾芯、輪胎…還剩多少公里或幾個月', '快到了變橘色，超過變紅色', '點一個零件看<b>更換紀錄</b>，點紀錄可以打開當天的記帳', '<b>⚙️ 週期設定</b>：新增零件、改每幾公里或幾個月換、拖曳排序', '保養／維修記帳的品項名稱有包含零件名稱，就會從那次重新計算')},
     {t: '④ 紀錄', h: () => GS('v_rec') + gCap('上面切換 <b>全部・加油・保養・維修</b>，旁邊是筆數', '加油會寫公升數、油品、里程和那次的油耗', '點一筆打開記帳，修改後車輛管理也會同步', '紀錄就是記帳裡連結這台車的那幾筆，不用重複輸入')},
     {t: '⑤ 費用統計・油耗分析', h: () => GS('v_stat') + gCap('左右切換年份，看<b>總花費</b>和加油、保養、維修各佔多少', '<b>每月花費</b>：紅色是加油、綠色是保養維修', '<b>油耗分析</b>：平均油耗、上次油耗、每公里油錢、加油量、平均油價', '<b>最近油耗</b>：每次加油的油耗長條圖', '油耗算法：每次加滿，用這次和上次的里程差 ÷ 這次的公升數')},
-    {t: '⑥ 記帳時連結車輛', h: () => GS('v_acc') + gCap('上傳加油明細或選加油、保養、維修的類別，記一筆裡會出現 <b>🚗 車輛</b>', '選哪台車，再選 <b>⛽ 加油・🔧 保養・🛠️ 維修</b>', '<b>里程會自動帶入車輛目前的里程</b>（就是你加油前更新的那個），也可以直接改', '加油會從明細帶入公升數和油品，並算出這次的油耗', '沒有自動出現時，按 <b>🚗 連結車輛</b>；不要連結就選 <b>不連結</b>')},
-    {t: '⑦ 保養・維修品項清單', h: () => GS('v_item', 'v_list') + gCap('記一筆 → <b>輸入品項</b> → <b>＋ 品項</b>，最上面選 <b>⛽ 加油・🔧 保養・🛠️ 維修</b>', '選保養或維修會列出清單，點一下帶入名稱和金額', '在品名打關鍵字（例如「油」），清單會只留相關的品項', '規格／備註的提示也會換成車輛用的，例如「5W-40 全合成」「前輪」', '<b>✎ 編輯清單</b>：新增、改名稱和預設金額、按住 ☰ 拖曳排序', '每次記帳會自動記住最新的金額；清單沒有的名稱，存好後會自動加進去', '<b>機車、汽車的清單和金額分開記</b>；車輛管理的 <b>📋 保養・維修清單</b> 是同一份，兩邊會同步')},
+    {t: '⑥ 記帳時連結車輛', h: () => GS('v_acc') + gCap('類別選 <b>加油</b> 或 <b>保養維修</b>（上傳加油明細也會自動選加油），記一筆裡才會出現 <b>🚗 車輛</b>；其他類別不會出現', '選哪台車，再選 <b>⛽ 加油・🔧 保養・🛠️ 維修</b>', '<b>里程會自動帶入車輛目前的里程</b>（就是你加油前更新的那個），也可以直接改', '加油會從明細帶入公升數和油品，並算出這次的油耗', '不要連結就選 <b>不連結</b>')},
+    {t: '⑦ 保養・維修品項清單', h: () => GS('v_item', 'v_list') + gCap('連結車輛後：記一筆 → <b>輸入品項</b> → <b>＋ 品項</b>，最上面選 <b>⛽ 加油・🔧 保養・🛠️ 維修</b>（其他類別維持原本的品項畫面）', '選保養或維修會列出清單，點一下帶入名稱和金額', '在品名打關鍵字（例如「油」），清單會只留相關的品項', '規格／備註的提示也會換成車輛用的，例如「5W-40 全合成」「前輪」', '<b>✎ 編輯清單</b>：新增、改名稱和預設金額、按住 ☰ 拖曳排序', '每次記帳會自動記住最新的金額；清單沒有的名稱，存好後會自動加進去', '<b>機車、汽車的清單和金額分開記</b>；車輛管理的 <b>📋 保養・維修清單</b> 是同一份，兩邊會同步')},
     {t: '⑧ 小提醒', h: () => `<div class="gFaq"><div><b>里程要怎麼記最準？</b><span>每次加油前先在車輛管理按 ✎ 更新里程，記帳時就會帶入。</span></div><div><b>油耗為什麼是 ---？</b><span>至少要有兩次有里程、有公升數的加油紀錄才算得出來。</span></div><div><b>刪除車輛會刪掉記帳嗎？</b><span>不會，只是那些記帳不再連結這台車。</span></div><div><b>📈 里程紀錄</b><span>儀表板下面可以看每次手動更新和每筆記帳的里程。</span></div></div>`},
   ]},
   remind: {title: '🔔 常用紀錄提醒 說明', steps: [
@@ -10473,7 +10473,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'way') { r.way = t.dataset.w; if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
       else if (a === 'wayAdd') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; const v = await wayManage(); if (WAY_REN[r.way]) r.way = WAY_REN[r.way]; if (v) r.way = v; if (r.bill && r.way) r.bill.way = r.way; draw(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
-        b.pname = r.payee || b.pname; b.way = r.way || b.way || ''; b.time = r.t || b.time; b.total = ''; window.__carCtx = !TPL && carList().length ? {sh, k: r.car && carGet(r.car.id) ? carGet(r.car.id).k : (carCur() || {}).k || 'moto', mt: r.car && r.car.k !== 'fuel' ? r.car.k : ''} : null;   /* 店家、消費方式、時間都用外面記一筆的 */
+        b.pname = r.payee || b.pname; b.way = r.way || b.way || ''; b.time = r.t || b.time; b.total = ''; window.__carCtx = !TPL && r.car && carGet(r.car.id) && carCatKind(r) ? {sh, k: carGet(r.car.id).k, mt: r.car.k !== 'fuel' ? r.car.k : ''} : null;   /* 店家、消費方式、時間都用外面記一筆的 */
         editBill(b, {detached: true, lite: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note;  r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat) r.cat = x.cat;   /* 已經選好的類別不改 */
           if (x.split.length) { r.split = x.split; who = x.split.map(s2 => s2.p); custom = {}; x.split.forEach(s2 => { custom[s2.p] = s2.amt; }); mode = x.split.some((s2, i, A2) => Math.abs(s2.amt - A2[0].amt) > 0.011) ? 'custom' : 'even'; }
           expr = String(x.amt || ''); draw(); toast('已用模板二寫入備註'); }}); }
@@ -12209,9 +12209,14 @@ function carItemEdit(x, m) { return new Promise(res => { const sh = sheet({title
 function carItemLearn(k, m, n, unit) { if (!n || !m || !DB.acc) return; const L = carItemsOf(k, m), x = L.find(y => y.n === n); if (x) { if (unit > 0) x.p = r2(unit); } else L.push({id: 'ci' + uid(), n, p: unit > 0 ? r2(unit) : 0}); saveAcc(); }
 
 /* ---------- 記一筆裡的「🚗 車輛」區塊 ---------- */
-function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !== 'out') return ''; const g = carGuess(r);
-  if (!r.car && g && !r._carOff && !DB.acc.recs.some(x => x.id === r.id)) { const c = carCur(); r.car = {id: c.id, k: g, odo: +c.odo || ''}; const F = carFuelOf(r); if (g === 'fuel' && F) { r.car.L = F.L; r.car.f = F.f; } }
-  if (!r.car && !g && !r._carShow) return `<button class="crAdd" data-a="carOn">🚗 連結車輛（加油・保養・維修）</button>`;
+/* 只有「加油」「保養維修」這類的類別才連結車輛 */
+function carCatKind(r) { if (!r.cat || (r.type || 'out') !== 'out' || typeof catFind !== 'function') return ''; const f = catFind('out', r.cat), n = `${(f.s || {}).n || ''}`, pn = `${(f.p || {}).n || ''}`, t = n || pn;
+  if (/加油|油資|油錢|汽油|柴油/.test(t)) return 'fuel'; if (/保養/.test(t)) return 'maint'; if (/維修|修車|修理/.test(t)) return 'fix'; return ''; }
+function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !== 'out') { delete r.car; return ''; } const ck = carCatKind(r);
+  if (!ck) { delete r.car; delete r._carOff; delete r._carCat; return ''; }
+  const items = (r.bill && r.bill.items) || [], g = items.some(x => x.mt === 'fix') ? 'fix' : items.some(x => x.mt === 'maint') ? 'maint' : ck === 'fuel' ? 'fuel' : ck;
+  if (!r.car && !r._carOff && !DB.acc.recs.some(x => x.id === r.id)) { const c = carCur(); r.car = {id: c.id, k: g, odo: +c.odo || ''}; r._carCat = r.cat; const F = carFuelOf(r); if (g === 'fuel' && F) { r.car.L = F.L; r.car.f = F.f; } }
+  if (r.car && r._carCat !== r.cat) { if (!r.car.km) r.car.k = g; r._carCat = r.cat; }
   const cc = r.car ? carGet(r.car.id) : null, F = carFuelOf(r);
   if (r.car && r.car.k === 'fuel' && F && !r.car.Lm) { r.car.L = F.L; r.car.f = F.f; }
   const prev = cc && r.car.k === 'fuel' ? carRecs(cc).filter(x => x.car.k === 'fuel' && x.id !== r.id && +x.car.odo > 0 && +x.car.odo < (+r.car.odo || 1e12)).sort((a, b) => (+b.car.odo) - (+a.car.odo))[0] : null;
@@ -12223,12 +12228,11 @@ function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !
     ${r.car.k === 'fuel' ? `<div class="crFuelRow"><div class="crOdoIn"><input id="acLit" value="${r.car.L || ''}" inputmode="decimal" placeholder="公升數"><span>公升</span></div><div class="crFuelSel">${CAR_FUEL.map(f => `<button data-cf="${f}" class="${(r.car.f || (cc || {}).fuel) === f ? 'on' : ''}">${f}</button>`).join('')}</div></div>
       <div class="small muted crHint">${F ? `⛽ 從加油明細帶入 ${F.L} 公升・${esc(F.n)}` : '沒有加油明細的話，自己填公升數'}${km > 0 && +r.car.L ? `・距離上次加油 ${carNum(km)} 公里，油耗 <b>${carKm(km / r.car.L)} 公里/公升</b>` : ''}</div>` : ''}` : ''}</div>`; }
 function carSecClick(r, t) { const d = t.dataset;
-  if (d.a === 'carOn') { r._carShow = true; r._carOff = false; const c = carCur(); if (c) r.car = {id: c.id, k: carGuess(r) || 'maint', odo: +c.odo || ''}; return true; }
-  if (d.car != null) { if (!d.car) { delete r.car; r._carOff = true; } else { const c = carGet(d.car); const k = (r.car && r.car.k) || carGuess(r) || 'fuel'; r.car = Object.assign({}, r.car || {}, {id: c.id, k, odo: r.car && r.car.odo || +c.odo || ''}); r._carOff = false; } return true; }
-  if (d.ck && r.car) { r.car.k = d.ck; return true; } if (d.cf && r.car) { r.car.f = d.cf; return true; } return false; }
+  if (d.car != null) { if (!d.car) { delete r.car; r._carOff = true; } else { const c = carGet(d.car); const k = (r.car && r.car.k) || carCatKind(r) || 'fuel'; r.car = Object.assign({}, r.car || {}, {id: c.id, k, odo: r.car && r.car.odo || +c.odo || ''}); r._carOff = false; } return true; }
+  if (d.ck && r.car) { r.car.k = d.ck; r.car.km = 1; return true; } if (d.cf && r.car) { r.car.f = d.cf; return true; } return false; }
 function carSecKeep(r, box) { if (!r.car) return; const o = $('#acOdo', box), l = $('#acLit', box); if (o) r.car.odo = Math.round(numP(o.value)) || ''; if (l) { const v = Math.round(numP(l.value) * 1000) / 1000; if (v !== +r.car.L) r.car.Lm = 1; r.car.L = v || ''; } }
 /* 儲存前整理：把里程更新到車子上 */
-function carSecBuild(r) { delete r._carOff; delete r._carShow; if (!r.car) return; const c = carGet(r.car.id); if (!c) { delete r.car; return; }
+function carSecBuild(r) { delete r._carOff; delete r._carShow; delete r._carCat; if (r.car && !carCatKind(r)) delete r.car; if (!r.car) return; delete r.car.km; const c = carGet(r.car.id); if (!c) { delete r.car; return; }
   if (r.car.k !== 'fuel') { delete r.car.L; delete r.car.f; delete r.car.Lm; } else if (!r.car.f) r.car.f = c.fuel;
   const o = +r.car.odo || 0; if (o > (+c.odo || 0)) { c.odo = o; c.odoD = r.d || ymd(new Date()); } }
 
