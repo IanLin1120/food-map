@@ -104,9 +104,14 @@ function carItemEdit(x, m) { return new Promise(res => { const sh = sheet({title
 function carItemLearn(k, m, n, unit) { if (!n || !m || !DB.acc) return; const L = carItemsOf(k, m), x = L.find(y => y.n === n); if (x) { if (unit > 0) x.p = r2(unit); } else L.push({id: 'ci' + uid(), n, p: unit > 0 ? r2(unit) : 0}); saveAcc(); }
 
 /* ---------- 記一筆裡的「🚗 車輛」區塊 ---------- */
-function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !== 'out') return ''; const g = carGuess(r);
-  if (!r.car && g && !r._carOff && !DB.acc.recs.some(x => x.id === r.id)) { const c = carCur(); r.car = {id: c.id, k: g, odo: +c.odo || ''}; const F = carFuelOf(r); if (g === 'fuel' && F) { r.car.L = F.L; r.car.f = F.f; } }
-  if (!r.car && !g && !r._carShow) return `<button class="crAdd" data-a="carOn">🚗 連結車輛（加油・保養・維修）</button>`;
+/* 只有「加油」「保養維修」這類的類別才連結車輛 */
+function carCatKind(r) { if (!r.cat || (r.type || 'out') !== 'out' || typeof catFind !== 'function') return ''; const f = catFind('out', r.cat), n = `${(f.s || {}).n || ''}`, pn = `${(f.p || {}).n || ''}`, t = n || pn;
+  if (/加油|油資|油錢|汽油|柴油/.test(t)) return 'fuel'; if (/保養/.test(t)) return 'maint'; if (/維修|修車|修理/.test(t)) return 'fix'; return ''; }
+function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !== 'out') { delete r.car; return ''; } const ck = carCatKind(r);
+  if (!ck) { delete r.car; delete r._carOff; delete r._carCat; return ''; }
+  const items = (r.bill && r.bill.items) || [], g = items.some(x => x.mt === 'fix') ? 'fix' : items.some(x => x.mt === 'maint') ? 'maint' : ck === 'fuel' ? 'fuel' : ck;
+  if (!r.car && !r._carOff && !DB.acc.recs.some(x => x.id === r.id)) { const c = carCur(); r.car = {id: c.id, k: g, odo: +c.odo || ''}; r._carCat = r.cat; const F = carFuelOf(r); if (g === 'fuel' && F) { r.car.L = F.L; r.car.f = F.f; } }
+  if (r.car && r._carCat !== r.cat) { if (!r.car.km) r.car.k = g; r._carCat = r.cat; }
   const cc = r.car ? carGet(r.car.id) : null, F = carFuelOf(r);
   if (r.car && r.car.k === 'fuel' && F && !r.car.Lm) { r.car.L = F.L; r.car.f = F.f; }
   const prev = cc && r.car.k === 'fuel' ? carRecs(cc).filter(x => x.car.k === 'fuel' && x.id !== r.id && +x.car.odo > 0 && +x.car.odo < (+r.car.odo || 1e12)).sort((a, b) => (+b.car.odo) - (+a.car.odo))[0] : null;
@@ -118,12 +123,11 @@ function carSecHtml(r) { if (!DB.acc || !carList().length || (r.type || 'out') !
     ${r.car.k === 'fuel' ? `<div class="crFuelRow"><div class="crOdoIn"><input id="acLit" value="${r.car.L || ''}" inputmode="decimal" placeholder="公升數"><span>公升</span></div><div class="crFuelSel">${CAR_FUEL.map(f => `<button data-cf="${f}" class="${(r.car.f || (cc || {}).fuel) === f ? 'on' : ''}">${f}</button>`).join('')}</div></div>
       <div class="small muted crHint">${F ? `⛽ 從加油明細帶入 ${F.L} 公升・${esc(F.n)}` : '沒有加油明細的話，自己填公升數'}${km > 0 && +r.car.L ? `・距離上次加油 ${carNum(km)} 公里，油耗 <b>${carKm(km / r.car.L)} 公里/公升</b>` : ''}</div>` : ''}` : ''}</div>`; }
 function carSecClick(r, t) { const d = t.dataset;
-  if (d.a === 'carOn') { r._carShow = true; r._carOff = false; const c = carCur(); if (c) r.car = {id: c.id, k: carGuess(r) || 'maint', odo: +c.odo || ''}; return true; }
-  if (d.car != null) { if (!d.car) { delete r.car; r._carOff = true; } else { const c = carGet(d.car); const k = (r.car && r.car.k) || carGuess(r) || 'fuel'; r.car = Object.assign({}, r.car || {}, {id: c.id, k, odo: r.car && r.car.odo || +c.odo || ''}); r._carOff = false; } return true; }
-  if (d.ck && r.car) { r.car.k = d.ck; return true; } if (d.cf && r.car) { r.car.f = d.cf; return true; } return false; }
+  if (d.car != null) { if (!d.car) { delete r.car; r._carOff = true; } else { const c = carGet(d.car); const k = (r.car && r.car.k) || carCatKind(r) || 'fuel'; r.car = Object.assign({}, r.car || {}, {id: c.id, k, odo: r.car && r.car.odo || +c.odo || ''}); r._carOff = false; } return true; }
+  if (d.ck && r.car) { r.car.k = d.ck; r.car.km = 1; return true; } if (d.cf && r.car) { r.car.f = d.cf; return true; } return false; }
 function carSecKeep(r, box) { if (!r.car) return; const o = $('#acOdo', box), l = $('#acLit', box); if (o) r.car.odo = Math.round(numP(o.value)) || ''; if (l) { const v = Math.round(numP(l.value) * 1000) / 1000; if (v !== +r.car.L) r.car.Lm = 1; r.car.L = v || ''; } }
 /* 儲存前整理：把里程更新到車子上 */
-function carSecBuild(r) { delete r._carOff; delete r._carShow; if (!r.car) return; const c = carGet(r.car.id); if (!c) { delete r.car; return; }
+function carSecBuild(r) { delete r._carOff; delete r._carShow; delete r._carCat; if (r.car && !carCatKind(r)) delete r.car; if (!r.car) return; delete r.car.km; const c = carGet(r.car.id); if (!c) { delete r.car; return; }
   if (r.car.k !== 'fuel') { delete r.car.L; delete r.car.f; delete r.car.Lm; } else if (!r.car.f) r.car.f = c.fuel;
   const o = +r.car.odo || 0; if (o > (+c.odo || 0)) { c.odo = o; c.odoD = r.d || ymd(new Date()); } }
 
