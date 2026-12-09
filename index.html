@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.82.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.83.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2027,6 +2027,7 @@ body.amFullOn #accMList{display:none}
 .crQH{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin:.1rem 0 .4rem}.crQH b{font-size:.88rem}
 .crQ{display:grid;grid-template-columns:repeat(3,1fr);gap:.35rem;max-height:12.5rem;overflow-y:auto;margin-bottom:.4rem}.crQ button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.05rem;min-height:3.1rem;padding:.3rem .25rem;border:1px solid var(--border);border-radius:6px;background:var(--surface);font:inherit;color:var(--text)}.crQ b{font-size:.84rem;line-height:1.25;text-align:center;overflow-wrap:anywhere}.crQ small{font-size:.7rem;color:var(--muted);font-weight:700}.crQ button.on{border-color:var(--olive);background:color-mix(in srgb,var(--olive) 12%,var(--surface))}.crQN{margin:-.1rem 0 .6rem}
 .crOdoBtn{flex-wrap:nowrap;white-space:nowrap}.crOdoBtn span{white-space:nowrap}.crSpark em{font-style:normal;font-size:.6rem;color:var(--muted);font-weight:700}.crEmptyS{display:block;margin-top:.3rem}
+.einvN{margin-top:.7rem;border-top:2px dashed #999;padding-top:.55rem;font-size:.82rem;line-height:1.55;color:#111}.einvN b{display:block;font-size:.74rem;color:#777;margin-bottom:.2rem}.einvN div{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4489,7 +4490,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.82.0';
+const APP_VERSION = '3.83.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8710,7 +8711,8 @@ const GUIDE = {
     {t: '③ 掃描紙本發票', h: () => GS('i_scan') + gCap('<b>📷 掃描</b>左邊的 QR Code', '品項、金額、店家自動帶入')},
     {t: '④ 月曆', h: () => GS('i_cal') + gCap('每天有幾張發票一眼看到', '點日期看當天的發票')},
     {t: '⑤ 記成一筆帳', h: () => GS('i_acc') + gCap('<b>📒 記成一筆帳</b>：品項變成分帳明細', '選好每一項是誰的，就變成記帳')},
-    {t: '⑥ 發票證明聯', h: () => GS('i_qr') + gCap('QR Code 下面列出購物明細', '<b>🖼️ 存成圖片</b>存到相簿')}]},
+    {t: '⑥ 發票證明聯', h: () => GS('i_qr') + gCap('QR Code 下面列出購物明細', '水費、電費、加油、保養維修、電話費這類有<b>帳單備註</b>的，備註也會放進 QR Code 和證明聯', '電話費的<b>手機號碼中間會遮起來</b>，例如 0912-***-678（原本的備註不會改）', '<b>🖼️ 存成圖片</b>存到相簿')},
+    {t: '⑦ 改消費店家', h: () => gCap('發票明細點 <b>消費店家</b>，會打開和記帳一樣的 <b>🏪 商家／對象</b> 清單', '可以直接點分類裡的店家，或在上面搜尋、輸入新名稱', '改好後，同一個統編的其他發票也會一起改')}]},
   set: {title: '⚙️ 設定・備份 使用說明', steps: [
     {t: '① 設定總覽', h: () => GS('s_top') + gCap('記帳、日常、地圖的設定都在這一頁', '最上面是四本圖解說明')},
     {t: '② 上鎖、防止誤刪', h: () => GS('s_lock') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝')},
@@ -9091,7 +9093,7 @@ function openInvDetail(no) {
       delete DB.invs[v.no]; v.no = nv; DB.invs[nv] = v; save(); }
     else if (a === 'date') { const k = await datePick(v.date || ymd(new Date())); if (k) { v.date = k; save(); } }
     else if (a === 'time') { const tv = await timePick(v.time); if (tv != null) { v.time = tv; save(); } }
-    else if (a === 'seller') { const nv = await pickName('消費店家', invSeller(v).replace(/^統編 \d+$/, '')); if (!nv) return; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
+    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
@@ -11321,6 +11323,10 @@ function accInvHtml(r) { const v = r.inv ? (DB.invs || {})[r.inv] : null;
 function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []).length || (v.fees || []).length ? v : (r && r.bill) || {}, its = (src.items || []).length ? src.items : (v.items || []);
   const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return `${d.n}${L.length ? `(${L.join('+')})` : ''}：${d.kind === 'bundle' ? `組合價$${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折` : `折$${r2(+d.amt || 0)}`}`; };
   return (src.disc || []).map(d => ({n: nm(d), amt: -(+d.amt || 0)})).concat((src.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (src.fees || []).map(d => ({n: d.n, amt: +d.amt || 0}))).filter(x => x.amt); }
+/* 發票 QR：水費、電費、加油、保養維修、電話費這類模板產生的備註也放進去；手機號碼中間遮起來 */
+const invMask = t => String(t || '').replace(/(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})/g, '$1-***-$3').replace(/(\+?886)[-\s]?9(\d{2})[-\s]?\d{3}[-\s]?(\d{3})/g, '$1-9$2-***-$3');
+function invTplNote(v, r) { const t = String((v && v.note) || (r && r.note) || '').trim(); if (!t) return ''; const L1 = t.split('\n')[0];
+  return /^(💧|⚡|🔥|⛽|🔧|🛠️|🛠|📱|☎️|📞|🚗|🛵)/u.test(t) || /水費|電費|瓦斯費|電話費|電信|加油|保養|維修/.test(L1) ? invMask(t) : ''; }
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   const tot = Math.round(numP(v.total) || +r.amt || 0), hx = n => n.toString(16).toUpperCase().padStart(8, '0');
@@ -11330,7 +11336,7 @@ function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d
   const clean = (t, n) => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, n || 30), seg = items.map(x => `${clean(x.n, 80)}:${x.q}:${x.p}`).concat(invDiscRows(v, r).map(x => `${clean(x.n, 60)}:1:${r2(x.amt)}`));   /* 折扣也寫進 QR（負的金額） */
   const head = `${no}${roc}${(v.rnd || '0000').slice(0, 4).padStart(4, '0')}${hx(tot)}${hx(tot)}00000000${/^\d{8}$/.test(v.sellerId || '') ? v.sellerId : '00000000'}${'0'.repeat(24)}`;
   const enc = new TextEncoder(); let left = [], used = enc.encode(head).length + 30; for (const g of seg) { const n = enc.encode(g).length + 1; if (left.length && used + n > 230) break; left.push(g); used += n; }
-  const right = seg.slice(left.length);
+  const right = seg.slice(left.length), tn = invTplNote(v, r); if (tn) right.push(`備註 ${tn.split('\n').map(x => x.trim()).filter(Boolean).join(' / ').replace(/[:：]/g, ' ')}`.slice(0, 600) + ':1:0');
   return {L: `${head}:**********:${left.length}:${seg.length}:1:${left.join(':')}`, R: '**' + (right.length ? right.join(':') : ''), n: seg.length}; }
 function qrSvgStr(t, sz = 240) { const q = qrcode(0, 'L'); q.addData(unescape(encodeURIComponent(t))); q.make(); const n = q.getModuleCount(), c = sz / (n + 4); let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${((x + 2) * c).toFixed(2)} ${((y + 2) * c).toFixed(2)}h${c.toFixed(2)}v${c.toFixed(2)}h-${c.toFixed(2)}z`;
@@ -11341,20 +11347,20 @@ function invQrData(no, r) { const v = (DB.invs || {})[no] || {}; r = r || {inv: 
   const its = ((v.items || []).length ? v.items : ((r.bill && r.bill.items) || r.items || [])).map(x => ({n: x.n, o: x.o || '', q: x.q || 1, amt: +x.amt || 0}));
   const ds = invDiscRows(v, r);
   const d = new Date((v.date || r.d) + 'T00:00:00'), y = d.getFullYear() - 1911, m = d.getMonth() + 1, a = m % 2 ? m : m - 1;
-  return {v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
+  return {note: invTplNote(v, r), v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
 function invCardHtml(D) { const {v, r, its, ds, Q} = D, f = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100).toLocaleString('en-US');
   return `<div class="einv"><div class="einvT">電子發票證明聯</div><div class="einvP">${D.per}</div><div class="einvNo">${esc(r.inv.slice(0, 2))}-${esc(r.inv.slice(2))}</div>
     <div class="einvD"><span>${esc(D.dt)}</span></div><div class="einvD"><span>隨機碼：${esc(v.rnd || '----')}</span><span>總計：${D.tot}</span></div>
     <div class="einvD"><span>賣方：${esc(v.sellerId || '—')}</span><span>${esc(D.seller)}</span></div>
     <div class="einvQ">${qrSvgStr(Q.L)}${qrSvgStr(Q.R)}</div><div class="einvF">左：發票資訊＋前段品項　右：其餘品項（共 ${Q.n} 項）</div>
     ${its.length ? `<div class="einvL"><div class="einvLH"><span>品名</span><span>數量</span><span>金額</span></div>${its.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}${x.o ? `<small class="einvO">${esc(x.o)}</small>` : ''}</span><span>${x.q}</span><span>${f(x.amt)}</span></div>`).join('')}
-      ${ds.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span></span><span>${f(x.amt)}</span></div>`).join('')}<div class="einvLT"><span>總計</span><span>${f(D.tot)}</span></div></div>` : ''}</div>`; }
+      ${ds.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span></span><span>${f(x.amt)}</span></div>`).join('')}<div class="einvLT"><span>總計</span><span>${f(D.tot)}</span></div></div>` : ''}${D.note ? `<div class="einvN"><b>📝 備註</b><div>${esc(D.note)}</div></div>` : ''}</div>`; }
 const INV_CARD_CSS = `body{margin:0;background:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}.wrap{padding:28px 0;display:flex;justify-content:center}
 .einv{width:480px;background:#fff;color:#111;border:1px solid #ddd;border-radius:10px;padding:26px 26px 22px;box-sizing:border-box}.einvT{text-align:center;font-size:26px;font-weight:900;letter-spacing:.1em}.einvP{text-align:center;font-size:28px;font-weight:900;margin:2px 0}
 .einvNo{text-align:center;font-size:34px;font-weight:900;letter-spacing:.04em;margin-bottom:8px}.einvD{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:3px 0}
 .einvQ{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.einvQ svg{width:100%;height:auto;display:block}.einvF{text-align:center;font-size:13px;color:#666;margin-top:8px}
 .einvL{margin-top:16px;border-top:2px dashed #999;padding-top:10px;font-size:15px}.einvLH,.einvLR,.einvLT{display:grid;grid-template-columns:1fr 44px 84px;gap:8px;padding:4px 0}.einvLH{color:#777;font-size:13px;border-bottom:1px solid #ddd}
-.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvO{display:block;font-size:12px;color:#666;line-height:1.35}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}`;
+.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvO{display:block;font-size:12px;color:#666;line-height:1.35}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}.einvN{margin-top:12px;border-top:2px dashed #999;padding-top:10px;font-size:14px;line-height:1.55}.einvN b{display:block;font-size:13px;color:#777;margin-bottom:4px}.einvN div{white-space:pre-wrap;overflow-wrap:anywhere}`;
 async function invCardPng(D) { try { busy('產生圖片…');
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>${INV_CARD_CSS}</style></head><body><div class="wrap">${invCardHtml(D)}</div></body></html>`, [c] = await renderPages(html, false);
     /* 只留卡片那一塊（去掉左右空白） */
@@ -11370,7 +11376,7 @@ function invQrCard(no, r) { const D = invQrData(no, r), v = D.v;
   /* 一般手機相機掃 QR 只會顯示原始文字：另外做一個「易讀版」，掃了直接看到發票號碼、店家、品項和金額 */
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-q="plain"]'); if (!b) return; buzz(10); const box = $('#einvPlain', sh.body); if (box.innerHTML) { box.innerHTML = ''; return; }
     const fm = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100); const L = D.its.filter(x => x.amt).map(x => `${x.n}${x.o ? '(' + x.o + ')' : ''} ×${x.q}  ${fm(x.amt)}`).concat(D.ds.filter(x => x.amt).map(x => `${x.n}  ${fm(x.amt)}`));   /* 折扣、整單折扣、費用也一起寫進去 */
-    const t = [`電子發票 ${no.slice(0, 2)}-${no.slice(2)}`, D.dt, D.seller, ...L, `總計 $${D.tot}`].filter(Boolean).join('\n');
+    const t = [`電子發票 ${no.slice(0, 2)}-${no.slice(2)}`, D.dt, D.seller, ...L, `總計 $${D.tot}`].concat(D.note ? ['', '備註：', D.note] : []).filter(x => x != null).join('\n').replace(/\n{3,}/g, '\n\n');
     box.innerHTML = `<div class="einv" style="margin-top:.7rem"><div class="einvT" style="font-size:1rem">一般相機版</div><div style="max-width:15rem;margin:.5rem auto">${qrSvgStr(t, 300)}</div><pre class="einvTxt">${esc(t)}</pre></div>`; }); }
 
 /* ===== 對帳還款歷史：未完成（還沒結清的每一筆）／已完成（每一次結清還款），可以依人或依時間分類、篩選某個人 ===== */
