@@ -173,7 +173,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
 /* ---------- 底部面板、對話框 ---------- */
 const sheets = [];
 /* 文字放不下（或貼齊邊框太擠）的按鈕、標籤：①先把文字前面的小圖示拿掉 ②再改成可以換行（最多兩行） ③還是不行就把字縮小一點 ④最後維持按鈕大小，放不下的字變成「…」；地圖標籤、日曆格、長條圖這類刻意縮短的不動 */
-const FIT_SKIP = '.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg';
+const FIT_SKIP = '.recCard,.crOdoBtn,.crRing,.crSpark,.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg';
 const FIT_ICO = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\uFE0F\u200D\p{Extended_Pictographic}\p{Emoji_Modifier}]*$/u;
 function fitOver(e) { if (e.tagName !== 'BUTTON' && !e.classList.contains('btn')) return e.scrollWidth > e.clientWidth + 2;
   if (!e.classList.contains('fitW')) { const rg0 = document.createRange(); for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim().length > 1) { rg0.selectNodeContents(n); if (new Set([...rg0.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top / 4))).size > 1) return true; } }
