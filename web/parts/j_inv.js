@@ -356,7 +356,7 @@ function openInvDetail(no) {
       delete DB.invs[v.no]; v.no = nv; DB.invs[nv] = v; save(); }
     else if (a === 'date') { const k = await datePick(v.date || ymd(new Date())); if (k) { v.date = k; save(); } }
     else if (a === 'time') { const tv = await timePick(v.time); if (tv != null) { v.time = tv; save(); } }
-    else if (a === 'seller') { const nv = await pickName('消費店家', invSeller(v).replace(/^統編 \d+$/, '')); if (!nv) return; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
+    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }

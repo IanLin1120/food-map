@@ -1768,6 +1768,10 @@ function accInvHtml(r) { const v = r.inv ? (DB.invs || {})[r.inv] : null;
 function invDiscRows(v, r) { const src = (v.disc || []).length || (v.odisc || []).length || (v.fees || []).length ? v : (r && r.bill) || {}, its = (src.items || []).length ? src.items : (v.items || []);
   const nm = d => { const L = its.filter(x => (d.items || []).includes(x.id)).map(x => tn(x.n)); return `${d.n}${L.length ? `(${L.join('+')})` : ''}：${d.kind === 'bundle' ? `組合價$${d.val}` : d.kind === 'pct' ? `${d.val > 10 ? d.val / 10 : d.val}折` : `折$${r2(+d.amt || 0)}`}`; };
   return (src.disc || []).map(d => ({n: nm(d), amt: -(+d.amt || 0)})).concat((src.odisc || []).map(d => ({n: d.n, amt: -(+d.amt || 0)})), (src.fees || []).map(d => ({n: d.n, amt: +d.amt || 0}))).filter(x => x.amt); }
+/* 發票 QR：水費、電費、加油、保養維修、電話費這類模板產生的備註也放進去；手機號碼中間遮起來 */
+const invMask = t => String(t || '').replace(/(09\d{2})[-\s]?(\d{3})[-\s]?(\d{3})/g, '$1-***-$3').replace(/(\+?886)[-\s]?9(\d{2})[-\s]?\d{3}[-\s]?(\d{3})/g, '$1-9$2-***-$3');
+function invTplNote(v, r) { const t = String((v && v.note) || (r && r.note) || '').trim(); if (!t) return ''; const L1 = t.split('\n')[0];
+  return /^(💧|⚡|🔥|⛽|🔧|🛠️|🛠|📱|☎️|📞|🚗|🛵)/u.test(t) || /水費|電費|瓦斯費|電話費|電信|加油|保養|維修/.test(L1) ? invMask(t) : ''; }
 function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d = new Date((v.date || r.d) + 'T00:00:00');
   const roc = String(d.getFullYear() - 1911).padStart(3, '0') + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
   const tot = Math.round(numP(v.total) || +r.amt || 0), hx = n => n.toString(16).toUpperCase().padStart(8, '0');
@@ -1777,7 +1781,7 @@ function invQrStrings(r) { const v = (DB.invs || {})[r.inv] || {}, no = r.inv, d
   const clean = (t, n) => String(t).replace(/[:\n\r]/g, ' ').trim().slice(0, n || 30), seg = items.map(x => `${clean(x.n, 80)}:${x.q}:${x.p}`).concat(invDiscRows(v, r).map(x => `${clean(x.n, 60)}:1:${r2(x.amt)}`));   /* 折扣也寫進 QR（負的金額） */
   const head = `${no}${roc}${(v.rnd || '0000').slice(0, 4).padStart(4, '0')}${hx(tot)}${hx(tot)}00000000${/^\d{8}$/.test(v.sellerId || '') ? v.sellerId : '00000000'}${'0'.repeat(24)}`;
   const enc = new TextEncoder(); let left = [], used = enc.encode(head).length + 30; for (const g of seg) { const n = enc.encode(g).length + 1; if (left.length && used + n > 230) break; left.push(g); used += n; }
-  const right = seg.slice(left.length);
+  const right = seg.slice(left.length), tn = invTplNote(v, r); if (tn) right.push(`備註 ${tn.split('\n').map(x => x.trim()).filter(Boolean).join(' / ').replace(/[:：]/g, ' ')}`.slice(0, 600) + ':1:0');
   return {L: `${head}:**********:${left.length}:${seg.length}:1:${left.join(':')}`, R: '**' + (right.length ? right.join(':') : ''), n: seg.length}; }
 function qrSvgStr(t, sz = 240) { const q = qrcode(0, 'L'); q.addData(unescape(encodeURIComponent(t))); q.make(); const n = q.getModuleCount(), c = sz / (n + 4); let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${((x + 2) * c).toFixed(2)} ${((y + 2) * c).toFixed(2)}h${c.toFixed(2)}v${c.toFixed(2)}h-${c.toFixed(2)}z`;
@@ -1788,20 +1792,20 @@ function invQrData(no, r) { const v = (DB.invs || {})[no] || {}; r = r || {inv: 
   const its = ((v.items || []).length ? v.items : ((r.bill && r.bill.items) || r.items || [])).map(x => ({n: x.n, o: x.o || '', q: x.q || 1, amt: +x.amt || 0}));
   const ds = invDiscRows(v, r);
   const d = new Date((v.date || r.d) + 'T00:00:00'), y = d.getFullYear() - 1911, m = d.getMonth() + 1, a = m % 2 ? m : m - 1;
-  return {v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
+  return {note: invTplNote(v, r), v, r, its, ds, per: `${y}年${String(a).padStart(2, '0')}-${String(a + 1).padStart(2, '0')}月`, dt: `${v.date || r.d}${v.time || r.t ? ' ' + (v.time || r.t) : ''}`, tot: Math.round(numP(v.total) || +r.amt || 0), seller: v.seller ? invSeller(v) : r.payee || '', Q: invQrStrings(r)}; }
 function invCardHtml(D) { const {v, r, its, ds, Q} = D, f = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100).toLocaleString('en-US');
   return `<div class="einv"><div class="einvT">電子發票證明聯</div><div class="einvP">${D.per}</div><div class="einvNo">${esc(r.inv.slice(0, 2))}-${esc(r.inv.slice(2))}</div>
     <div class="einvD"><span>${esc(D.dt)}</span></div><div class="einvD"><span>隨機碼：${esc(v.rnd || '----')}</span><span>總計：${D.tot}</span></div>
     <div class="einvD"><span>賣方：${esc(v.sellerId || '—')}</span><span>${esc(D.seller)}</span></div>
     <div class="einvQ">${qrSvgStr(Q.L)}${qrSvgStr(Q.R)}</div><div class="einvF">左：發票資訊＋前段品項　右：其餘品項（共 ${Q.n} 項）</div>
     ${its.length ? `<div class="einvL"><div class="einvLH"><span>品名</span><span>數量</span><span>金額</span></div>${its.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}${x.o ? `<small class="einvO">${esc(x.o)}</small>` : ''}</span><span>${x.q}</span><span>${f(x.amt)}</span></div>`).join('')}
-      ${ds.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span></span><span>${f(x.amt)}</span></div>`).join('')}<div class="einvLT"><span>總計</span><span>${f(D.tot)}</span></div></div>` : ''}</div>`; }
+      ${ds.map(x => `<div class="einvLR ${x.amt < 0 ? 'neg' : ''}"><span>${esc(x.n)}</span><span></span><span>${f(x.amt)}</span></div>`).join('')}<div class="einvLT"><span>總計</span><span>${f(D.tot)}</span></div></div>` : ''}${D.note ? `<div class="einvN"><b>📝 備註</b><div>${esc(D.note)}</div></div>` : ''}</div>`; }
 const INV_CARD_CSS = `body{margin:0;background:#fff;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}.wrap{padding:28px 0;display:flex;justify-content:center}
 .einv{width:480px;background:#fff;color:#111;border:1px solid #ddd;border-radius:10px;padding:26px 26px 22px;box-sizing:border-box}.einvT{text-align:center;font-size:26px;font-weight:900;letter-spacing:.1em}.einvP{text-align:center;font-size:28px;font-weight:900;margin:2px 0}
 .einvNo{text-align:center;font-size:34px;font-weight:900;letter-spacing:.04em;margin-bottom:8px}.einvD{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin:3px 0}
 .einvQ{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.einvQ svg{width:100%;height:auto;display:block}.einvF{text-align:center;font-size:13px;color:#666;margin-top:8px}
 .einvL{margin-top:16px;border-top:2px dashed #999;padding-top:10px;font-size:15px}.einvLH,.einvLR,.einvLT{display:grid;grid-template-columns:1fr 44px 84px;gap:8px;padding:4px 0}.einvLH{color:#777;font-size:13px;border-bottom:1px solid #ddd}
-.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvO{display:block;font-size:12px;color:#666;line-height:1.35}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}`;
+.einvLH span:nth-child(n+2),.einvLR span:nth-child(n+2){text-align:right}.einvLR.neg{color:#a8472f}.einvO{display:block;font-size:12px;color:#666;line-height:1.35}.einvLT{grid-template-columns:1fr 100px;font-weight:900;font-size:17px;border-top:1px solid #ccc;margin-top:4px;padding-top:8px}.einvLT span:last-child{text-align:right}.einvN{margin-top:12px;border-top:2px dashed #999;padding-top:10px;font-size:14px;line-height:1.55}.einvN b{display:block;font-size:13px;color:#777;margin-bottom:4px}.einvN div{white-space:pre-wrap;overflow-wrap:anywhere}`;
 async function invCardPng(D) { try { busy('產生圖片…');
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>${INV_CARD_CSS}</style></head><body><div class="wrap">${invCardHtml(D)}</div></body></html>`, [c] = await renderPages(html, false);
     /* 只留卡片那一塊（去掉左右空白） */
@@ -1817,7 +1821,7 @@ function invQrCard(no, r) { const D = invQrData(no, r), v = D.v;
   /* 一般手機相機掃 QR 只會顯示原始文字：另外做一個「易讀版」，掃了直接看到發票號碼、店家、品項和金額 */
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-q="plain"]'); if (!b) return; buzz(10); const box = $('#einvPlain', sh.body); if (box.innerHTML) { box.innerHTML = ''; return; }
     const fm = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n * 100) / 100); const L = D.its.filter(x => x.amt).map(x => `${x.n}${x.o ? '(' + x.o + ')' : ''} ×${x.q}  ${fm(x.amt)}`).concat(D.ds.filter(x => x.amt).map(x => `${x.n}  ${fm(x.amt)}`));   /* 折扣、整單折扣、費用也一起寫進去 */
-    const t = [`電子發票 ${no.slice(0, 2)}-${no.slice(2)}`, D.dt, D.seller, ...L, `總計 $${D.tot}`].filter(Boolean).join('\n');
+    const t = [`電子發票 ${no.slice(0, 2)}-${no.slice(2)}`, D.dt, D.seller, ...L, `總計 $${D.tot}`].concat(D.note ? ['', '備註：', D.note] : []).filter(x => x != null).join('\n').replace(/\n{3,}/g, '\n\n');
     box.innerHTML = `<div class="einv" style="margin-top:.7rem"><div class="einvT" style="font-size:1rem">一般相機版</div><div style="max-width:15rem;margin:.5rem auto">${qrSvgStr(t, 300)}</div><pre class="einvTxt">${esc(t)}</pre></div>`; }); }
 
 /* ===== 對帳還款歷史：未完成（還沒結清的每一筆）／已完成（每一次結清還款），可以依人或依時間分類、篩選某個人 ===== */
