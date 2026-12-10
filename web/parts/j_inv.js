@@ -222,22 +222,28 @@ function openInvScan(mode) {
     const r = invPut(inv); invChanged(); lookupSeller(inv.sellerId);
     gotCard(inv, r, `<small>${dayLabel(inv.date)}・${inv.items.length} 項${inv.need && inv.items.length < inv.need ? `（共 ${inv.need} 項，右邊 QR 沒掃到的會少）` : ''}</small>${inv.items.length ? `<div class="scItems">${inv.items.map(x => `<span><em>${esc(x.n)}</em><i>${x.q !== 1 ? '×' + x.q + ' ' : ''}${money(x.amt)}</i></span>`).join('')}</div>` : '<small class="muted">這張發票的 QR Code 沒有列出品項</small>'}`);
     $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！可以繼續掃下一張`; };
-  const savePaper = p => { if (got.includes(p.no)) return; got.push(p.no); buzz(60); const had = !!DB.invs[p.no];
+  const savePaper = p => { if (got.includes(p.no)) { pr = {}; mark(); return; } got.push(p.no); buzz(60); const had = !!DB.invs[p.no]; S.lastTrack = p.no.slice(0, 2); saveS();
     const r = had ? 'had' : invPut({no: p.no, date: p.date, time: p.time || '', sellerId: p.sid || '', src: 'paper', items: []}); invChanged(); if (p.sid && !had) lookupSeller(p.sid);
     gotCard(DB.invs[p.no], r, `<small>${dayLabel(p.date)}${p.time ? '・' + p.time : ''}${p.sid ? '・統編 ' + p.sid : ''}</small><small class="muted">品項和金額可以在發票明細按「📥 用消費明細的內容取代」帶入</small>`);
-    $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！換下一張`; pr = {}; mark(); };
+    hit(DB.invs[p.no] || {no: p.no, date: p.date, time: p.time}, had); $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！換下一張`; pr = {}; mark(); };
   sh.body.addEventListener('click', async e => { const m = e.target.closest('[data-m]'); if (m) { buzz(8); setMode(m.dataset.m); return; }
-    if (e.target.closest('[data-a="man"]')) { buzz(10); const p = await paperManual(pr); if (p) savePaper(p); return; }
+    if (e.target.closest('[data-a="man"]')) { buzz(10); manOpen = true; const p = await paperManual(pr.no ? pr : Object.assign({}, pr, pr.d8 ? {no: (S.lastTrack || '') + pr.d8} : {})); manOpen = false; if (p) savePaper(p); return; }
     const t = e.target.closest('[data-no]'); if (t) openInvDetail(t.dataset.no); });
   const take = txt => { if (/^[A-Z]{2}\d{8}\d{7}/.test(txt)) { if (!left || left !== txt) { left = txt; leftAt = Date.now(); } } else if (/^\*\*/.test(txt)) right = txt; mark(); };
   const ocv = document.createElement('canvas'), og = ocv.getContext('2d');
-  const ocrTick = () => { if (ocrBusy || Date.now() - ocrAt < 600 || !(v.readyState >= 2 && v.videoWidth)) return;
+  let noVote = {}, d8At = 0, manOpen = false;
+  const hit = (inv, had) => { const box = $('.scanBox', sh.body); let h = $('.scHit', box); if (!h) { box.insertAdjacentHTML('beforeend', '<div class="scHit"></div>'); h = $('.scHit', box); }
+    h.innerHTML = `<b>${had ? '↩︎ 已經存過' : '✅ 已存入'}</b><span>${invNoFmt(inv.no)}</span><small>${dayLabel(inv.date)}${inv.time ? '・' + esc(inv.time) : ''}</small>`; h.classList.remove('on'); void h.offsetWidth; h.classList.add('on'); clearTimeout(h._t); h._t = setTimeout(() => h.classList.remove('on'), 2400); };
+  const ocrTick = () => { if (ocrBusy || manOpen || Date.now() - ocrAt < 180 || !(v.readyState >= 2 && v.videoWidth)) return;
     if (!(IS_APP && NB.ocrText)) { if (!ocrErr) { ocrErr = 1; $('#scTip', sh.body).textContent = IS_APP ? '傳統發票辨識要更新到 v3.92 以上的 App' : '網頁版不能辨識，請在 App 裡掃或手動輸入'; } return; }
-    ocrBusy = true; ocrAt = Date.now(); const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 1600 / Math.max(vw, vh)); ocv.width = Math.round(vw * sc); ocv.height = Math.round(vh * sc); og.drawImage(v, sx, sy, vw, vh, 0, 0, ocv.width, ocv.height);
-    invOcr(ocv.toDataURL('image/jpeg', .85).split(',')[1]).then(t => { ocrBusy = false; if (stop || mode !== 'paper') return; const p = parsePaper(t);
-      ['no', 'date', 'time', 'sid'].forEach(k => { if (p[k]) pr[k] = p[k]; }); mark();
-      if (!p.no || !p.date) { cand = ''; candN = 0; return; } const key = p.no + p.date; if (key === cand) candN++; else { cand = key; candN = 1; }
-      if (candN >= 2) { cand = ''; candN = 0; savePaper(Object.assign({}, pr, p)); } }).catch(() => { ocrBusy = false; }); };
+    ocrBusy = true; ocrAt = Date.now(); const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 1280 / Math.max(vw, vh)); ocv.width = Math.round(vw * sc); ocv.height = Math.round(vh * sc); og.drawImage(v, sx, sy, vw, vh, 0, 0, ocv.width, ocv.height);
+    invOcr(ocv.toDataURL('image/jpeg', .8).split(',')[1]).then(t => { ocrBusy = false; if (stop || mode !== 'paper' || manOpen) return; const p = parsePaper(t);
+      ['date', 'time', 'sid', 'd8'].forEach(k => { if (p[k]) pr[k] = p[k]; }); if (p.no) { noVote[p.no] = (noVote[p.no] || 0) + 1; pr.no = p.no; } mark();
+      /* 同一張畫面讀到號碼＋日期就存；或同一個號碼讀到兩次、日期在別張讀到 */
+      if (p.no && (p.date || noVote[p.no] >= 2 && pr.date)) { const r = Object.assign({}, pr, p, {date: p.date || pr.date}); noVote = {}; d8At = 0; savePaper(r); return; }
+      /* 字軌（前面兩個英文字）一直讀不到：數字和日期都有了就請你補兩個字母 */
+      if (!pr.no && pr.d8 && pr.date) { if (!d8At) d8At = Date.now(); else if (Date.now() - d8At > 2500) { d8At = 0; manOpen = true; buzz(20);
+        paperManual({no: (S.lastTrack || '') + pr.d8, date: pr.date, time: pr.time, sid: pr.sid}, '讀到號碼和日期，但前面兩個英文字母讀不清楚，請確認').then(r => { manOpen = false; if (r) savePaper(r); else { pr = {}; mark(); } }); } } }).catch(() => { ocrBusy = false; }); };
   const tick = () => { if (stop) return;
     if (mode === 'paper') ocrTick();
     else if (!QRW.busy && v.readyState >= 2 && v.videoWidth) { const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 960 / vw); cv.width = Math.round(vw * sc); cv.height = Math.round(vh * sc); g.drawImage(v, sx, sy, vw, vh, 0, 0, cv.width, cv.height);
@@ -251,18 +257,23 @@ function openInvScan(mode) {
 const OCRCB = {}; window.__nbOcr = (id, ok, t) => { const f = OCRCB[id]; if (!f) return; delete OCRCB[id]; ok ? f[0](t) : f[1](new Error(t || '辨識失敗')); };
 const invOcr = b64 => new Promise((res, rej) => { const id = 'o' + uid(); OCRCB[id] = [res, rej]; setTimeout(() => { if (OCRCB[id]) { delete OCRCB[id]; rej(new Error('逾時')); } }, 8000); NB.ocrText(id, b64); });
 /* 從辨識的文字找：發票號碼（2 英文＋8 數字）、日期（西元或民國）、時間、店家統編 */
-function parsePaper(t) { const o = {}, T = String(t || '').toUpperCase().replace(/[：]/g, ':'), fixD = x => x.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
-  const reNo = /(?:^|[^A-Z0-9])([A-Z]{2})\s?[-–]?\s?([0-9OQDILSBZ|]{8})(?![0-9A-Z])/gm; let m;
-  while ((m = reNo.exec(T))) { if (/^(NO|N0|TE|EL|ID)$/.test(m[1])) continue; const d = fixD(m[2]); if (/^\d{8}$/.test(d) && (d.match(/\d/g) || []).length >= 6 && /\d{5}/.test(m[2].replace(/\s/g, ''))) { o.no = m[1] + d; break; } }
+function parsePaper(t) { const o = {}, T = String(t || '').toUpperCase().replace(/[：]/g, ':'), fixD = x => x.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2'),
+    toL = {'0': 'O', '1': 'I', '2': 'Z', '4': 'A', '5': 'S', '6': 'G', '7': 'T', '8': 'B'};
+  /* 字軌 2 個英文字＋8 位數字；OCR 常把 G 認成 6、O 認成 0，數字中間也可能多空白 */
+  const reNo = /(?:^|[^A-Z0-9])([A-Z0-9]{2})[\s\-–—.:]{0,3}((?:[0-9OQDILSBZ|]\s?){7}[0-9OQDILSBZ|])(?![0-9A-Z])/gm; let m;
+  while ((m = reNo.exec(T))) { const raw = m[1]; if (!/[A-Z]/.test(raw)) continue; const L = raw.replace(/[0-9]/g, c => toL[c] || c); if (!/^[A-Z]{2}$/.test(L) || /^(NO|N0|TE|EL|ID|TW|ON)$/.test(L)) continue;
+    const d = fixD(m[2].replace(/\s/g, '')); if (/^\d{8}$/.test(d) && (m[2].match(/\d/g) || []).length >= 6) { o.no = L + d; break; } }
+  /* 沒有字軌：單獨一行的 8 位數字（不是統編、電話、機台號碼） */
+  if (!o.no) T.split(/\n/).forEach(l => { if (o.d8) return; const x = l.replace(/\s/g, ''); const mm = x.match(/^[A-Z]{0,1}[-–]?(\d{8})$/); if (mm && !/N[O0]|TEL|統/.test(l)) o.d8 = mm[1]; });
   const now = new Date(), reD = /(?:^|[^0-9])(20\d{2}|1[0-4]\d)\s?[\/\-.年]\s?(\d{1,2})\s?[\/\-.月]\s?(\d{1,2})(?![0-9])/g;
   while ((m = reD.exec(T))) { let y = +m[1]; if (y < 1000) y += 1911; const mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d); if (/^\s?[月份]/.test(T.slice(reD.lastIndex, reD.lastIndex + 2)) || mo < 1 || mo > 12 || d < 1 || d > 31 || dt.getMonth() !== mo - 1 || Math.abs(dt - now) > 400 * 864e5) continue; o.date = ymd(dt); break; }
-  const reT = /(?:^|[^0-9A-Z])(\d{1,2})\s?:\s?(\d{2})(?:\s?:\s?(\d{2}))?(?![0-9])/g; while ((m = reT.exec(T))) { const h = +m[1], mi = +m[2]; if (h < 24 && mi < 60) { o.time = String(h).padStart(2, '0') + ':' + m[2]; break; } }
-  const sm = T.match(/N[O0]\s?[:.]?\s?(\d{8})(?!\d)/) || T.match(/統[一編]\D{0,6}(\d{8})(?!\d)/); if (sm) o.sid = sm[1];
+  const reT = /(?:^|[^0-9A-Z])(\d{1,2})\s?[:.]\s?(\d{2})(?:\s?:\s?(\d{2}))?(?![0-9])/g; while ((m = reT.exec(T))) { const h = +m[1], mi = +m[2]; if (h < 24 && mi < 60 && !/[\/\-]/.test(T[m.index] || '')) { o.time = String(h).padStart(2, '0') + ':' + m[2]; break; } }
+  const sm = T.match(/N[O0]\s?[:.]?\s?(\d{8})(?!\d)/) || T.match(/統[一編]\D{0,6}(\d{8})(?!\d)/); if (sm) { o.sid = sm[1]; if (o.d8 === sm[1]) delete o.d8; }
   return o; }
 /* 手動輸入傳統發票（號碼、日期、時間、店家統編） */
-function paperManual(p0) { p0 = p0 || {}; return new Promise(res => { let date = p0.date || ymd(new Date()), time = p0.time || '';
+function paperManual(p0, msg) { p0 = Object.assign({}, p0 || {}); return new Promise(res => { let date = p0.date || ymd(new Date()), time = p0.time || '';
   const sh = sheet({title: '✍️ 手動輸入傳統發票', foot: '<button class="btn pri block" data-a="ok">存入</button>', onClose() { res(null); }});
-  const draw = () => { sh.body.innerHTML = `<div class="lbl">發票號碼</div><input id="pmNo" placeholder="例如 AB-12345678" value="${esc(p0.no ? invNoFmt(p0.no) : '')}" autocapitalize="characters" maxlength="12">
+  const draw = () => { sh.body.innerHTML = `${msg ? `<div class="callout small" style="margin-bottom:.6rem">${esc(msg)}</div>` : ''}<div class="lbl">發票號碼</div><input id="pmNo" placeholder="例如 AB-12345678" value="${esc(p0.no ? invNoFmt(p0.no) : '')}" autocapitalize="characters" maxlength="12">
       <div class="lbl">消費日期・時間</div><div class="prC"><button class="btn" data-a="d">📅 ${date.replace(/-/g, '/')}（${MWD[ymdDate(date).getDay()]}）</button><button class="btn" data-a="t">🕒 ${time || '時間（可不填）'}</button></div>
       <div class="lbl">店家統編（可不填，填了會自動查店名）</div><input id="pmSid" inputmode="numeric" maxlength="8" placeholder="8 位數字" value="${esc(p0.sid || '')}">`; };
   draw();
