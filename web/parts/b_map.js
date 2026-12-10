@@ -254,10 +254,14 @@ const G_DETAIL = 'id,displayName,formattedAddress,location,regularOpeningHours.w
 async function gFill(p, force) {
   if (isTruck(p)) throw new Error('移動餐車不在固定位置，不從 Google 帶入資料（會帶到附近店家的電話和營業時間）');
   let d = null;
-  if (p.gid) { d = await jfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(p.gid)}?languageCode=zh-TW&regionCode=TW`, {headers: gHead(G_DETAIL)}, 12000); gThrow(d); }
+  if (p.gid) { d = await jfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(p.gid)}?languageCode=zh-TW&regionCode=TW`, {headers: gHead(G_DETAIL)}, 12000); gThrow(d);
+    /* 記著的 Google 地點離旗子太遠（例如以前加到別家分店）：不用它，改在旗子附近重新找 */
+    if (p.lat != null && d.location && Math.hypot(d.location.latitude - p.lat, (d.location.longitude - p.lon) * .92) > .009) { ['gid', 'gurl', 'rating', 'ratingN'].forEach(k => delete p[k]); return gFill(p, force); } }
   else { const body = {textQuery: p.name || p.addr || `${p.lat},${p.lon}`, languageCode: 'zh-TW', regionCode: 'TW', maxResultCount: 1, locationBias: {circle: {center: {latitude: p.lat, longitude: p.lon}, radius: 200}}};
     const j = await jfetch('https://places.googleapis.com/v1/places:searchText', {method: 'POST', headers: gHead(G_DETAIL.split(',').map(x => 'places.' + x).join(',')), body: JSON.stringify(body)}, 12000); gThrow(j); d = (j.places || [])[0];
-    if (!d) throw new Error('Google 上找不到這個地點'); }
+    if (!d) throw new Error('Google 上找不到這個地點');
+    /* 沒有指定 Google 地點時，找到的那間要在附近（約 600 公尺內），不然是別家分店，不帶入 */
+    if (p.lat != null && d.location && Math.hypot(d.location.latitude - p.lat, (d.location.longitude - p.lon) * .92) > .0055) throw new Error('Google 找到的是別的地方（可能是其他分店），沒有帶入'); }
   p.gid = d.id || p.gid; const nm = d.displayName && d.displayName.text; if (nm && (force || !p.name)) p.name = nm;
   if (d.formattedAddress && (force || !p.addr)) p.addr = cleanAddr(d.formattedAddress);
   const h = d.regularOpeningHours && d.regularOpeningHours.weekdayDescriptions; if (h && h.length) p.hours = h.slice();

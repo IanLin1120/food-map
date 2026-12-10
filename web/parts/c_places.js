@@ -1084,7 +1084,7 @@ function editPlace(src, isNew, done) {
     <div class="field"><label>名稱</label><input id="eN" value="${esc(d.name)}" placeholder="例如：HEN厚食早午餐"></div>
     <div class="field"><label>主要分類（旗子顏色會跟著它）</label><div class="catPick" id="eC">${catHtml()}</div></div>
     <div class="field"><label>也放在這些分類（可以複選，例如午餐、晚餐都會去）</label><div class="catPick also" id="eC2">${cat2Html()}</div><div class="small muted" style="margin-top:.3rem">同一個地點放在好幾個分類，各分類都找得到它，但總數只算一次。</div></div>
-    <div class="field"><label>地址</label><input id="eA" value="${esc(d.addr)}" placeholder="地址"></div>
+    <div class="field"><label>地址</label><div class="apRow"><input id="eA" value="${esc(d.addr)}" placeholder="地址"><button class="btn" data-a="relo">📍 依地址定位</button></div>${(() => { const tw = posTown(d.lat, d.lon), at = addrTown(d.addr); return tw ? `<div class="small ${at && (tw.c !== at.c || tw.t !== at.t) ? 'eWarn' : 'muted'}" style="margin-top:.3rem">${at && (tw.c !== at.c || tw.t !== at.t) ? `⚠️ 地圖上的位置在 <b>${esc(tw.c + tw.t)}</b>，和地址的 ${esc(at.c + at.t)} 不一樣，按「📍 依地址定位」修正` : `📍 地圖位置：${esc(tw.c + tw.t)}`}</div>` : ''; })()}</div>
     <div class="field"><label>營業時間（每行一天）</label><textarea id="eH" rows="7" placeholder="星期一: 06:00 – 13:00&#10;星期二: 06:00 – 13:00&#10;…">${esc((d.hours || []).join('\n'))}</textarea>
       ${S.gkey ? '<button class="btn sm olive" data-a="g" style="margin-top:.4rem">🔄 從 Google 地圖帶入地址、營業時間、電話</button>' : '<div class="small muted" style="margin-top:.3rem">設定 Google Maps 金鑰後，可以自動從 Google 帶入營業時間。<button class="btn sm" data-a="key">看教學</button></div>'}</div>
     <div class="field"><label>電話</label><input id="eP" value="${esc(d.phone || '')}" inputmode="tel" placeholder="電話"></div>
@@ -1098,11 +1098,22 @@ function editPlace(src, isNew, done) {
     const c2 = e.target.closest('#eC2 button'); if (c2) { buzz(8); const k = c2.dataset.c2, L = d.cats2 = d.cats2 || []; const i = L.indexOf(k); i < 0 ? L.push(k) : L.splice(i, 1); $('#eC2', sh.body).innerHTML = cat2Html(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'key') openTutorial('maps');
+    if (b.dataset.a === 'relo') { read(); if (!d.addr) { toast('請先輸入地址'); return; } busy('依地址找位置…'); try { const g = await geoAddrChk(d.addr); busy(false);
+        if (!g.ok && !await ask(`找到的位置在 ${g.got ? g.got.c + g.got.t : '其他地方'}，和地址寫的 ${g.want ? g.want.c + g.want.t : ''} 不一樣，還是要移過去嗎？`, '移過去')) return;
+        const moved = !plNear(d, g, 2e-4); d.lat = g.lat; d.lon = g.lon; if (moved) { ['gid', 'gurl', 'rating', 'ratingN'].forEach(k => delete d[k]); } d._moved = 1; buzz(20); toast(g.rough ? '📍 已移到這條路上（找不到門牌，之後可以再微調）' : '📍 已移到地址的位置，按儲存後生效', 3500); fill(); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); } }
     if (b.dataset.a === 'g') { read(); busy('向 Google 查詢…'); try { await gFill(d, !d.name); toast('已帶入 Google 資料'); } catch (er) { toast('❌ ' + er.message, 4000); } busy(false); fill(); } });
   sh.foot.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'del') { if (!await ask(`確定要刪除「${src.name}」嗎？\n菜單圖片與表格也會一併刪除。`, '刪除', true)) return;
       for (const al of src.albums || []) for (const im of al.imgs || []) await imgDel(im); DB.places.splice(DB.places.indexOf(src), 1); await IDB.del('places', src.id).catch(() => {}); if (M.sel === src.id) clearSel(); sh.close(); refreshAll(); toast('已刪除'); done && done(true); return; }
     read(); if (!d.name) { toast('請輸入名稱'); $('#eN', sh.body).focus(); return; }
+    /* 地址改了：地圖位置也要跟著移，不然旗子還在舊的地方（也清掉舊位置的 Google 資料，避免帶到別家分店的電話、營業時間） */
+    if (!isNew && !isTruck(src) && d.addr && d.addr !== (src.addr || '') && !d._moved) { busy('依新地址找位置…'); let g = null; try { g = await geoAddrChk(d.addr); } catch (er) {} busy(false);
+      if (g && !plNear(src, g, 2e-4)) { const k = await choose3('📍 地址改了', `要把地圖上的旗子也移到新地址嗎？\n找到的位置：${g.got ? g.got.c + g.got.t : ''}${g.ok ? '' : `\n⚠️ 和地址寫的 ${g.want ? g.want.c + g.want.t : ''} 不一樣`}`, [{k: 'mv', t: '移到新地址', pri: 1}, {k: 'keep', t: '只改地址文字，位置不動'}]); if (!k) return;
+        if (k === 'mv') { d.lat = g.lat; d.lon = g.lon; ['gid', 'gurl', 'rating', 'ratingN'].forEach(x => delete d[x]); } }
+      else if (!g) toast('找不到新地址的位置，旗子先留在原地（可以按「📍 依地址定位」再試）', 4000); }
+    delete d._moved;
+    if (isNew) { const dup = placeDupOf(d); if (dup) { const tw = posTown(dup.lat, dup.lon); const k = await choose3('⚠️ 已經收藏過了', `「${dup.name}」已經在收藏裡了\n${dup.addr || ''}${tw ? '（地圖位置：' + tw.c + tw.t + '）' : ''}\n\n同一家店收藏兩次，收藏頁會出現兩筆。`, [{k: 'open', t: '打開原本那一筆', pri: 1}, {k: 'add', t: '還是要新增（不同分店）'}]); if (!k) return;
+        if (k === 'open') { sh.close(); openPlace(dup.id); return; } } }
     if (isNew) { d.id = 'p' + uid(); d.t = Date.now(); d.ord = DB.places.length ? Math.max(...DB.places.map(x => x.ord || 0)) + 1 : 0; DB.places.push(d); await savePlace(d); sh.close(); clearSel(); refreshAll(); buzz(25); toast('已加入收藏 🚩'); if (done) done(d); else selectPlace(d.id); }
     else { const oldN = src.name; Object.assign(src, d); await savePlace(src); sh.close(); refreshAll(); if (M.sel === src.id) selectPlace(src.id); toast('已儲存'); done && done(false);
       if (oldN && oldN !== d.name) await renameStoreAsk(oldN, d.name); } });
@@ -1155,12 +1166,13 @@ function renderFav() {
     return `<div class="sec ${S.fold[c.id] && !q ? 'fold' : ''}" data-cat="${c.id}" ${srt && !q ? 'data-srt' : ''} style="--c:${c.color}"><div class="secHead">${srt && !q ? '<span class="grip secGrip"></span>' : ''}<span class="ico">${esc(c.icon)}</span><b class="grow" data-a="fold">${esc(c.name)} <span class="cnt">${ps.length} 間</span></b></div>
       <div class="secList">${ps.map(p => { const st = stateHtml(p), n = (p.menu || []).length, ni = imgCount(p);
         return `<div class="pl" data-id="${p.id}"><div class="grow" data-a="open"><b>${esc(p.name)}</b>${st ? `<div class="meta">${st}</div>` : ''}<div class="meta">${esc(p.addr || '')}</div>${n || ni || p.phone ? `<div class="meta">${n ? '<span>📋 ' + n + ' 個品項</span>' : ''}${ni ? '<span>🖼️ ' + ni + ' 張菜單</span>' : ''}${p.phone ? '<span>📞 ' + esc(p.phone) + '</span>' : ''}</div>` : ''}</div><button class="ic go" data-a="nav" aria-label="導航">🧭</button><button class="ic go" data-a="map" aria-label="在地圖上看">📍</button>${q ? '' : '<span class="grip plGrip"></span>'}</div>`; }).join('') || '<div class="secEmpty">這個分類還沒有收藏的地點</div>'}</div></div>`; }).join('');
-  box.innerHTML = html || `<div class="empty"><span class="big">🚩</span>${q ? '找不到符合的收藏' : '還沒有任何收藏<br><span class="small">到「地圖」頁搜尋地點，或長按地圖插旗收藏</span>'}</div>`;
+  const dps = q ? [] : placeDupes(); box.innerHTML = (dps.length ? `<button class="dpBar card" data-a="dupes"><span>⚠️</span><span class="grow"><b>有 ${dps.length} 組重複的收藏</b><small>${esc(dps.slice(0, 3).map(L => L[0].name).join('、'))}${dps.length > 3 ? '…' : ''}・點這裡合併</small></span><i>›</i></button>` : '') + (html || `<div class="empty"><span class="big">🚩</span>${q ? '找不到符合的收藏' : '還沒有任何收藏<br><span class="small">到「地圖」頁搜尋地點，或長按地圖插旗收藏</span>'}</div>`);
   foldBtn('fav');
 }
 function initFav() {
   const box = $('#favList'); $('#favQ').addEventListener('input', debounce(renderFav, 150)); $('#favCats').onclick = () => openCats('place'); $('#favBtn').onclick = () => { buzz(15); showTab('Fav'); }; $('#favBack').onclick = () => { buzz(10); showTab('Map'); }; $('#favFold').onclick = () => foldAll('fav');
   box.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+    if (a === 'dupes') { buzz(10); placeDupeSheet(renderFav); return; }
     if (a === 'fold') { const s = b.closest('.sec'), id = s.dataset.cat; S.fold[id] = !S.fold[id]; saveS(); s.classList.toggle('fold', !!S.fold[id]); foldBtn('fav'); return; }
     const p = DB.places.find(x => x.id === b.closest('.pl').dataset.id); if (!p) return; if (a === 'open') openPlace(p.id); else if (a === 'nav') navTo(p); else if (a === 'map') selectPlace(p.id, true); });
   sortable(box, {item: '.sec[data-srt]', start: '.secHead', scroller: '.pgBody', onSort(from, to) { moveItem(DB.cats, from, to); saveCats(); refreshAll(); }});
