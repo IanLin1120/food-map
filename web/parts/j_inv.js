@@ -240,7 +240,7 @@ function openInvScan(mode) {
     invOcr(ocv.toDataURL('image/jpeg', .8).split(',')[1]).then(t => { ocrBusy = false; if (stop || mode !== 'paper' || manOpen) return; const p = parsePaper(t);
       ['date', 'time', 'sid', 'd8'].forEach(k => { if (p[k]) pr[k] = p[k]; }); if (p.no) { noVote[p.no] = (noVote[p.no] || 0) + 1; pr.no = p.no; } mark();
       /* 同一張畫面讀到號碼＋日期就存；或同一個號碼讀到兩次、日期在別張讀到 */
-      if (p.no && (p.date || noVote[p.no] >= 2 && pr.date)) { const r = Object.assign({}, pr, p, {date: p.date || pr.date}); noVote = {}; d8At = 0; savePaper(r); return; }
+      if (p.no && (p.date || pr.date)) { const r = Object.assign({}, pr, p, {date: p.date || pr.date}); noVote = {}; d8At = 0; savePaper(r); return; }
       /* 字軌（前面兩個英文字）一直讀不到：數字和日期都有了就請你補兩個字母 */
       if (!pr.no && pr.d8 && pr.date) { if (!d8At) d8At = Date.now(); else if (Date.now() - d8At > 2500) { d8At = 0; manOpen = true; buzz(20);
         paperManual({no: (S.lastTrack || '') + pr.d8, date: pr.date, time: pr.time, sid: pr.sid}, '讀到號碼和日期，但前面兩個英文字母讀不清楚，請確認').then(r => { manOpen = false; if (r) savePaper(r); else { pr = {}; mark(); } }); } } }).catch(() => { ocrBusy = false; }); };
@@ -272,7 +272,7 @@ function parsePaper(t) { const o = {}, T = String(t || '').toUpperCase().replace
   return o; }
 /* 手動輸入傳統發票（號碼、日期、時間、店家統編） */
 function paperManual(p0, msg) { p0 = Object.assign({}, p0 || {}); return new Promise(res => { let date = p0.date || ymd(new Date()), time = p0.time || '';
-  const sh = sheet({title: '✍️ 手動輸入傳統發票', foot: '<button class="btn pri block" data-a="ok">存入</button>', onClose() { res(null); }});
+  let done = false; const sh = sheet({title: '✍️ 手動輸入傳統發票', foot: '<button class="btn pri block" data-a="ok">存入</button>', onClose() { if (!done) res(null); }});
   const draw = () => { sh.body.innerHTML = `${msg ? `<div class="callout small" style="margin-bottom:.6rem">${esc(msg)}</div>` : ''}<div class="lbl">發票號碼</div><input id="pmNo" placeholder="例如 AB-12345678" value="${esc(p0.no ? invNoFmt(p0.no) : '')}" autocapitalize="characters" maxlength="12">
       <div class="lbl">消費日期・時間</div><div class="prC"><button class="btn" data-a="d">📅 ${date.replace(/-/g, '/')}（${MWD[ymdDate(date).getDay()]}）</button><button class="btn" data-a="t">🕒 ${time || '時間（可不填）'}</button></div>
       <div class="lbl">店家統編（可不填，填了會自動查店名）</div><input id="pmSid" inputmode="numeric" maxlength="8" placeholder="8 位數字" value="${esc(p0.sid || '')}">`; };
@@ -281,7 +281,7 @@ function paperManual(p0, msg) { p0 = Object.assign({}, p0 || {}); return new Pro
     if (b.dataset.a === 'd') { const k = await datePick(date); if (k) date = k; } else { const tv = await timePick(time || '12:00'); if (tv != null) time = tv; } p0.no = p0.no.toUpperCase().replace(/[^A-Z0-9]/g, ''); draw(); };
   sh.foot.onclick = () => { const no = $('#pmNo', sh.body).value.toUpperCase().replace(/[^A-Z0-9]/g, ''), sid = $('#pmSid', sh.body).value.replace(/\D/g, '');
     if (!/^[A-Z]{2}\d{8}$/.test(no)) { toast('發票號碼是 2 個英文字母＋8 位數字'); return; } if (sid && sid.length !== 8) { toast('統編是 8 位數字'); return; }
-    buzz(12); const r = {no, date, time, sid}; sh.close(); res(r); }; }); }
+    buzz(12); const r = {no, date, time, sid}; done = true; res(r); sh.close(); }; }); }
 
 /* ---------- 統編查店名（經濟部商工登記公示資料，查不到就顯示統編，可以自己改） ---------- */
 const GCIS = [['5F64D864-61CB-4D0D-8AD9-492047CC1EA6', 'Business_Accounting_NO', 'Company_Name'], ['FCB90AB1-E382-45CE-8D4F-394861851E28', 'Branch_Office_Business_Accounting_NO', 'Branch_Office_Name'], ['7E6AFA72-AD6A-46D3-8681-ED77951D912D', 'President_No', 'Business_Name']];
@@ -405,7 +405,7 @@ function openInvDetail(no) {
     if (a === 'addOd') { v.odisc = v.odisc || []; await editAmtRow(v, 'odisc'); save(); return; }
     if (a === 'addFe') { v.fees = v.fees || []; await editAmtRow(v, 'fees'); save(); return; }
     if (a === 'fromBill') { const bb = await pickBillFor(v); if (bb && bb._note != null) { if (v.note && !await ask('這張發票已經有備註，要用記帳的備註取代嗎？', '取代')) return; v.note = bb._note; const r = DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); toast('✅ 已帶入備註'); return; }
-      if (bb && await applyBillToInv(bb, v)) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
+      if (bb && await applyBillToInv(bb, v, v.src === 'paper')) { const r = bb._rec && DB.acc.recs.find(x => x.id === bb._rec); if (r && !r.inv) { r.inv = v.no; saveAcc(); } save(); } return; }
     if (a === 'qr') { invQrCard(v.no); return; }
     if (a === 'way') { v.way = v.way === t.dataset.w ? '' : t.dataset.w; save(); return; }
     if (a === 'wayAdd') { const w = await addWay(); if (w) { v.way = w; save(); } return; }
@@ -571,8 +571,11 @@ function pickBillFor(v) {
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆紀錄：有品項的會取代這張發票的品項和折扣；帳單、加油這類只有備註的，會把備註文字帶進發票。兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || (r.bill ? billStore(r.bill) : '') || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${hasIt(r) ? (r.bill.items || []).length + ' 項' : '備註'}${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
     sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? (hasIt(r) ? Object.assign({}, r.bill, {_rec: r.id}) : {_rec: r.id, _note: r.note}) : null); }); });
 }
-async function applyBillToInv(b, v) {
-  if (!await ask(`用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, '取代')) return false;
+async function applyBillToInv(b, v, paper) {
+  /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
+  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (b.items || []).reduce((s, x) => s + numP(x.amt), 0) - (b.disc || []).concat(b.odisc || []).reduce((s, d) => s + numP(d.amt), 0) + (b.fees || []).reduce((s, d) => s + numP(d.amt), 0)) : 0;
+  if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, paper ? '帶入' : '取代')) return false;
+  if (paper) { v.total = Math.round(ptot * 100) / 100; const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller) v.seller = st; }
   const r2 = n => Math.round(n * 100) / 100;
   v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return Object.assign({id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}, x.o ? {o: x.o} : {}); });
   v.disc = (b.disc || []).map(d => ({id: d.id || 'v' + uid(), n: d.n, amt: numP(d.amt), items: (d.items || []).slice(), kind: d.kind, val: d.val}));

@@ -89,9 +89,9 @@ function lotPeriod(k, onDone) {
     if (b.dataset.a === 'dl') { busy('下載開獎號碼…'); try { await lotFetch(k); busy(false); toast('✅ 已下載 ' + lotLabel(k)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); } return; }
     const D = await lotManual(k); if (D) { lotDB()[k] = D; saveScfg(); draw(); } }; }
 function lotManual(k) { return new Promise(res => { const D0 = lotDB()[k] || {fp: []};
-  const sh = sheet({title: '✍️ ' + lotLabel(k) + ' 號碼', foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(null); }});
+  let done = false; const sh = sheet({title: '✍️ ' + lotLabel(k) + ' 號碼', foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { if (!done) res(null); }});
   const inp = (id, lb, v, ph) => `<div class="lbl">${lb}</div><input id="${id}" inputmode="numeric" maxlength="8" placeholder="${ph || '8 位數字'}" value="${esc(v || '')}">`;
   sh.body.innerHTML = inp('lmS', '特別獎（1,000 萬）', D0.sp) + inp('lmG', '特獎（200 萬）', D0.gp) + `<div class="lbl">頭獎（20 萬，三組）</div><div class="ltIn3">${[0, 1, 2].map(i => `<input id="lmF${i}" inputmode="numeric" maxlength="8" placeholder="第 ${i + 1} 組" value="${esc(D0.fp[i] || '')}">`).join('')}</div>`
     + `<div class="lbl">增開六獎（可不填，3 位數，用空白分開）</div><input id="lmA" inputmode="numeric" placeholder="例如 123 456" value="${esc((D0.add || []).join(' '))}">`;
   sh.foot.onclick = () => { const g = id => $('#' + id, sh.body).value.replace(/\D/g, ''), D = {sp: g('lmS'), gp: g('lmG'), fp: [g('lmF0'), g('lmF1'), g('lmF2')].filter(Boolean), add: ($('#lmA', sh.body).value.match(/\d{3}/g) || []), at: Date.now(), man: 1, claim: D0.claim};
-    if (![D.sp, D.gp, ...D.fp].every(x => /^\d{8}$/.test(x)) || !D.fp.length) { toast('特別獎、特獎、頭獎都要是 8 位數字'); return; } buzz(12); sh.close(); res(D); }; }); }
+    if (![D.sp, D.gp, ...D.fp].every(x => /^\d{8}$/.test(x)) || !D.fp.length) { toast('特別獎、特獎、頭獎都要是 8 位數字'); return; } buzz(12); done = true; res(D); sh.close(); }; }); }
