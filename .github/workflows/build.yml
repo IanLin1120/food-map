@@ -48,10 +48,11 @@ jobs:
         if: env.HAS_KEY == '0'
         run: |
           cp web/dist/index.html index.html
+          cp web/order.html order.html
           cp web/dist/icon-*.png . 2>/dev/null || true
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add index.html icon-*.png
+          git add index.html order.html icon-*.png
           git commit -m "web: 更新網頁介面 [skip ci]" || echo "沒有變更"
           git push
 
@@ -72,6 +73,7 @@ jobs:
           mkdir -p apk
           cp "$SRC" "apk/$NAME"
           cp web/dist/index.html index.html
+          cp web/order.html order.html
           cp web/dist/icon-*.png . 2>/dev/null || true
           python3 - "$VER" "$NAME" <<'PY'
           import json, sys, os, datetime
@@ -103,7 +105,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add apk apks.json version.json index.html icon-*.png
+          git add apk apks.json version.json index.html order.html icon-*.png
           git commit -m "release: v$(cat VERSION | tr -d '[:space:]') [skip ci]" || echo "沒有變更"
           git push
 

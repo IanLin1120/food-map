@@ -164,6 +164,7 @@ function renderSet() {
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_car" style="width:100%;text-align:left"><span class="gRi">🚗</span><div class="t"><b>車輛管理</b><small>里程、油耗、零件更換、保養維修清單</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_share" style="width:100%;text-align:left"><span class="gRi">📡</span><div class="t"><b>線上點餐・分享菜單</b><small>連結／QR Code 讓大家各自點餐、菜單圖片</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_remind" style="width:100%;text-align:left"><span class="gRi">🔔</span><div class="t"><b>常用紀錄提醒</b><small>每月固定日期、記帳後隔多久、自動算日期</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_custom" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>自訂分類・帳戶・名單</b><small>新增・編輯分類、帳戶、帳戶種類、食譜分類</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_owe" style="width:100%;text-align:left"><span class="gRi">🤝</span><div class="t"><b>欠款・代還款・部分還款</b><small>誰欠誰、幫別人還、先還一部分</small></div><span class="chev">›</span></button>
