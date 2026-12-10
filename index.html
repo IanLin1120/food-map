@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.90.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.91.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2031,11 +2031,51 @@ body.amFullOn #accMList{display:none}
 /* 線上點餐・分享菜單 */
 .ordShare{display:grid;grid-template-columns:repeat(2,1fr);gap:.45rem;margin-bottom:.6rem}.ordShare .btn{min-width:0;display:flex;flex-direction:column;align-items:center;gap:.05rem}.ordShare small{font-size:.68rem;color:var(--olive);font-weight:800}
 .shQR{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.9rem;margin-bottom:.9rem;text-align:center}.shQRb{width:13rem;max-width:70vw;background:#fff;border-radius:10px;padding:.4rem;min-height:6rem;display:grid;place-items:center}.shQRb svg{width:100%;height:auto;display:block}.shQR small{font-size:.76rem;color:var(--muted);line-height:1.5}.shQR .crTwo{width:100%}
-.mcWrap{overflow-x:auto;border-radius:12px;margin-bottom:.5rem}.mcWrap .mc{width:auto;min-width:0;box-shadow:none;border:1px solid var(--border-soft)}.mcWrap .mcH{display:block;padding:1rem 1.1rem;line-height:1.35}.mcWrap .mcH h1{font-size:1.4rem}.mcWrap .mcI{font-size:.82rem}.mcWrap .mcB{padding:.8rem .9rem}.mcWrap .mcST b{font-size:1.05rem}.mcWrap .mcRN b{font-size:.92rem}.mcWrap .mcRO,.mcWrap .mcN,.mcWrap .mcSO{font-size:.74rem}.mcWrap .mcRP span{font-size:.8rem}.mcWrap .mcRP span i{font-size:.68rem}.mcWrap .mcF{font-size:.7rem}
+.mcWrap{overflow-x:auto;border-radius:12px;margin-bottom:.5rem}.mcWrap .mz{width:auto;min-width:0;box-shadow:none;border:1px solid var(--border-soft)}.mcWrap .mzH{display:block;padding:1rem 1.1rem;line-height:1.35}.mcWrap .mzH h1{font-size:1.4rem}.mcWrap .mzI{font-size:.82rem}.mcWrap .mzB{padding:.8rem .9rem}.mcWrap .mzST b{font-size:1.05rem}.mcWrap .mzRN b{font-size:.92rem}.mcWrap .mzRO,.mcWrap .mzN,.mcWrap .mzSO{font-size:.74rem}.mcWrap .mzRP span{font-size:.8rem}.mcWrap .mzRP span i{font-size:.68rem}.mcWrap .mzF{font-size:.7rem}
 .woSt{display:flex;align-items:center;justify-content:space-between;gap:.7rem;padding:.75rem .9rem;margin-bottom:.9rem}.woSt>div{display:flex;flex-direction:column;gap:.05rem}.woSt small{font-size:.74rem;color:var(--muted);font-weight:700}.woSt b{font-size:1rem}.woSt em{font-style:normal;font-size:.76rem;color:var(--olive);font-weight:800}.woSt.end em{color:var(--danger)}.woSt .btn{flex:none}
 .woLive{font-size:.72rem;color:var(--success);font-weight:800}.woL{display:flex;flex-direction:column;gap:.5rem}.woP{padding:.65rem .8rem}.woP.ok{border-color:color-mix(in srgb,var(--olive) 40%,var(--border-soft))}.woPH{display:flex;align-items:center;gap:.5rem}.woAv{font-size:1.3rem}.woPH b{font-size:.95rem}.woPH small{flex:1;font-size:.72rem;color:var(--muted)}.woP.ok .woPH small{color:var(--olive);font-weight:700}.woPT{flex:none;font-variant-numeric:tabular-nums}
 .woIt{margin-top:.45rem;border-top:1px dashed var(--border-soft);padding-top:.4rem;display:flex;flex-direction:column;gap:.25rem}.woIt>div{display:grid;grid-template-columns:1fr 2.2rem 4rem;gap:.4rem;font-size:.85rem;align-items:start}.woIt>div span:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}.woIt i{font-style:normal;font-size:.7rem;color:var(--accent);font-weight:800}.woIt small{display:block;font-size:.72rem;color:var(--muted)}.woNote{font-size:.78rem;color:var(--text-2);margin-top:.2rem}
 .prQ.n4{grid-template-columns:repeat(4,1fr)}.prQ.n4 button{min-height:3.6rem}
+/* 線上點餐紀錄 */
+#mealRec{position:relative}.woBadge{position:absolute;top:-.35rem;right:-.3rem;min-width:1.15rem;height:1.15rem;padding:0 .3rem;border-radius:99px;background:var(--danger,#c0392b);color:#fff;font-style:normal;font-size:.68rem;font-weight:800;line-height:1.15rem;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.woTabs{grid-template-columns:1fr 1fr;margin-bottom:.45rem}.woTabs button{display:flex;align-items:center;justify-content:center;gap:.35rem}.woTabs i{font-style:normal;font-size:.72rem;min-width:1.2rem;padding:0 .3rem;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent);line-height:1.2rem}
+.woSync{display:flex;align-items:center;justify-content:center;gap:.3rem;text-align:center;margin:0 0 .7rem;line-height:1.45}
+.woRL{display:flex;flex-direction:column;gap:.6rem}
+.woRec{display:flex;flex-direction:column;gap:.55rem;width:100%;text-align:left;padding:.8rem .9rem;color:var(--text);font:inherit;cursor:pointer}
+.woRec:active{transform:scale(.99)}
+.woRH,.woHd{display:flex;align-items:center;gap:.6rem;min-width:0}
+.woRI{flex:none;width:2.4rem;height:2.4rem;border-radius:8px;display:grid;place-items:center;font-size:1.25rem;background:var(--surface-3);border:1px solid var(--border-soft)}
+.woRT{flex:1;min-width:0;display:flex;flex-direction:column;gap:.05rem}.woRT b{font-size:1rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}.woRT small{font-size:.76rem;color:var(--muted);font-weight:700}
+.woPill{flex:none;font-size:.7rem;font-weight:800;padding:.2rem .5rem;border-radius:6px;white-space:nowrap;background:var(--surface-3);color:var(--muted);border:1px solid var(--border-soft)}
+.woPill.live{background:color-mix(in srgb,var(--olive) 14%,transparent);color:var(--olive);border-color:transparent}
+.woPill.due{background:color-mix(in srgb,#d08a2c 16%,transparent);color:#b4701a;border-color:transparent}
+.woPill.ok{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent);border-color:transparent}
+.woRB{display:flex;flex-direction:column;gap:.3rem}.woRP{display:flex;justify-content:space-between;align-items:baseline;font-size:.82rem;color:var(--text-2)}.woRP>b{font-size:1.02rem;color:var(--text)}.woRP span b{color:var(--olive);font-size:.95rem}
+.woBar{height:.4rem;border-radius:99px;background:var(--surface-3);overflow:hidden}.woBar i{display:block;height:100%;border-radius:99px;background:var(--olive);transition:width .3s}
+.woRW{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem}.woRW span{font-size:.76rem;font-weight:700;padding:.25rem .3rem;border-radius:6px;text-align:center;background:var(--surface-3);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.woRW span.ok{background:color-mix(in srgb,var(--olive) 13%,transparent);color:var(--olive)}
+.woRF{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-top:.5rem;border-top:1px dashed var(--border-soft);font-size:.78rem;color:var(--text-2);font-weight:700}.woRF i{font-style:normal;font-size:1.1rem;color:var(--muted)}
+.woEmpty{display:flex;flex-direction:column;align-items:center;gap:.35rem;padding:1.6rem 1rem;text-align:center}.woEmpty span{font-size:2.2rem}.woEmpty b{font-size:1rem}.woEmpty small{font-size:.8rem;color:var(--muted);line-height:1.5}
+.woHd{margin:-.1rem 0 .75rem}
+.woEndB{padding:.75rem .9rem;margin-bottom:.9rem;font-size:.84rem;line-height:1.55;color:var(--text-2);font-weight:700}
+/* 菜單圖片：字體、配色、預覽 */
+.mzFs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-bottom:.8rem}
+.mzFs button{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.6rem .3rem .5rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);min-width:0}
+.mzFs button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface));box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.mzFs .mzS{font-size:1.12rem;font-weight:700;line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mzFs span{font-size:.8rem;font-weight:800}.mzFs small{font-size:.68rem;color:var(--muted);white-space:nowrap}
+.mzTs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.45rem;margin-bottom:.9rem}
+.mzTs button{display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:.55rem .2rem;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);font-size:.8rem;font-weight:800;color:var(--text)}
+.mzTs button.on{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+.mzTs i{width:1.9rem;height:1.9rem;border-radius:50%;border:1px solid var(--border-soft)}
+.mzPvH{display:flex;align-items:baseline;justify-content:space-between;margin:.2rem 0 .45rem}.mzPvH b{font-size:.92rem}.mzPvH small{font-size:.76rem;color:var(--muted);font-weight:700}
+.mzPv{display:flex;gap:.7rem;overflow-x:auto;scroll-snap-type:x mandatory;padding:.2rem .1rem .6rem;margin:0 -.1rem}
+.mzPg{flex:0 0 72%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:.3rem}
+.mzPv .mzPg:only-child{flex-basis:78%;margin:0 auto}
+.mzPg img{width:100%;aspect-ratio:9/16;border-radius:10px;box-shadow:0 4px 16px rgba(60,40,20,.22);display:block}
+.mzPg small{font-size:.74rem;color:var(--muted);font-weight:700}
+.mzLd{flex:1;min-height:14rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;color:var(--muted)}.mzLd .spin{width:1.6rem;height:1.6rem}
+.mzZoom{position:fixed;inset:0;z-index:9999;background:rgba(10,8,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1rem}
+.mzZoom img{max-width:100%;max-height:calc(100% - 2.5rem);border-radius:8px}.mzZoom small{color:#ddd;font-size:.8rem}
 </style>
 </head>
 <body>
@@ -2080,7 +2120,7 @@ body.amFullOn #accMList{display:none}
 
 
   <section class="page" id="pgMeal">
-    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealExp">📤 匯出</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
+    <div class="pgHead two accHd"><div class="phRow"><h1>記帳</h1><div class="sub" id="mealSub"></div></div><div class="shopAdd top"><button class="btn pri" data-h="new">＋ 記一筆</button><button class="btn" data-h="daily">🍱 記日常</button></div><div class="seg accVw"><button data-v="Acc" class="">📒 記帳</button><button data-v="Meal" class="on">🍱 日常</button><button data-v="AccS" class="">📊 分析</button></div><div class="pgTools four"><button class="btn" id="mealFind">🔍 搜尋</button><button class="btn" id="mealToday">📅 今天</button><button class="btn" id="mealRec">🗂️ 記錄</button><button class="btn" id="mealSet">⚙️ 點餐</button></div></div>
     <div class="pgBody"><div class="pgInner" id="mealBody"></div></div>
   </section>
 
@@ -4498,7 +4538,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.90.0';
+const APP_VERSION = '3.91.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7333,7 +7373,7 @@ function initMeal() {
   const box = $('#mealBody');
   $('#mealToday').onclick = () => { const d = new Date(); Meal.sel = ymd(d); Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); };
   $('#mealSet').onclick = () => openMealSettings(); $('#mealFind').onclick = () => openMealSearch();
-  $('#mealExp').onclick = () => { buzz(12); openExport(Meal.sel); };
+  $('#mealRec').onclick = () => { buzz(12); webRecords(); }; setTimeout(() => { webBadge(); webSyncAll(); }, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) webSyncAll(); });
   box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
     const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm, {dropEmpty: true}); });
   initLists();
@@ -7660,7 +7700,7 @@ function openOrder(m, opt = {}) {
     const L = all.filter(hit); LIST = L; const mine = m.items.filter(x => wkey(x) === who), tot = mealTotal(m), isS = who.startsWith('S:'), sIds = keyIds(who), mt = mine.reduce((s, x) => s + xAmt(x), 0);
     const sets = shareSets(m).map(g => g.key); if (isS && !sets.includes(who)) sets.push(who);
     const RS = P ? rvStats(P) : [], rvN = RS.reduce((a, o) => a + o.c, 0), rvA = rvN ? Math.round(RS.reduce((a, o) => a + o.s, 0) / rvN * 10) / 10 : 0;
-    sh.body.innerHTML = `${P && (P.menu || []).length ? `<div class="ordShare"><button class="btn" data-a="web">📡 線上點餐${m.web && m.web.t ? '<small>進行中</small>' : ''}</button><button class="btn" data-a="mshare">📜 分享菜單</button></div>` : ''}${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add mng">新增・編輯</button></div>
+    sh.body.innerHTML = `${P && (P.menu || []).length ? `<div class="ordShare"><button class="btn" data-a="web">📡 線上點餐${(() => { const r = webOf(m); return r && !r.end ? '<small>進行中</small>' : ''; })()}</button><button class="btn" data-a="mshare">📜 分享菜單</button></div>` : ''}${P ? `<button class="ordRv" data-a="rv"><span class="ordRvI">⭐</span><span class="grow"><b>過往評價</b><small>${RS.length ? `${RS.length} 道菜評過・平均 ${rvA.toFixed(1)} 顆星` : '還沒有評價，吃完可以幫餐點打星星'}</small></span>${RS.length ? rvStars(rvA, 'sm') : ''}<i class="ordRvC">›</i></button>` : ''}<div class="ordWho"><span class="lbl">誰要吃</span><div class="whoRow pplGrid">${DB.mcfg.people.map(u => { const n = m.items.filter(x => !isShare(x) && x.who === u.id).reduce((a, x) => a + x.q, 0); return `<button data-who="${u.id}" class="${u.id === who ? 'on' : ''}"><span>${esc(u.icon)}</span>${esc(u.name)}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="newWho" class="add mng">新增・編輯</button></div>
       <div class="whoRow shareRow">${sets.map(k => { const n = m.items.filter(x => wkey(x) === k).reduce((a, x) => a + x.q, 0); return `<button data-who="${esc(k)}" class="share ${k === who ? 'on' : ''}"><span>👥</span>${esc(shareNames(keyIds(k)))}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}<button data-a="share" class="add">👥 一起吃（分攤）</button></div></div>
       ${isS ? `<div class="shareHint">現在點的品項由 <b>${esc(shareNames(sIds))}</b> ${sIds.length} 人一起吃，金額平均分攤</div>` : ''}
       ${mine.length ? `<div class="ordMine"><div class="omH">${isS ? `👥 一起吃・${esc(shareNames(sIds))} 已點 <b>${money(mt)}</b>（每人 ${money(mt / sIds.length)}）` : `${esc(mWho(who).icon)} ${esc(mWho(who).name)} 已點 <b>${money(mt)}</b>`}</div>${mine.map(x => `<div class="omR" data-i="${x.id}"><span class="grow">${esc(x.n)}${xTags(x)}</span><span class="muted">${money(x.p)}</span><span class="q"><button data-a="om">−</button><b>${x.q}</b><button data-a="op">＋</button></span></div>`).join('')}</div>` : ''}
@@ -8608,7 +8648,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = '22ffd1bf15', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[61.6,25.3]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,58.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.8]},{"i":"w_live_1","t":[79.8,53.4]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}]};
+const GUIDE_V = 'ea9e98f79e', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[85.2,60.2]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,65.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.7]},{"i":"w_live_1","t":[79.8,53.5]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}],"w_rec":[{"i":"w_rec_0","t":[61.7,25.0]},{"i":"w_rec_1","t":[50,45.4]}],"m_img":[{"i":"m_img_0","t":[19.0,34.0]},{"i":"m_img_1","t":[50,95.4]}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -8659,7 +8699,7 @@ const GUIDE = {
     {t: '⑧ 點餐：誰吃了什麼', h: () => GS('a_order') + gCap('先選誰，再點品項', '大小、口味直接按價格按鈕')},
     {t: '⑨ 一餐記成一筆帳', h: () => GS('a_macc') + gCap('點餐卡最下面按 <b>📒 記成一筆帳</b>', '每個人點的品項、要付的金額自動帶進分帳', '點餐改過，再按一次可以更新那筆記帳')},
     {t: '⑩ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西，勾一下＝買到了', '買到時順手輸入金額（可以略過）', '已買列出每一項金額和合計，可以<b>記成一筆帳</b>')},
-    {t: '⑪ 日常匯出', h: () => GS('a_mexp') + gCap('<b>📤 匯出</b>：複製文字貼 LINE，或存 Excel')},
+    {t: '⑪ 日常匯出', h: () => GS('a_mexp') + gCap('日期右邊的 <b>📤 匯出</b>：複製文字貼 LINE，或存 Excel', '上面工具列的 <b>🗂️ 記錄</b> 是線上點餐的紀錄（見「線上點餐・分享菜單」說明）')},
     {t: '⑫ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')}]},
   owe: {title: '🤝 欠款・代還款・部分還款 說明', steps: [
     {t: '① 欠款是怎麼算的', h: () => `<div class="gScene">🍱 晴天便當 $450：<b>阿哲先付</b>，三個人各吃 $150</div>` + gOwe('記好這筆帳之後', [['me', 'zhe', '150'], ['mei', 'zhe', '150']]) + gCap('每個人欠<b>先付錢的人</b>自己那一份', '阿哲自己那 $150 不用還', '首頁「未結清」和「對帳」都是照這些箭頭算的') + gNote('下面的例子都用這筆：小明是「我」')},
@@ -8706,8 +8746,10 @@ const GUIDE = {
     {t: '⑥ 對方：送出・修改', h: () => GS('g_cart', 'g_sent') + gCap('按 <b>查看・送出</b>，可以改數量、寫備註（例如「飲料少冰」）', '按 <b>送出</b> 就會傳給你', '<b>想換餐點？</b>打開<b>同一個連結</b>，會帶出上次點的，改好再按 <b>送出</b>，你這邊會換成新的', '購物車清空再送出 = 這次不點')},
     {t: '⑦ 即時看大家點了什麼', h: () => GS('w_live') + gCap('有人送出就會<b>即時出現</b>（綠色「即時」），也可以按 <b>🔄 重新整理</b>', '每個人一張卡片：送出時間、品項、選項、備註、小計', '上面顯示幾個人送出、總金額', '<b>✎ 改時間</b>：延長或提早截止時間，對方的頁面也會跟著改')},
     {t: '⑧ 匯入這一餐', h: () => GS('w_imp') + gCap('確定好了按 <b>📥 匯入這一餐</b>', '每個送出的人，原本在這一餐點的會<b>換成線上送出的內容</b>', '匯入後一樣可以在點餐畫面修改、分攤、記帳', '用完按 <b>結束</b>，連結就不能再送出')},
-    {t: '⑨ 分享菜單・存成圖片', h: () => GS('m_open', 'm_share', 'm_view') + gCap('點餐畫面按 <b>📜 分享菜單</b>', '對方掃 QR Code 或打開連結就能看菜單，可以切換分類、搜尋', '<b>🖼️ 存成圖片</b>：產生一張排版好的菜單圖，有店名、地址、電話、分類、價格、各種尺寸', '每個分類共用的選項（甜度、冰塊、口味…）、套餐換飲料補差價、加料、蛋的熟度、店家備註都會寫在菜單上')},
-    {t: '⑩ 小提醒', h: () => `<div class="gFaq"><div><b>需要 GitHub 或帳號嗎？</b><span>不用。點餐資料經過免費的訊息轉送服務 ntfy.sh 傳遞，App 和對方的網頁直接收發。</span></div><div><b>別人看得到嗎？</b><span>資料會先加密，鑰匙只在連結裡，只有拿到連結的人看得到。</span></div><div><b>資料會留多久？</b><span>轉送的資料大約 12 小時後自動清除，所以線上點餐請在當天完成。匯入後就存在你的 App 裡。</span></div><div><b>菜單連結會過期嗎？</b><span>菜單不長時，內容直接放在連結裡，不會過期；菜單很長時改用轉送，連結大約 12 小時內有效（存成圖片就不會過期）。</span></div><div><b>同一個人送出兩次？</b><span>以最後一次送出的為準。</span></div></div>`},
+    {t: '⑨ 🗂️ 線上點餐紀錄', h: () => GS('w_rec') + gCap('日常上面工具列的 <b>🗂️ 記錄</b>，紅色數字是進行中的筆數', '<b>⏳ 進行中</b>：還在等回傳，或截止了還沒匯入', '<b>📜 過往紀錄</b>：結束或已經匯入的', '每張卡片：店家、餐別、日期、回傳進度、每個人有沒有送出、截止時間', '<b>App 關掉或換頁也不會不見</b>，打開 App 會自動補抓回傳；點一張回到收單畫面，可以繼續匯入', '結束後的紀錄可以按 <b>🗑 刪除紀錄</b>（已匯入的品項不會被刪）')},
+    {t: '⑩ 分享菜單', h: () => GS('m_open', 'm_share', 'm_view') + gCap('點餐畫面按 <b>📜 分享菜單</b>', '對方掃 QR Code 或打開連結就能看菜單，可以切換分類、搜尋', '每個分類共用的選項（甜度、冰塊、口味…）、套餐換飲料補差價、加料、蛋的熟度、店家備註都會列出來')},
+    {t: '⑪ 菜單圖片・選字體', h: () => GS('m_img') + gCap('分享菜單畫面按 <b>🖼️ 存成圖片</b>', '<b>字體</b>：粉圓體、芫荽、霞鶩文楷、甜圓體、思源宋體（要網路），或系統字體', '<b>配色</b>：奶茶、森林、夜幕、莓果', '下面會預覽每一張，<b>手機滿版</b>（1080×1920），品項多會自動分成好幾張，左右滑動看、點一下放大', '確定後按 <b>⬇️ 下載圖片</b>，全部存到相簿')},
+    {t: '⑫ 小提醒', h: () => `<div class="gFaq"><div><b>需要 GitHub 或帳號嗎？</b><span>不用。點餐資料經過免費的訊息轉送服務 ntfy.sh 傳遞，App 和對方的網頁直接收發。</span></div><div><b>別人看得到嗎？</b><span>資料會先加密，鑰匙只在連結裡，只有拿到連結的人看得到。</span></div><div><b>資料會留多久？</b><span>轉送的資料大約 12 小時後自動清除；收到的回傳會存進「🗂️ 記錄」，只要 12 小時內打開過一次 App 就不會漏掉。</span></div><div><b>菜單連結會過期嗎？</b><span>菜單不長時，內容直接放在連結裡，不會過期；菜單很長時改用轉送，連結大約 12 小時內有效（存成圖片就不會過期）。</span></div><div><b>同一個人送出兩次？</b><span>以最後一次送出的為準。</span></div></div>`},
   ]},
   custom: {title: '⚙️ 自訂分類・帳戶・名單 說明', steps: [
     {t: '① 哪裡都有「新增・編輯」', h: () => `<div class="gScene">🧾 小明想把「宵夜」改成「消夜」、再加一個「寵物」母分類</div>` + gCap('看到<b>虛線框的 新增・編輯</b>，就能在原地新增、改名、換圖示、刪除、拖曳排序', '改完會直接回到原本的畫面，<b>剛剛填的內容不會不見</b>', '已經記過的帳不會因為改名或刪分類而消失')},
@@ -12370,30 +12412,24 @@ function menuSnap(P, rg) { const C = menuChoices(P, rg), notes = (P.menu || []).
     notes, items: C.list.map(o => ({t: o.t, c: o.c, n: o.n, f: o.full || o.n, v: o.v.map(x => ({s: x.s || '', p: x.p === '' || x.p == null ? '' : numP(x.p)})), og: (o.og || []).map(g => ({l: g.label, tag: g.tag || '', m: g.multi ? 1 : 0, max: g.max || 0, sw: g.swap || '', L: g.L.map(r => ({n: r.n, p: r.p === '' || r.p == null ? '' : numP(r.p)}))}))}))}; }
 /* 精美菜單（存成圖片用；order.html 也用同一個樣式） */
 const MENU_CARD_CSS = `body{margin:0;background:#efe5d3;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#3a2e22}.wrap{padding:24px 0;display:flex;justify-content:center}
-.mc{width:740px;background:#fbf6ea;border-radius:18px;box-shadow:0 6px 24px rgba(80,55,30,.18);overflow:hidden}.mcH{background:linear-gradient(135deg,#a2613a,#85502e);color:#fff;padding:30px 34px 24px}.mcH h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.04em}
-.mcH .rg{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:6px;padding:2px 10px;font-size:15px;font-weight:700}.mcI{display:grid;grid-template-columns:1fr;gap:4px;margin-top:12px;font-size:17px;opacity:.95}.mcB{padding:20px 30px 26px}
-.mcS{margin-bottom:22px;break-inside:avoid}.mcST{display:flex;align-items:baseline;gap:10px;border-bottom:3px solid #6f7d4c;padding-bottom:6px;margin-bottom:8px}.mcST b{font-size:24px;color:#6f7d4c;font-weight:900}.mcST small{font-size:14px;color:#7d6c57}
-.mcN{font-size:14px;color:#85502e;background:#f4e3cf;border-radius:8px;padding:6px 10px;margin:6px 0 8px;line-height:1.5}.mcSO{font-size:14px;color:#5d4d3a;background:#eef0e2;border-radius:8px;padding:6px 10px;margin:4px 0 8px;line-height:1.6}.mcSO b{color:#6f7d4c}
-.mcR{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px dashed #d9c9a8}.mcR:last-child{border-bottom:0}.mcRN{flex:1;min-width:0}.mcRN b{font-size:19px;font-weight:800;line-height:1.35}.mcRO{font-size:13.5px;color:#7d6c57;line-height:1.55;margin-top:2px}.mcRO em{font-style:normal;color:#6f7d4c;font-weight:700}
-.mcRP{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52%}.mcRP span{background:#fff;border:1px solid #c9b792;border-radius:6px;padding:2px 8px;font-size:16px;font-weight:800;white-space:nowrap}.mcRP span i{font-style:normal;font-size:13px;color:#7d6c57;margin-right:4px;font-weight:700}
-.mcF{text-align:center;font-size:13px;color:#9a8a72;padding:0 0 18px}`;
+.mz{width:740px;background:#fbf6ea;border-radius:18px;box-shadow:0 6px 24px rgba(80,55,30,.18);overflow:hidden}.mzH{background:linear-gradient(135deg,#a2613a,#85502e);color:#fff;padding:30px 34px 24px}.mzH h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.04em}
+.mzH .rg{display:inline-block;margin-top:8px;background:rgba(255,255,255,.2);border-radius:6px;padding:2px 10px;font-size:15px;font-weight:700}.mzI{display:grid;grid-template-columns:1fr;gap:4px;margin-top:12px;font-size:17px;opacity:.95}.mzB{padding:20px 30px 26px}
+.mzS{margin-bottom:22px;break-inside:avoid}.mzST{display:flex;align-items:baseline;gap:10px;border-bottom:3px solid #6f7d4c;padding-bottom:6px;margin-bottom:8px}.mzST b{font-size:24px;color:#6f7d4c;font-weight:900}.mzST small{font-size:14px;color:#7d6c57}
+.mzN{font-size:14px;color:#85502e;background:#f4e3cf;border-radius:8px;padding:6px 10px;margin:6px 0 8px;line-height:1.5}.mzSO{font-size:14px;color:#5d4d3a;background:#eef0e2;border-radius:8px;padding:6px 10px;margin:4px 0 8px;line-height:1.6}.mzSO b{color:#6f7d4c}
+.mzR{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px dashed #d9c9a8}.mzR:last-child{border-bottom:0}.mzRN{flex:1;min-width:0}.mzRN b{font-size:19px;font-weight:800;line-height:1.35}.mzRO{font-size:13.5px;color:#7d6c57;line-height:1.55;margin-top:2px}.mzRO em{font-style:normal;color:#6f7d4c;font-weight:700}
+.mzRP{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52%}.mzRP span{background:#fff;border:1px solid #c9b792;border-radius:6px;padding:2px 8px;font-size:16px;font-weight:800;white-space:nowrap}.mzRP span i{font-style:normal;font-size:13px;color:#7d6c57;margin-right:4px;font-weight:700}
+.mzF{text-align:center;font-size:13px;color:#9a8a72;padding:0 0 18px}`;
 function menuOptTxt(g) { return `<em>${esc(g.l)}${g.sw ? '' : g.tag ? '（' + esc(g.tag) + '）' : ''}</em>：${g.L.map(r => esc(r.n) + (r.p !== '' && +r.p ? ` +$${r.p}` : '')).join('／')}`; }
 function menuCardHtml(S) { const cats = [], by = {}; S.items.forEach(o => { if (!by[o.c]) { by[o.c] = []; cats.push(o.c); } by[o.c].push(o); });
   const nOf = c => S.notes.filter(x => x.c && (x.c === c || c.includes(x.c) || x.c.includes(String(c).replace(/^[➕🧩⭐]\s*/, '')))), used = new Set();
   const sig = g => g.l + '|' + g.L.map(r => r.n + r.p).join(',');
   const body = cats.map(c => { const L = by[c]; const share = L.length > 1 ? (L[0].og || []).filter(g => !g.sw && L.every(o => (o.og || []).some(h => sig(h) === sig(g)))) : []; const shS = new Set(share.map(sig));
     const ns = nOf(c); ns.forEach(x => used.add(x));
-    return `<div class="mcS"><div class="mcST"><b>${esc(c)}</b><small>${L.length} 項</small></div>${ns.map(x => `<div class="mcN">📝 ${esc(x.n)}</div>`).join('')}${share.length ? `<div class="mcSO"><b>本區都可以選</b>　${share.map(menuOptTxt).join('　')}</div>` : ''}
-      ${L.map(o => { const og = (o.og || []).filter(g => !shS.has(sig(g))); return `<div class="mcR"><div class="mcRN"><b>${esc(o.n)}</b>${og.length ? `<div class="mcRO">${og.map(g => g.sw ? `<em>換飲料補差價</em>（原本${esc(g.sw)}）：${g.L.map(r => esc(r.n) + (+r.p ? ` +$${r.p}` : '')).join('／')}` : menuOptTxt(g)).join('<br>')}</div>` : ''}</div><div class="mcRP">${o.v.map(x => `<span>${x.s ? `<i>${esc(x.s)}</i>` : ''}${x.p === '' ? '時價' : '$' + x.p}</span>`).join('')}</div></div>`; }).join('')}</div>`; }).join('');
+    return `<div class="mzS"><div class="mzST"><b>${esc(c)}</b><small>${L.length} 項</small></div>${ns.map(x => `<div class="mzN">📝 ${esc(x.n)}</div>`).join('')}${share.length ? `<div class="mzSO"><b>本區都可以選</b>　${share.map(menuOptTxt).join('　')}</div>` : ''}
+      ${L.map(o => { const og = (o.og || []).filter(g => !shS.has(sig(g))); return `<div class="mzR"><div class="mzRN"><b>${esc(o.n)}</b>${og.length ? `<div class="mzRO">${og.map(g => g.sw ? `<em>換飲料補差價</em>（原本${esc(g.sw)}）：${g.L.map(r => esc(r.n) + (+r.p ? ` +$${r.p}` : '')).join('／')}` : menuOptTxt(g)).join('<br>')}</div>` : ''}</div><div class="mzRP">${o.v.map(x => `<span>${x.s ? `<i>${esc(x.s)}</i>` : ''}${x.p === '' ? '時價' : '$' + x.p}</span>`).join('')}</div></div>`; }).join('')}</div>`; }).join('');
   const rest = S.notes.filter(x => !used.has(x));
-  return `<div class="mc"><div class="mcH"><h1>${esc(S.name)}</h1>${S.rg ? `<span class="rg">${esc(S.rg)}</span>` : ''}<div class="mcI">${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.phone ? `<span>📞 ${esc(S.phone)}</span>` : ''}${S.ig || S.fb || S.line ? `<span>${[S.ig ? '📸 Instagram' : '', S.fb ? '📘 Facebook' : '', S.line ? '💬 LINE' : ''].filter(Boolean).join('　')}</span>` : ''}</div></div>
-    <div class="mcB">${rest.length ? `<div class="mcS"><div class="mcST"><b>店家說明</b></div>${rest.map(x => `<div class="mcN">📝 ${x.c && x.c !== '其他' ? esc(x.c) + '：' : ''}${esc(x.n)}</div>`).join('')}</div>` : ''}${body}</div><div class="mcF">菜單整理日期 ${esc(S.at)}・日日帳本</div></div>`; }
-async function menuPng(S) { try { busy('產生菜單圖片…');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>${MENU_CARD_CSS}</style></head><body><div class="wrap">${menuCardHtml(S)}</div></body></html>`, [c] = await renderPages(html, false);
-    const W = c.width, k = W / 794, cw = Math.round(780 * k), x0 = Math.round((W - cw) / 2), o = document.createElement('canvas'); o.width = cw; o.height = c.height; o.getContext('2d').drawImage(c, x0, 0, cw, c.height, 0, 0, cw, c.height);
-    const name = `菜單_${(S.name || 'menu').replace(/[\\/:*?"<>|\s]+/g, '')}.png`, url = o.toDataURL('image/png'); busy(false);
-    if (IS_APP && NB.shareImg) { const ok = NB.shareImg(url.split(',')[1], name, '', false); toast(ok ? '🖼️ 已存到相簿（圖片／日日帳本）' : '存檔失敗', 3500); return; }
-    await saveFile(name, await (await fetch(url)).blob()); } catch (e) { busy(false); toast('❌ 產生圖片失敗：' + e.message, 3500); } }
+  return `<div class="mz"><div class="mzH"><h1>${esc(S.name)}</h1>${S.rg ? `<span class="rg">${esc(S.rg)}</span>` : ''}<div class="mzI">${S.addr ? `<span>📍 ${esc(S.addr)}</span>` : ''}${S.phone ? `<span>📞 ${esc(S.phone)}</span>` : ''}${S.ig || S.fb || S.line ? `<span>${[S.ig ? '📸 Instagram' : '', S.fb ? '📘 Facebook' : '', S.line ? '💬 LINE' : ''].filter(Boolean).join('　')}</span>` : ''}</div></div>
+    <div class="mzB">${rest.length ? `<div class="mzS"><div class="mzST"><b>店家說明</b></div>${rest.map(x => `<div class="mzN">📝 ${x.c && x.c !== '其他' ? esc(x.c) + '：' : ''}${esc(x.n)}</div>`).join('')}</div>` : ''}${body}</div><div class="mzF">菜單整理日期 ${esc(S.at)}・日日帳本</div></div>`; }
 const shShareTxt = (txt, url) => { if (IS_APP && NB.share) NB.share(txt); else if (navigator.share) navigator.share({text: txt}).catch(() => {}); else { copyText(url); toast('已複製連結'); } };
 
 /* ---------- 分享菜單 ---------- */
@@ -12406,11 +12442,52 @@ async function menuShare(P, rg) { const S = menuSnap(P, rg); if (!S.items.length
       const b = $('#shQR', sh.body); if (b) b.innerHTML = `<div class="shQRb">${qrSvgStr(qrLink, 260)}</div><small>掃 QR Code 或點連結就能看菜單${note ? '<br>' + note : ''}</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="copy">📋 複製連結</button><button class="btn" data-a="open">👀 預覽</button></div>`; }
     catch (e) { const b = $('#shQR', sh.body); if (b) b.innerHTML = `<small>❌ 產生連結失敗：${esc(e.message)}<br>（需要網路；還是可以存成圖片分享）</small>`; } })();
   sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { copyText(link); toast('已複製連結'); } else if (b.dataset.a === 'open') openUrl(link); };
-  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'png') menuPng(S); else if (link) shShareTxt(`📜 ${P.name} 的菜單\n${link}`, link); else toast('連結還在產生中'); }; }
+  sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'png') menuPoster(S); else if (link) shShareTxt(`📜 ${P.name} 的菜單\n${link}`, link); else toast('連結還在產生中'); }; }
+
+/* ---------- 線上點餐紀錄：存在 DB.mcfg.webs，App 關掉、換頁都不會不見；打開 App 會自動把 12 小時內的回傳補抓回來 ---------- */
+let webMig = 0;
+function webList() { DB.mcfg.webs = DB.mcfg.webs || []; if (!webMig) { webMig = 1; let ch = 0;
+    Object.keys(DB.days).forEach(d => (DB.days[d] || []).forEach(m => { if (m.web && m.web.t) { const P = FP().find(x => x.id === m.place); const r = Object.assign({id: 'w' + uid(), date: d, mid: m.id, place: m.place || '', pname: P ? P.name : m.pname || '', type: m.type}, m.web); DB.mcfg.webs.unshift(r); m.webId = r.id; delete m.web; ch = 1; } }));
+    if (ch) { saveDays(); saveMcfg(); } }
+  return DB.mcfg.webs; }
+const webOf = m => m && m.webId ? webList().find(r => r.id === m.webId) || null : null;
+const webMeal = r => (DB.days[r.date] || []).find(m => m.id === r.mid) || null;
+const webSt = r => r.end ? 'end' : Date.now() < r.dl ? 'live' : 'due';
+const webOpen = r => !r.end && (Date.now() < r.dl || !r.imp);   /* 進行中：還沒截止，或截止了還沒匯入 */
+const webTot = o => o.items.reduce((a, x) => a + (+x.p || 0) * (+x.q || 1), 0);
+const webName = r => { const P = FP().find(x => x.id === r.place); return P ? P.name : r.pname || '未命名店家'; };
+const webLeft = r => { const mm = Math.max(0, Math.round((r.dl - Date.now()) / 6e4)); return `${mm >= 60 ? Math.floor(mm / 60) + ' 小時 ' : ''}${mm % 60} 分鐘`; };
+const webDay = r => { if (!r.date) return ''; const d = ymdDate(r.date); return `${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）`; };
+/* 抓回傳：同一個人以最後一次送出的為準；截止 90 秒後送出的不算 */
+async function webPull(r) { const L = await shPullAll(r.t, shB64u.dec(r.k)); let n = 0;
+  L.forEach(x => { if (x.kind === 'upd' && x.d.dl && !x.d.closed) r.dl = x.d.dl; });
+  L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > r.dl + 90e3) return; const o = r.orders[x.d.who], ts = x.d.ts || x.time; if (!o || ts > (o.ts || 0)) { r.orders[x.d.who] = {items: x.d.items || [], note: x.d.note || '', ts, at: x.time}; n++; } });
+  r.sync = Date.now(); saveMcfg(); return n; }
+async function webSyncAll(quiet) { const L = webList().filter(r => !r.end && Date.now() - r.at < 13 * 36e5); if (!L.length) return 0;
+  const R = await Promise.all(L.map(r => webPull(r).catch(() => 0))), n = R.reduce((a, b) => a + b, 0);
+  if (n && !quiet) toast(`📡 收到 ${n} 筆線上點餐回傳`, 3000); webBadge(); return n; }
+function webBadge() { const b = $('#mealRec'); if (!b) return; const n = (DB.mcfg && DB.mcfg.webs || []).filter(webOpen).length; b.innerHTML = `🗂️ 記錄${n ? `<i class="woBadge">${n}</i>` : ''}`; }
+/* 記錄：進行中／過往紀錄 */
+function webRecords() { let tab = webList().some(webOpen) || !webList().length ? 'open' : 'old', syncing = false;
+  const sh = sheet({title: '🗂️ 線上點餐紀錄', full: true, foot: '<button class="btn block" data-a="sync">🔄 重新整理</button>', onClose() { clearInterval(tk); webBadge(); }});
+  const card = r => { const st = webSt(r), ppl = r.ppl.map(mWho), done = r.ppl.filter(id => r.orders[id]).length, tot = Object.values(r.orders).reduce((a, o) => a + webTot(o), 0), T = mType(r.type);
+    const pill = st === 'live' ? '<span class="woPill live">● 等待回傳</span>' : st === 'due' ? (r.imp ? '<span class="woPill ok">✓ 已匯入</span>' : '<span class="woPill due">已截止・待匯入</span>') : r.imp ? '<span class="woPill ok">✓ 已匯入</span>' : '<span class="woPill end">已結束</span>';
+    return `<button class="woRec card" data-r="${r.id}"><div class="woRH"><span class="woRI">${esc(T.icon)}</span><div class="woRT"><b>${esc(webName(r))}</b><small>${esc(T.name)}・${webDay(r)}</small></div>${pill}</div>
+      <div class="woRB"><div class="woRP"><span>已回傳 <b>${done}</b> / ${r.ppl.length} 人</span><b>${money(tot)}</b></div><div class="woBar"><i style="width:${r.ppl.length ? Math.round(done / r.ppl.length * 100) : 0}%"></i></div></div>
+      <div class="woRW">${ppl.map(u => `<span class="${r.orders[u.id] ? 'ok' : ''}">${esc(u.icon || '🙂')} ${esc(u.name)}${r.orders[u.id] ? ' ✓' : ''}</span>`).join('')}</div>
+      <div class="woRF"><span>⏰ ${st === 'live' ? `${rmWhen(new Date(r.dl))} 截止・還有 ${webLeft(r)}` : `${rmWhen(new Date(r.dl))} 截止`}</span><i>›</i></div></button>`; };
+  const draw = () => { const A = webList().filter(webOpen), B = webList().filter(r => !webOpen(r)), L = tab === 'open' ? A : B;
+    sh.body.innerHTML = `<div class="dkSeg woTabs"><button data-t="open" class="${tab === 'open' ? 'on' : ''}">⏳ 進行中<i>${A.length}</i></button><button data-t="old" class="${tab === 'old' ? 'on' : ''}">📜 過往紀錄<i>${B.length}</i></button></div>
+      <div class="woSync small muted">${syncing ? '<span class="spin sm"></span> 正在抓最新回傳…' : '每次打開 App 會自動補抓 12 小時內的回傳，App 關掉也不會漏掉'}</div>
+      ${L.length ? `<div class="woRL">${L.map(card).join('')}</div>` : `<div class="woEmpty card"><span>${tab === 'open' ? '📡' : '📜'}</span><b>${tab === 'open' ? '目前沒有進行中的線上點餐' : '還沒有過往紀錄'}</b><small>${tab === 'open' ? '在點餐畫面按「📡 線上點餐」，產生連結或 QR Code 傳給大家' : '結束或匯入的線上點餐會留在這裡'}</small></div>`}`; };
+  const sync = async () => { syncing = true; draw(); await webSyncAll(); syncing = false; if (!sh.closed) draw(); };
+  draw(); sync(); const tk = setInterval(() => { if (!sh.closed) draw(); }, 30e3);
+  sh.body.onclick = e => { const t = e.target.closest('[data-t]'); if (t) { buzz(8); tab = t.dataset.t; draw(); return; } const c = e.target.closest('[data-r]'); if (!c) return; buzz(10); const r = webList().find(x => x.id === c.dataset.r); if (r) webOrderPanel(r, () => { if (!sh.closed) draw(); }); };
+  sh.foot.onclick = e => { if (e.target.closest('[data-a="sync"]')) { buzz(10); sync(); } }; }
 
 /* ---------- 線上點餐：設定人員、截止時間 → 產生連結／QR → 即時收單 → 匯入這一餐 ---------- */
 function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P || !(P.menu || []).length) { toast('這一餐的店家還沒有菜單，先在地點加上菜單'); return; }
-  if (m.web && m.web.t) { webOrderPanel(m); return; }
+  const r0 = webOf(m); if (r0 && !r0.end) { webOrderPanel(r0); return; }
   const ppl = new Set((m.items || []).map(x => x.who).filter(id => DB.mcfg.people.some(u => u.id === id))); if (!ppl.size) DB.mcfg.people.forEach(u => ppl.add(u.id));
   const now = new Date(); let dl = new Date(now.getTime() + 60 * 6e4); dl.setMinutes(Math.ceil(dl.getMinutes() / 5) * 5, 0, 0);
   const sh = sheet({title: '📡 線上點餐・設定', full: true, foot: '<button class="btn pri block" data-a="ok">產生點餐連結</button>'});
@@ -12421,7 +12498,7 @@ function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P |
       <div class="lbl">截止時間（超過就不能改）</div><div class="prQ n4">${[30, 60, 90, 120].map(min => { const d = new Date(Date.now() + min * 6e4); return `<button data-min="${min}"><b>${min % 60 ? min + ' 分鐘' : min / 60 + ' 小時'}後</b><small>${hm(d)}</small></button>`; }).join('')}</div>
       <div class="prC"><button class="btn" data-a="d">📅 ${ymd(dl).replace(/-/g, '/')}（${MWD[dl.getDay()]}）</button><button class="btn" data-a="t">🕒 ${hm(dl)}</button></div>
       <div class="rmNext card"><div><small>截止時間</small><b>${rmWhen(dl)}</b></div></div>
-      <div class="small muted rmNote">點餐資料會加密後經過 ntfy.sh（免費的訊息轉送服務）傳給你，只有拿到連結的人看得到，約 12 小時後自動清除。</div>`; };
+      <div class="small muted rmNote">點餐資料會加密後經過 ntfy.sh（免費的訊息轉送服務）傳給你，只有拿到連結的人看得到。回傳會存進「日常 → 🗂️ 記錄」，App 關掉也找得到。</div>`; };
   draw();
   sh.body.onclick = async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset;
     if (d.p) { ppl.has(d.p) ? ppl.delete(d.p) : ppl.add(d.p); } else if (d.min) { dl = new Date(Date.now() + d.min * 6e4); dl.setSeconds(0, 0); }
@@ -12430,40 +12507,170 @@ function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P |
   sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(12); if (!ppl.size) { toast('至少選一個人'); return; } if (dl <= new Date()) { toast('截止時間已經過了'); return; }
     busy('產生點餐連結…'); try { const t = 'ddo' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)), people = DB.mcfg.people.filter(u => ppl.has(u.id)).map(u => ({id: u.id, n: u.name, i: u.icon || '🙂'}));
       const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m)};
-      await shPublish(t, 'cfg', cfg, k); m.web = {t, k: shB64u.enc(k), dl: dl.getTime(), ppl: [...ppl], orders: {}, at: Date.now()}; saveDays(); busy(false); sh.close(); webOrderPanel(m); }
+      await shPublish(t, 'cfg', cfg, k);
+      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), ppl: [...ppl], orders: {}, at: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
+      webList().unshift(r); m.webId = r.id; saveMcfg(); saveDays(); webBadge(); busy(false); sh.close(); webOrderPanel(r); }
     catch (er) { busy(false); toast('❌ ' + er.message + '（需要網路）', 4000); } }; }
 const mealDateOf = m => { let d = ''; Object.keys(DB.days).forEach(k => { if ((DB.days[k] || []).includes(m)) d = k; }); return d; };
 const webLink = W => `${SH_BASE}#o=${W.t}&k=${W.k}`;
-function webOrderPanel(m) { const W = m.web; if (!W) return; let es = null, live = false, err = '';
-  const sh = sheet({title: '📡 線上點餐', full: true, foot: '<button class="btn" data-a="end">結束</button><button class="btn pri" data-a="imp">📥 匯入這一餐</button>', onClose() { if (es) es.close(); renderMeal(); }});
-  const pull = async () => { try { const L = await shPullAll(W.t, shB64u.dec(W.k)); err = '';
-      L.forEach(x => { if (x.kind === 'upd' && x.d.dl) W.dl = x.d.dl; });
-      L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > W.dl + 90e3) return; const o = W.orders[x.d.who]; if (!o || (x.d.ts || 0) >= (o.ts || 0)) W.orders[x.d.who] = {items: x.d.items || [], note: x.d.note || '', ts: x.d.ts || x.time, at: x.time}; });
-      saveDays(); } catch (e) { err = e.message; } if (!sh.closed) draw(); };
-  const draw = () => { const left = W.dl - Date.now(), mm = Math.max(0, Math.round(left / 6e4)), link = webLink(W), people = W.ppl.map(mWho);
-    const tot = Object.values(W.orders).reduce((s, o) => s + o.items.reduce((a, x) => a + (+x.p || 0) * (+x.q || 1), 0), 0), done = W.ppl.filter(id => W.orders[id]).length;
-    sh.body.innerHTML = `<div class="shQR card"><div class="shQRb">${qrSvgStr(link, 240)}</div><small>掃 QR Code 或分享連結，選自己的名字點餐</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="share">🔗 分享連結</button><button class="btn" data-a="copy">📋 複製連結</button></div></div>
-      <div class="woSt card ${left <= 0 ? 'end' : ''}"><div><small>截止時間</small><b>${rmWhen(new Date(W.dl))}</b><em>${left > 0 ? `還有 ${mm >= 60 ? Math.floor(mm / 60) + ' 小時 ' : ''}${mm % 60} 分鐘` : '已截止，不能再修改'}</em></div><button class="btn sm" data-a="dl">✎ 改時間</button></div>
-      <div class="svH"><b>大家點的${live ? ' <span class="woLive">● 即時</span>' : ''}</b><small>${done}/${W.ppl.length} 人送出・合計 ${money(tot)}</small></div>
+function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
+  const foot = () => r.end ? '<button class="btn" data-a="del">🗑 刪除紀錄</button><button class="btn pri" data-a="imp">📥 匯入這一餐</button>' : '<button class="btn" data-a="end">結束</button><button class="btn pri" data-a="imp">📥 匯入這一餐</button>';
+  const sh = sheet({title: '📡 線上點餐', full: true, foot: foot(), onClose() { if (es) es.close(); renderMeal(); webBadge(); if (onDone) onDone(); }});
+  const pull = async () => { if (r.end) return; try { await webPull(r); err = ''; } catch (e) { err = e.message; } if (!sh.closed) draw(); };
+  const draw = () => { const st = webSt(r), left = r.dl - Date.now(), link = webLink(r), people = r.ppl.map(mWho), T = mType(r.type);
+    const tot = Object.values(r.orders).reduce((s, o) => s + webTot(o), 0), done = r.ppl.filter(id => r.orders[id]).length;
+    sh.body.innerHTML = `<div class="woHd"><span class="woRI">${esc(T.icon)}</span><div class="woRT"><b>${esc(webName(r))}</b><small>${esc(T.name)}・${webDay(r)}${r.imp ? '・✓ 已匯入' : ''}</small></div></div>
+      ${r.end ? `<div class="woEndB card">📜 這次線上點餐已結束，連結不能再送出；收到的點餐都留在這裡，還是可以匯入</div>` : `<div class="shQR card"><div class="shQRb">${qrSvgStr(link, 240)}</div><small>掃 QR Code 或分享連結，選自己的名字點餐</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="share">🔗 分享連結</button><button class="btn" data-a="copy">📋 複製連結</button></div></div>
+      <div class="woSt card ${left <= 0 ? 'end' : ''}"><div><small>截止時間</small><b>${rmWhen(new Date(r.dl))}</b><em>${left > 0 ? `還有 ${webLeft(r)}` : '已截止，不能再修改'}</em></div><button class="btn sm" data-a="dl">✎ 改時間</button></div>`}
+      <div class="svH"><b>大家點的${live && st === 'live' ? ' <span class="woLive">● 即時</span>' : ''}</b><small>${done}/${r.ppl.length} 人送出・合計 ${money(tot)}</small></div>
       ${err ? `<div class="svLock top">⚠️ ${esc(err)}，稍後再按重新整理</div>` : ''}
-      <div class="woL">${people.map(u => { const o = W.orders[u.id]; const st = o ? o.items.reduce((a, x) => a + (+x.p || 0) * (+x.q || 1), 0) : 0;
-        return `<div class="woP card ${o ? 'ok' : ''}"><div class="woPH"><span class="woAv">${esc(u.icon || '🙂')}</span><b>${esc(u.name)}</b><small>${o ? `✓ ${new Date(o.ts).toTimeString().slice(0, 5)} 送出` : '還沒送出'}</small><b class="woPT">${o ? money(st) : ''}</b></div>
+      <div class="woL">${people.map(u => { const o = r.orders[u.id]; const sb = o ? webTot(o) : 0;
+        return `<div class="woP card ${o ? 'ok' : ''}"><div class="woPH"><span class="woAv">${esc(u.icon || '🙂')}</span><b>${esc(u.name)}</b><small>${o ? `✓ ${new Date(o.ts).toTimeString().slice(0, 5)} 送出` : '還沒送出'}</small><b class="woPT">${o ? money(sb) : ''}</b></div>
           ${o ? `<div class="woIt">${o.items.map(x => `<div><span>${esc(x.n)}${x.s ? ` <i>${esc(x.s)}</i>` : ''}${x.o ? `<small>${esc(x.o)}</small>` : ''}</span><span>×${x.q}</span><span>${money((+x.p || 0) * (+x.q || 1))}</span></div>`).join('') || '<div class="muted small">這次不點</div>'}${o.note ? `<div class="woNote">📝 ${esc(o.note)}</div>` : ''}</div>` : ''}</div>`; }).join('')}</div>
-      <button class="btn block" data-a="pull" style="margin-top:.6rem">🔄 重新整理</button>`; };
+      ${r.end ? '' : '<button class="btn block" data-a="pull" style="margin-top:.6rem">🔄 重新整理</button>'}`; };
   draw(); pull();
-  try { es = new EventSource(SH_NTFY + W.t + '/sse'); es.onopen = () => { live = true; if (!sh.closed) draw(); }; es.onmessage = () => { clearTimeout(es._t); es._t = setTimeout(pull, 600); }; es.onerror = () => { live = false; }; } catch (e) {}
+  if (!r.end) try { es = new EventSource(SH_NTFY + r.t + '/sse'); es.onopen = () => { live = true; if (!sh.closed) draw(); }; es.onmessage = () => { clearTimeout(es._t); es._t = setTimeout(pull, 600); }; es.onerror = () => { live = false; }; } catch (e) {}
   const tick = setInterval(() => { if (sh.closed) { clearInterval(tick); return; } draw(); }, 30e3);
-  sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(W);
-    if (a === 'share') shShareTxt(`📡 ${mType(m.type).name}線上點餐（${rmWhen(new Date(W.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
+  sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(r);
+    if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
     else if (a === 'copy') { copyText(link); toast('已複製連結'); } else if (a === 'pull') pull();
-    else if (a === 'dl') { const d0 = new Date(Math.max(W.dl, Date.now() + 30 * 6e4)), v = await timePick(`${String(d0.getHours()).padStart(2, '0')}:${String(d0.getMinutes()).padStart(2, '0')}`); if (!v) return; const [H, M] = v.split(':'), nd = new Date(d0); nd.setHours(+H, +M, 0, 0); if (nd <= new Date()) nd.setDate(nd.getDate() + 1);
-      busy('更新截止時間…'); try { await shPublish(W.t, 'upd', {dl: nd.getTime()}, shB64u.dec(W.k)); W.dl = nd.getTime(); saveDays(); busy(false); toast('✅ 截止時間改成 ' + rmWhen(nd)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } } };
-  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12);
-    if (b.dataset.a === 'end') { if (!await ask('結束這次線上點餐？\n（連結會失效；已經收到的還沒匯入的話會一起清掉）', '結束', true)) return; try { await shPublish(W.t, 'upd', {dl: Date.now() - 1, closed: 1}, shB64u.dec(W.k)); } catch (er) {} delete m.web; saveDays(); sh.close(); return; }
-    const ids = Object.keys(W.orders).filter(id => W.ppl.includes(id)); if (!ids.length) { toast('還沒有人送出'); return; }
-    if (!await ask(`把 ${ids.map(id => mWho(id).name).join('、')} 點的餐匯入這一餐？\n（這幾個人原本在這一餐點的會被換成線上送出的內容）`, '匯入')) return;
-    ids.forEach(id => { m.items = m.items.filter(x => x.who !== id); W.orders[id].items.forEach(x => { const it = {id: 'i' + uid(), n: x.n, s: x.s || '', p: +x.p || 0, q: Math.max(1, +x.q || 1), who: id}; if (x.o) it.o = x.o; fixOptSize(it); m.items.push(it); }); });
-    saveDays(); toast(`✅ 已匯入 ${ids.length} 個人的餐點`); draw(); }; }
+    else if (a === 'dl') { const d0 = new Date(Math.max(r.dl, Date.now() + 30 * 6e4)), v = await timePick(`${String(d0.getHours()).padStart(2, '0')}:${String(d0.getMinutes()).padStart(2, '0')}`); if (!v) return; const [H, M] = v.split(':'), nd = new Date(d0); nd.setHours(+H, +M, 0, 0); if (nd <= new Date()) nd.setDate(nd.getDate() + 1);
+      busy('更新截止時間…'); try { await shPublish(r.t, 'upd', {dl: nd.getTime()}, shB64u.dec(r.k)); r.dl = nd.getTime(); saveMcfg(); busy(false); toast('✅ 截止時間改成 ' + rmWhen(nd)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } } };
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); const a = b.dataset.a;
+    if (a === 'end') { if (!await ask('結束這次線上點餐？\n（連結會失效，對方不能再送出；已經收到的點餐會留在「🗂️ 記錄」裡）', '結束', true)) return; try { await shPublish(r.t, 'upd', {dl: Date.now() - 1, closed: 1}, shB64u.dec(r.k)); } catch (er) {} r.end = Date.now(); saveMcfg(); sh.close(); toast('已結束，紀錄移到「過往紀錄」'); return; }
+    if (a === 'del') { if (!await ask('刪除這筆線上點餐紀錄？\n（已經匯入這一餐的品項不會被刪掉）', '刪除', true)) return; DB.mcfg.webs = webList().filter(x => x !== r); const m = webMeal(r); if (m && m.webId === r.id) { delete m.webId; saveDays(); } saveMcfg(); sh.close(); return; }
+    const ids = Object.keys(r.orders).filter(id => r.ppl.includes(id)); if (!ids.length) { toast('還沒有人送出'); return; }
+    let m = webMeal(r);
+    if (!await ask(`把 ${ids.map(id => mWho(id).name).join('、')} 點的餐匯入${m ? '這一餐' : ` ${webDay(r)} 的${mType(r.type).name}（原本那一餐已經刪掉，會重新建立）`}？\n（這幾個人原本在這一餐點的會被換成線上送出的內容）`, '匯入')) return;
+    if (!m) { m = {id: 'm' + uid(), type: r.type, place: r.place || '', pname: r.pname || '', items: [], webId: r.id}; (DB.days[r.date] = DB.days[r.date] || []).push(m); r.mid = m.id; }
+    ids.forEach(id => { m.items = m.items.filter(x => x.who !== id); r.orders[id].items.forEach(x => { const it = {id: 'i' + uid(), n: x.n, s: x.s || '', p: +x.p || 0, q: Math.max(1, +x.q || 1), who: id}; if (x.o) it.o = x.o; fixOptSize(it); m.items.push(it); }); });
+    r.imp = Date.now(); saveDays(); saveMcfg(); toast(`✅ 已匯入 ${ids.length} 個人的餐點`); draw(); }; }
+
+/* ---------- 菜單圖片（手機滿版 1080×1920、可選字體與配色、品項多就分好幾張） ---------- */
+const MZ_FONTS = [
+  {id: 'huninn', n: '粉圓體', d: '圓滾滾・可愛', q: 'Huninn'},
+  {id: 'iansui', n: '芫荽', d: '手寫感・俏皮', q: 'Iansui'},
+  {id: 'wenkai', n: '霞鶩文楷', d: '文青・溫柔', q: 'LXGW+WenKai+TC:wght@400;700'},
+  {id: 'goround', n: '甜圓體', d: '圓潤・俐落', q: 'Chiron+GoRound+TC:wght@400;700;900'},
+  {id: 'serif', n: '思源宋體', d: '典雅・高級', q: 'Noto+Serif+TC:wght@400;700;900'},
+  {id: 'sys', n: '系統字體', d: '不用網路', q: ''}];
+const MZ_THEMES = [
+  {id: 'latte', n: '奶茶', bg: '#f6eddd', bg2: '#ecdcc0', ink: '#3a2b1f', sub: '#806a52', acc: '#9c5b35', acc2: '#6f7d4c', line: '#d6c09b', card: '#fcf7ee'},
+  {id: 'forest', n: '森林', bg: '#22392e', bg2: '#182a21', ink: '#f5eddb', sub: '#c3ccb5', acc: '#e3bf78', acc2: '#b3c994', line: '#4f6a5a', card: '#2a463a'},
+  {id: 'night', n: '夜幕', bg: '#201f26', bg2: '#141318', ink: '#f4eee3', sub: '#b8b0a3', acc: '#d8ae60', acc2: '#cdb88f', line: '#4a4652', card: '#2a2930'},
+  {id: 'berry', n: '莓果', bg: '#fcedeb', bg2: '#f5d9d7', ink: '#4b2a31', sub: '#97727b', acc: '#c4566a', acc2: '#8e6a9c', line: '#ebc4c5', card: '#fff7f5'}];
+const mzFam = F => F.id === 'sys' ? '' : `'MZ-${F.id}',`;
+const mzCache = {};
+/* Google Fonts 用 text= 只下載用到的字（一次 180 個字一段），轉成 data URL 才能畫進圖片 */
+async function mzFontCss(F, text) { if (F.id === 'sys') return '';
+  const chars = [...new Set([...String(text).replace(/\s/g, '')])].filter(c => c.codePointAt(0) > 32).sort(), key = F.id + '|' + chars.join('');
+  if (mzCache[key]) return mzCache[key];
+  const rng = L => L.map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()).join(','), out = [];
+  for (let i = 0; i < chars.length; i += 180) { const ck = chars.slice(i, i + 180);
+    const r = await fetch(`https://fonts.googleapis.com/css2?family=${F.q}&text=${encodeURIComponent(ck.join(''))}&display=block`); if (!r.ok) throw new Error('字體下載失敗（' + r.status + '）');
+    for (let b of (await r.text()).match(/@font-face\s*{[^}]*}/g) || []) { const u = (b.match(/url\(([^)]+)\)/) || [])[1]; if (!u) continue;
+      const fb = await (await fetch(u.replace(/['"]/g, ''))).blob(), du = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(fb); });
+      b = b.replace(/font-family:[^;]+;/, `font-family:"MZ-${F.id}";`).replace(/src:[^;]+;/, `src:url(${du});`); if (!/unicode-range/.test(b)) b = b.replace(/}\s*$/, `unicode-range:${rng(ck)};}`); out.push(b); } }
+  return (mzCache[key] = out.join('\n')); }
+const MZ_ICO = {pin: '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z"/></svg>',
+  tel: '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>',
+  web: '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15.6 15.6 0 0 0-1.4-3.6A8 8 0 0 1 18.9 8zM12 4a14 14 0 0 1 1.9 4h-3.8A14 14 0 0 1 12 4zM4.3 14a8.2 8.2 0 0 1 0-4h3.4a16.5 16.5 0 0 0 0 4zm.8 2h3a15.6 15.6 0 0 0 1.4 3.6A8 8 0 0 1 5.1 16zm3-8h-3a8 8 0 0 1 4.3-3.6A15.6 15.6 0 0 0 8.1 8zM12 20a14 14 0 0 1-1.9-4h3.8A14 14 0 0 1 12 20zm2.3-6H9.7a14.7 14.7 0 0 1 0-4h4.6a14.7 14.7 0 0 1 0 4zm.3 5.6a15.6 15.6 0 0 0 1.4-3.6h3a8 8 0 0 1-4.4 3.6zm1.7-5.6a16.5 16.5 0 0 0 0-4h3.4a8.2 8.2 0 0 1 0 4z"/></svg>'};
+function mzCss(T, F) { const f = `${mzFam(F)}"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif`;
+  return `.pg{width:540px;height:960px;position:relative;overflow:hidden;box-sizing:border-box;font-family:${f};color:${T.ink};background:radial-gradient(120% 70% at 85% -5%,${T.bg2} 0,transparent 55%),radial-gradient(110% 60% at -10% 105%,${T.bg2} 0,transparent 55%),${T.bg}}
+.pg *{box-sizing:border-box}.fr{position:absolute;inset:16px;border:1.6px solid ${T.acc};border-radius:16px;opacity:.75}.fr2{position:absolute;inset:22px;border:.8px solid ${T.line};border-radius:12px}
+.cn{position:absolute;width:9px;height:9px;background:${T.acc};transform:rotate(45deg)}.cn.a{left:50%;top:11.5px;margin-left:-4.5px}.cn.b{left:50%;bottom:11.5px;margin-left:-4.5px}
+.in{position:absolute;left:40px;right:40px;top:36px;bottom:52px;overflow:hidden}
+.ft{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:11px;letter-spacing:.18em;color:${T.sub}}
+.hero{text-align:center;padding:14px 0 12px}.kick{display:flex;align-items:center;justify-content:center;gap:12px;font-size:12px;letter-spacing:.6em;color:${T.acc};font-weight:700;padding-left:.6em}.kick:before,.kick:after{content:"";width:46px;height:1px;background:${T.acc};opacity:.6}
+.hero h1{margin:12px 0 0;font-weight:700;line-height:1.18;letter-spacing:.04em;word-break:break-all}.rg{display:inline-block;margin-top:8px;font-size:12px;padding:2px 12px;border-radius:99px;border:1px solid ${T.acc};color:${T.acc}}
+.orn{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px auto 12px;width:60%}.orn i{flex:1;height:1px;background:${T.line}}.orn b{width:7px;height:7px;background:${T.acc};transform:rotate(45deg)}.orn b.s{width:4px;height:4px;opacity:.7}
+.inf{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12.5px;color:${T.sub};line-height:1.4}.inf span{display:flex;align-items:center;gap:5px;max-width:100%}.inf svg{flex:none;color:${T.acc}}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 9px;margin-bottom:4px;border-bottom:1px solid ${T.line};font-size:12px;color:${T.sub}}.top b{font-weight:700;color:${T.ink};font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top i{font-style:normal;letter-spacing:.4em;color:${T.acc};font-weight:700;flex:none}
+.u{padding:0}.sh{display:flex;align-items:center;gap:9px;padding:15px 0 7px}.sh .dm{flex:none;width:8px;height:8px;background:${T.acc};transform:rotate(45deg)}.sh b{font-size:21px;font-weight:700;color:${T.acc};letter-spacing:.06em;white-space:nowrap}.sh small{font-size:11px;color:${T.sub};white-space:nowrap}.sh i{flex:1;height:1px;background:${T.line}}
+.so,.nt{font-size:11.5px;line-height:1.6;border-radius:10px;padding:6px 11px;margin:2px 0 6px;color:${T.ink}}.so{background:${T.card};border:1px solid ${T.line}}.so em{font-style:normal;color:${T.acc2};font-weight:700}.so .tg{display:inline-block;font-size:10.5px;font-weight:700;color:${T.card};background:${T.acc};border-radius:5px;padding:0 6px;margin-right:6px}
+.nt{background:${T.card};border-left:3px solid ${T.acc};border-radius:0 10px 10px 0}
+.r{display:flex;align-items:baseline;gap:8px;padding:5px 2px}.nm{font-size:16px;font-weight:700;line-height:1.35;min-width:0}.ld{flex:1;min-width:14px;border-bottom:1.6px dotted ${T.line};transform:translateY(-4px)}.pr{flex:none;font-size:15.5px;font-weight:700;color:${T.acc};white-space:nowrap}.pr i{font-style:normal;font-size:11px;color:${T.sub};font-weight:400;margin:0 2px 0 7px}.pr i:first-child{margin-left:0}
+.op{font-size:11px;line-height:1.55;color:${T.sub};padding:0 2px 4px;margin-top:-3px}.op em{font-style:normal;color:${T.acc2};font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.two .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.two .pr{font-size:14.5px}
+.end{text-align:center;font-size:11px;color:${T.sub};padding-top:14px;letter-spacing:.08em}`; }
+/* 把菜單拆成一段一段（分類標題、共用選項、品項…），量高度後分頁 */
+function mzUnits(S) { const cats = [], by = {}; S.items.forEach(o => { if (!by[o.c]) { by[o.c] = []; cats.push(o.c); } by[o.c].push(o); });
+  const nOf = c => S.notes.filter(x => x.c && (x.c === c || c.includes(x.c) || x.c.includes(String(c).replace(/^[➕🧩⭐]\s*/, '')))), used = new Set(), sig = g => g.l + '|' + g.L.map(r => r.n + r.p).join(',');
+  const opt = g => `<em>${esc(g.l)}</em>${g.tag && !g.sw ? `（${esc(g.tag)}）` : ''}：${g.L.map(r => esc(r.n) + (r.p !== '' && +r.p ? ` +$${r.p}` : '')).join('／')}`;
+  const price = o => o.v.map(x => `${x.s ? `<i>${esc(x.s)}</i>` : ''}${x.p === '' ? '時價' : '$' + x.p}`).join('');
+  const row = (o, og) => `<div class="r"><span class="nm">${esc(o.n)}</span><span class="ld"></span><span class="pr">${price(o)}</span></div>${og.length ? `<div class="op">${og.map(g => g.sw ? `<em>換飲料補差價</em>（原本${esc(g.sw)}）：${g.L.map(r => esc(r.n) + (+r.p ? ` +$${r.p}` : '')).join('／')}` : opt(g)).join('<br/>')}</div>` : ''}`;
+  const U = [], head = (c, n) => `<div class="sh"><span class="dm"></span><b>${esc(String(c).replace(/^[➕🧩⭐]\s*/, ''))}</b><small>${n} 品項</small><i></i></div>`;
+  cats.forEach(c => { const L = by[c], share = L.length > 1 ? (L[0].og || []).filter(g => !g.sw && L.every(o => (o.og || []).some(h => sig(h) === sig(g)))) : [], shS = new Set(share.map(sig));
+    U.push({k: 'h', c, html: head(c, L.length), cont: head(c + '（續）', L.length)});
+    nOf(c).forEach(x => { used.add(x); U.push({k: 'x', c, html: `<div class="nt">${esc(x.n)}</div>`}); });
+    if (share.length) U.push({k: 'x', c, html: `<div class="so"><span class="tg">本區可選</span>${share.map(opt).join('　')}</div>`});
+    const rows = L.map(o => ({o, og: (o.og || []).filter(g => !shS.has(sig(g)))})), simple = x => !x.og.length && x.o.v.length === 1 && [...x.o.n].length <= 8, nS = rows.filter(simple).length;
+    for (let i = 0; i < rows.length; i++) { const a = rows[i], b = rows[i + 1];
+      if (nS >= 4 && simple(a) && b && simple(b)) { U.push({k: 'r', c, html: `<div class="two">${row(a.o, [])}${row(b.o, [])}</div>`}); i++; }
+      else U.push({k: 'r', c, html: row(a.o, a.og)}); } });
+  const rest = S.notes.filter(x => !used.has(x)); if (rest.length) { const h = `<div class="sh"><span class="dm"></span><b>店家說明</b><i></i></div>`; U.unshift(...[{k: 'h', c: '_n', html: h, cont: h}, ...rest.map(x => ({k: 'x', c: '_n', html: `<div class="nt">${x.c && x.c !== '其他' ? esc(x.c) + '：' : ''}${esc(x.n)}</div>`}))]); }
+  return U; }
+function mzHero(S) { const n = [...S.name].length, fs = n <= 5 ? 46 : n <= 8 ? 40 : n <= 11 ? 33 : n <= 15 ? 27 : 23;
+  const soc = [S.ig ? 'Instagram' : '', S.fb ? 'Facebook' : '', S.line ? 'LINE' : ''].filter(Boolean).join('・');
+  return `<div class="hero"><div class="kick">MENU</div><h1 style="font-size:${fs}px">${esc(S.name)}</h1>${S.rg ? `<span class="rg">${esc(S.rg)}</span>` : ''}<div class="orn"><i></i><b class="s"></b><b></b><b class="s"></b><i></i></div>
+    <div class="inf">${S.addr ? `<span>${MZ_ICO.pin}${esc(S.addr)}</span>` : ''}${S.phone ? `<span>${MZ_ICO.tel}${esc(S.phone)}</span>` : ''}${soc ? `<span>${MZ_ICO.web}${soc}</span>` : ''}</div></div>`; }
+const mzText = S => [S.name, S.addr, S.phone, S.rg, S.at, ...S.items.flatMap(o => [o.c, o.n, ...o.v.map(x => x.s + x.p), ...(o.og || []).flatMap(g => [g.l, g.tag, g.sw, ...g.L.map(r => r.n + r.p)])]), ...S.notes.flatMap(x => [x.c, x.n]),
+  'MENU 0123456789 $+／：（）、・ 品項續本區可選店家說明換飲料補差價原本時價菜單整理日期日日帳本 InstagramFacebookLINE'].join('');
+/* 排版＋畫成圖片：回傳每一頁的 canvas */
+async function mzRender(S, F, T, css) { const W = 540, H = 960, SC = 2, st = mzCss(T, F) + css;
+  const f = document.createElement('iframe'); f.style.cssText = `position:fixed;left:-10000px;top:0;width:${W}px;height:${H}px;border:0;visibility:hidden`; document.body.append(f);
+  try { const d = f.contentDocument; d.open(); d.write(`<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}${st}</style></head><body></body></html>`); d.close();
+    if (d.fonts) { if (F.id !== 'sys') await Promise.all(['400', '700'].map(w => d.fonts.load(`${w} 16px "MZ-${F.id}"`, S.name || '菜單').catch(() => {}))); await d.fonts.ready; }
+    const mk = (inner, pn) => { const p = d.createElement('div'); p.className = 'pg'; p.innerHTML = `<div class="fr"></div><div class="fr2"></div><span class="cn a"></span><span class="cn b"></span><div class="in">${inner}</div><div class="ft">${pn}</div>`; d.body.append(p); return p; };
+    /* 量每一段的高度 */
+    const U = mzUnits(S), probe = mk(mzHero(S) + '<div class="top"><b>x</b><i>MENU</i></div>' + U.map((u, i) => `<div class="u" data-i="${i}">${u.html}</div>`).join('') + U.filter(u => u.k === 'h').map((u, i) => `<div class="u" data-c="${i}">${u.cont}</div>`).join(''), '');
+    const inn = probe.querySelector('.in'); inn.style.bottom = 'auto'; inn.style.overflow = 'visible';
+    const hH = probe.querySelector('.hero').offsetHeight, tH = probe.querySelector('.top').offsetHeight + 4, avail = H - 36 - 52;
+    U.forEach((u, i) => { u.h = probe.querySelector(`[data-i="${i}"]`).offsetHeight; }); U.filter(u => u.k === 'h').forEach((u, i) => { u.ch = probe.querySelector(`[data-c="${i}"]`).offsetHeight; }); probe.remove();
+    /* 分頁：標題不會落單在頁尾；分類跨頁就在下一頁補「（續）」 */
+    const pages = []; let cur = [], used = hH, curC = null; const newPage = () => { pages.push(cur); cur = []; used = tH; };
+    for (let i = 0; i < U.length; i++) { const u = U[i];
+      if (u.k === 'h') { const nx = U[i + 1] ? U[i + 1].h : 0; if (cur.length && used + u.h + nx > avail) newPage(); cur.push(u.html); used += u.h; curC = u; continue; }
+      if (used + u.h > avail && cur.length) { newPage(); if (curC && curC.c === u.c) { cur.push(curC.cont); used += curC.ch; } }
+      cur.push(u.html); used += u.h; }
+    if (cur.length) pages.push(cur);
+    const N = pages.length, top = `<div class="top"><b>${esc(S.name)}</b><i>MENU</i></div>`, out = [];
+    for (let k = 0; k < N; k++) { const last = k === N - 1;
+      const p = mk((k === 0 ? mzHero(S) : top) + pages[k].join('') + (last ? `<div class="end">菜單整理日期 ${esc(S.at)}・日日帳本</div>` : ''), N > 1 ? `${k + 1} / ${N}` : '');
+      /* 只有一張而且很空：字放大一點填滿版面 */
+      if (N === 1) { const inn = p.querySelector('.in'); for (let z = 1.45; z > 1.01; z -= .05) { inn.style.zoom = z; if (inn.scrollHeight <= inn.clientHeight + 1) break; inn.style.zoom = ''; } }
+      const wrap = d.createElement('div'); wrap.innerHTML = `<style>${st}</style>`; wrap.append(p);
+      const xml = new XMLSerializer().serializeToString(wrap), svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+      const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
+      const c = document.createElement('canvas'); c.width = W * SC; c.height = H * SC; const g = c.getContext('2d'); g.fillStyle = T.bg; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); out.push(c); wrap.remove(); }
+    return out; } finally { f.remove(); } }
+/* 選字體、配色 → 預覽 → 下載 */
+function menuPoster(MS) { let fid = MZ_FONTS.some(x => x.id === S.mzFont) ? S.mzFont : 'huninn', tid = MZ_THEMES.some(x => x.id === S.mzTheme) ? S.mzTheme : 'latte', imgs = [], job = 0;
+  const sh = sheet({title: '🖼️ 菜單圖片', full: true, foot: '<button class="btn pri block" data-a="dl" disabled>⬇️ 下載圖片</button>'});
+  const sample = MS.name.slice(0, 6) || '美味菜單', samp = {};
+  sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">選好字體和配色，下面會預覽每一張（手機滿版 1080×1920），品項多會自動分成好幾張。</div>
+    <div class="lbl">字體</div><div class="mzFs">${MZ_FONTS.map(F => `<button data-f="${F.id}" class="${F.id === fid ? 'on' : ''}"><b class="mzS" style="font-family:${mzFam(F)}sans-serif">${esc(sample)}</b><span>${F.n}</span><small>${F.d}</small></button>`).join('')}</div>
+    <div class="lbl">配色</div><div class="mzTs">${MZ_THEMES.map(T => `<button data-t="${T.id}" class="${T.id === tid ? 'on' : ''}"><i style="background:linear-gradient(135deg,${T.bg} 50%,${T.acc} 50%)"></i>${T.n}</button>`).join('')}</div>
+    <div class="mzPvH"><b>預覽</b><small id="mzN"></small></div><div class="mzPv" id="mzPv"></div>`;
+  /* 字體按鈕先載入一小段樣字 */
+  let stl = document.getElementById('mzStyle'); if (!stl) { stl = document.createElement('style'); stl.id = 'mzStyle'; document.head.append(stl); }
+  MZ_FONTS.filter(F => F.id !== 'sys').forEach(F => mzFontCss(F, sample).then(c => { samp[F.id] = c; stl.textContent = Object.values(samp).join('\n'); }).catch(() => {}));
+  const run = async () => { const my = ++job, pv = $('#mzPv', sh.body), btn = $('[data-a="dl"]', sh.foot); btn.disabled = true; pv.innerHTML = `<div class="mzLd"><div class="spin"></div><small>排版中…</small></div>`; $('#mzN', sh.body).textContent = '';
+    const F = MZ_FONTS.find(x => x.id === fid), T = MZ_THEMES.find(x => x.id === tid); let css = '', F2 = F;
+    try { css = await mzFontCss(F, mzText(MS)); } catch (e) { F2 = MZ_FONTS.find(x => x.id === 'sys'); toast('⚠️ 字體下載失敗（需要網路），先用系統字體預覽', 3500); }
+    if (my !== job) return;
+    try { const cs = await mzRender(MS, F2, T, css); if (my !== job) return; imgs = cs.map(c => c.toDataURL('image/png'));
+      pv.innerHTML = imgs.map((u, i) => `<div class="mzPg"><img src="${u}" data-i="${i}" alt=""><small>${i + 1} / ${imgs.length}</small></div>`).join('');
+      $('#mzN', sh.body).textContent = `共 ${imgs.length} 張${imgs.length > 1 ? '・左右滑動看每一張' : ''}`; btn.disabled = false; btn.textContent = `⬇️ 下載圖片（${imgs.length} 張）`; }
+    catch (e) { if (my === job) pv.innerHTML = `<div class="mzLd"><small>❌ 產生失敗：${esc(e.message)}</small></div>`; } };
+  run();
+  sh.body.onclick = e => { const b = e.target.closest('[data-f],[data-t]'); if (b) { buzz(8); if (b.dataset.f) { fid = b.dataset.f; S.mzFont = fid; } else { tid = b.dataset.t; S.mzTheme = tid; } saveS();
+      sh.body.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x.dataset.f === fid)); sh.body.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t === tid)); run(); return; }
+    const im = e.target.closest('.mzPg img'); if (im) { buzz(8); const ov = document.createElement('div'); ov.className = 'mzZoom'; ov.innerHTML = `<img src="${im.src}" alt=""><small>點一下關閉</small>`; ov.onclick = () => { buzz(6); ov.remove(); }; document.body.append(ov); } };
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="dl"]') || !imgs.length) return; buzz(12); const base = `菜單_${(MS.name || 'menu').replace(/[\\/:*?"<>|\s]+/g, '')}`;
+    let ok = 0; for (let i = 0; i < imgs.length; i++) { const name = `${base}${imgs.length > 1 ? '_' + (i + 1) : ''}.png`;
+      if (IS_APP && NB.shareImg) { if (NB.shareImg(imgs[i].split(',')[1], name, '', false)) ok++; } else { await saveFile(name, await (await fetch(imgs[i])).blob()); ok++; await new Promise(r => setTimeout(r, 350)); } }
+    toast(IS_APP ? `🖼️ 已存 ${ok} 張到相簿（圖片／日日帳本）` : `已下載 ${ok} 張`, 3500); }; }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
