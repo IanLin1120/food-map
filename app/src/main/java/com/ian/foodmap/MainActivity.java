@@ -629,6 +629,11 @@ public class MainActivity extends Activity {
     };
 
     /** 原生 → 網頁的事件（目前只有 App 內更新的進度：window.Upd.onApk） */
+    com.google.mlkit.vision.text.TextRecognizer ocrClient;
+    void ocrCb(final String id, final boolean ok, final String t) {
+        final String js = "window.__nbOcr&&window.__nbOcr(" + org.json.JSONObject.quote(id) + "," + ok + "," + org.json.JSONObject.quote(t == null ? "" : t) + ")";
+        runOnUiThread(new Runnable() { public void run() { try { web.evaluateJavascript(js, null); } catch (Throwable e) { } } });
+    }
     static void emit(String type, final String json) {
         final MainActivity a = cur;
         if (a == null) return;
@@ -1029,6 +1034,43 @@ public class MainActivity extends Activity {
                         if (c != null) c.disconnect();
                     }
                     final String js = "window.__nbB64&&window.__nbB64(" + org.json.JSONObject.quote(id) + "," + ok + "," + org.json.JSONObject.quote(mime) + "," + org.json.JSONObject.quote(b64) + ")";
+                    runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
+                }
+            }).start();
+        }
+
+        /* ---------- 傳統發票：手機內建文字辨識（ML Kit，離線） ---------- */
+        @JavascriptInterface
+        public void ocrText(final String id, final String b64) {
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length);
+                if (bm == null) { ocrCb(id, false, "bad image"); return; }
+                if (ocrClient == null) ocrClient = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
+                ocrClient.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bm, 0))
+                    .addOnSuccessListener(t -> ocrCb(id, true, t.getText()))
+                    .addOnFailureListener(e -> ocrCb(id, false, String.valueOf(e.getMessage())));
+            } catch (Throwable e) { ocrCb(id, false, String.valueOf(e)); }
+        }
+        /* 對發票：只允許下載財政部網站的文字 */
+        @JavascriptInterface
+        public void httpText(final String id, final String url) {
+            new Thread(new Runnable() {
+                public void run() {
+                    boolean ok = false; String txt = "";
+                    java.net.HttpURLConnection c = null;
+                    try {
+                        Uri u = Uri.parse(url); String h = u.getHost() == null ? "" : u.getHost();
+                        if (!"https".equals(u.getScheme()) || !(h.equals("etax.nat.gov.tw") || h.endsWith(".etax.nat.gov.tw") || h.endsWith(".nat.gov.tw"))) throw new Exception("host not allowed");
+                        c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setConnectTimeout(15000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(true);
+                        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome Mobile Safari/537.36");
+                        int code = c.getResponseCode(); if (code != 200) throw new Exception("HTTP " + code);
+                        InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[16384]; int n;
+                        while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); if (bo.size() > 3000000) throw new Exception("too big"); }
+                        in.close(); txt = new String(bo.toByteArray(), "UTF-8"); ok = true;
+                    } catch (Exception e) { txt = String.valueOf(e.getMessage()); } finally { if (c != null) c.disconnect(); }
+                    final String js = "window.__nbTxt&&window.__nbTxt(" + org.json.JSONObject.quote(id) + "," + ok + "," + org.json.JSONObject.quote(txt) + ")";
                     runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
                 }
             }).start();

@@ -11,7 +11,7 @@ const saveInvs = debounce(() => IDB.put('kv', 'invs', DB.invs).catch(saveErr), 2
 async function loadInv() { DB.invs = await IDB.get('kv', 'invs').catch(() => null) || {}; }
 const Inv = {ym: null, q: '', day: ''};
 const invList = () => Object.values(DB.invs || {});
-const invSeller = v => storeAlias(v.seller || (DB.scfg.sellers || {})[v.sellerId] || '') || (v.sellerId ? '統編 ' + v.sellerId : '未知店家');
+const invSeller = v => storeAlias(v.seller || (DB.scfg.sellers || {})[v.sellerId] || '') || (v.sellerId ? '統編 ' + v.sellerId : v.src === 'paper' ? '傳統發票' : '未知店家');
 const invNoFmt = n => String(n || '').replace(/^([A-Z]{2})(\d{8})$/, '$1-$2');
 const invBill = v => { if (!v.bill) return null; const L = DB.bills[v.bill.k] || []; const b = L.find(x => x.id === v.bill.id); if (b) return b; for (const k of Object.keys(DB.bills)) { const f = DB.bills[k].find(x => x.id === v.bill.id); if (f) { v.bill.k = k; return f; } } return null; };
 
@@ -49,12 +49,12 @@ function renderInv() {
     ${Inv.day ? `<div class="invDayBar"><b>${dayLabel(Inv.day)} 的發票（${L.length} 張）</b><button class="btn sm" data-a="allMonth">顯示整個月</button></div>` : ''}
     <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已記帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
     ${L.length ? Object.keys(byDay).map(k => `<div class="invDay">${dayLabel(k)}</div>${byDay[k].map(invCard).join('')}`).join('')
-      : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」紙本發票的 QR Code、「🖼️ 截圖」匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
+      : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」電子發票 QR Code、傳統發票，或截圖匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
 }
 function invCard(v) {
   const b = invBill(v);
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
-    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
+    <div class="invR"><b>${v.total == null || v.total === '' ? '<span class="muted">未填金額</span>' : money(v.total)}</b>${(() => { const w = lotWin(v); return w ? `<span class="chip win">🎉 ${w.n}</span>` : ''; })()}${invAccRec(v) ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
 /* v3.43：舊版協助工具把品名裡的「VKSP46868574…」誤認成發票號碼，多出一張假發票 → 品項併回真正那張（同一天、同金額）後刪掉 */
 function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
@@ -65,7 +65,7 @@ function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
   DB.scfg.invFix43 = 1; saveScfg(); if (n) saveInvs(); }
 function initInv() { try { invFixBogus(); } catch (e) {}
   const box = $('#invBody');
-  $('#invScan').onclick = () => openInvScan(); $('#invShot').onclick = () => $('#invShotPick').click(); $('#invAcc').onclick = () => openInvAcc();
+  $('#invScan').onclick = () => invScanPick(); $('#invLot').onclick = () => { buzz(12); lotPage(); }; setTimeout(lotAuto, 4000); $('#invAcc').onclick = () => openInvAcc();
   $('#invToday').onclick = () => { buzz(10); const d = new Date(); Inv.ym = [d.getFullYear(), d.getMonth()]; Inv.day = ymd(d); renderInv(); const c = $('#invBody .invCal'); c && c.scrollIntoView({block: 'start', behavior: 'smooth'}); };
   $('#invMore').onclick = () => { const sh = sheet({title: '📥 其他匯入方式', html: `<div class="actList"><button data-a="csv">📄 匯入財政部「載具消費明細」CSV</button><button data-a="web">🌐 App 內打開財政部網站讀取（實驗性）</button></div>`});
     sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'csv') $('#csvPick').click(); else openInvWeb(); }; };
@@ -201,28 +201,76 @@ function camKit(box, v, onErr) {
   box.addEventListener('touchend', () => { d0 = 0; }, {passive: true});
   K.open(''); return K;
 }
-function openInvScan() {
+function openInvScan(mode) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('這台手機不支援相機掃描'); return; }
-  let cam = null, stop = false, left = null, right = null, leftAt = 0, got = [];
-  const sh = sheet({title: '📷 掃描發票 QR Code', full: true, onClose() { stop = true; if (cam) cam.stop(); }});
-  sh.body.innerHTML = `<div class="scanBox"><video id="scV" playsinline muted></video><div class="scFrame"><i></i><i></i></div><div class="scTip" id="scTip">把發票左右兩個 QR Code 一起放進框裡</div></div>
-    <div class="scState"><span id="scL" class="chip">左邊 QR</span><span id="scR" class="chip">右邊 QR</span></div><div id="scGot" class="scGot"></div>`;
+  mode = mode || S.scMode || 'qr'; let cam = null, stop = false, left = null, right = null, leftAt = 0, got = [];
+  const sh = sheet({title: '📷 掃描發票', full: true, onClose() { stop = true; if (cam) cam.stop(); }});
+  sh.body.innerHTML = `<div class="dkSeg scMode"><button data-m="qr">🔳 電子發票 QR</button><button data-m="paper">🧾 傳統發票</button></div>
+    <div class="scanBox"><video id="scV" playsinline muted></video><div class="scFrame"><i></i><i></i></div><div class="scTip" id="scTip"></div></div>
+    <div class="scState" id="scSt"></div><div class="scMan hide" id="scMan"><button class="btn block" data-a="man">✍️ 讀不到？手動輸入號碼和日期</button></div><div id="scGot" class="scGot"></div>`;
   const v = $('#scV', sh.body), cv = document.createElement('canvas'), g = cv.getContext('2d', {willReadFrequently: true});
-  const mark = () => { $('#scL', sh.body).classList.toggle('ok', !!left); $('#scR', sh.body).classList.toggle('ok', !!right); };
+  /* 傳統發票：每 0.6 秒拍一張給手機內建文字辨識，同一個號碼＋日期連續讀到兩次才存，避免認錯 */
+  let pr = {}, ocrBusy = false, ocrAt = 0, cand = '', candN = 0, ocrErr = 0;
+  const tipQ = '把發票左右兩個 QR Code 一起放進框裡', tipP = '把發票號碼和日期時間放進框裡，拿穩一點';
+  const mark = () => { const st = $('#scSt', sh.body); if (mode === 'qr') st.innerHTML = `<span class="chip ${left ? 'ok' : ''}">左邊 QR</span><span class="chip ${right ? 'ok' : ''}">右邊 QR</span>`;
+    else st.innerHTML = `<span class="chip ${pr.no ? 'ok' : ''}">發票號碼</span><span class="chip ${pr.date ? 'ok' : ''}">日期</span><span class="chip ${pr.time ? 'ok' : ''}">時間</span>`; };
+  const setMode = m => { mode = m; S.scMode = m; saveS(); left = right = null; pr = {}; cand = ''; candN = 0; sh.body.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === m));
+    $('#scTip', sh.body).textContent = m === 'qr' ? tipQ : tipP; $('.scanBox', sh.body).classList.toggle('paper', m === 'paper'); $('#scMan', sh.body).classList.toggle('hide', m !== 'paper'); mark(); };
+  const gotCard = (inv, r, extra) => $('#scGot', sh.body).insertAdjacentHTML('afterbegin', `<button class="invC card" data-no="${inv.no}"><div class="invL"><b>${r === 'new' ? '✅ 已存入' : r === 'had' ? '↩︎ 已經存過' : '🔄 已更新'}　${invNoFmt(inv.no)}</b>${extra}</div><div class="invR">${inv.src === 'paper' ? '<span class="chip">🧾 傳統</span>' : `<b>${money(inv.total)}</b>`}<span class="chip">查看 ›</span></div></button>`);
   const finish = () => { const inv = parseInvQR(left, right); left = right = null; leftAt = 0; mark(); if (!inv) return;
     if (got.includes(inv.no)) return; got.push(inv.no); buzz(60);
     const r = invPut(inv); invChanged(); lookupSeller(inv.sellerId);
-    $('#scGot', sh.body).insertAdjacentHTML('afterbegin', `<button class="invC card" data-no="${inv.no}"><div class="invL"><b>${r === 'new' ? '✅ 已存入' : '🔄 已更新'}　${invNoFmt(inv.no)}</b><small>${dayLabel(inv.date)}・${inv.items.length} 項${inv.need && inv.items.length < inv.need ? `（共 ${inv.need} 項，右邊 QR 沒掃到的會少）` : ''}</small>${inv.items.length ? `<div class="scItems">${inv.items.map(x => `<span><em>${esc(x.n)}</em><i>${x.q !== 1 ? '×' + x.q + ' ' : ''}${money(x.amt)}</i></span>`).join('')}</div>` : '<small class="muted">這張發票的 QR Code 沒有列出品項</small>'}</div><div class="invR"><b>${money(inv.total)}</b><span class="chip">查看 ›</span></div></button>`);
-    $('#scTip', sh.body).textContent = '已存入！可以繼續掃下一張'; };
-  sh.body.addEventListener('click', e => { const t = e.target.closest('[data-no]'); if (t) openInvDetail(t.dataset.no); });
+    gotCard(inv, r, `<small>${dayLabel(inv.date)}・${inv.items.length} 項${inv.need && inv.items.length < inv.need ? `（共 ${inv.need} 項，右邊 QR 沒掃到的會少）` : ''}</small>${inv.items.length ? `<div class="scItems">${inv.items.map(x => `<span><em>${esc(x.n)}</em><i>${x.q !== 1 ? '×' + x.q + ' ' : ''}${money(x.amt)}</i></span>`).join('')}</div>` : '<small class="muted">這張發票的 QR Code 沒有列出品項</small>'}`);
+    $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！可以繼續掃下一張`; };
+  const savePaper = p => { if (got.includes(p.no)) return; got.push(p.no); buzz(60); const had = !!DB.invs[p.no];
+    const r = had ? 'had' : invPut({no: p.no, date: p.date, time: p.time || '', sellerId: p.sid || '', src: 'paper', items: []}); invChanged(); if (p.sid && !had) lookupSeller(p.sid);
+    gotCard(DB.invs[p.no], r, `<small>${dayLabel(p.date)}${p.time ? '・' + p.time : ''}${p.sid ? '・統編 ' + p.sid : ''}</small><small class="muted">品項和金額可以在發票明細按「📥 用消費明細的內容取代」帶入</small>`);
+    $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！換下一張`; pr = {}; mark(); };
+  sh.body.addEventListener('click', async e => { const m = e.target.closest('[data-m]'); if (m) { buzz(8); setMode(m.dataset.m); return; }
+    if (e.target.closest('[data-a="man"]')) { buzz(10); const p = await paperManual(pr); if (p) savePaper(p); return; }
+    const t = e.target.closest('[data-no]'); if (t) openInvDetail(t.dataset.no); });
   const take = txt => { if (/^[A-Z]{2}\d{8}\d{7}/.test(txt)) { if (!left || left !== txt) { left = txt; leftAt = Date.now(); } } else if (/^\*\*/.test(txt)) right = txt; mark(); };
+  const ocv = document.createElement('canvas'), og = ocv.getContext('2d');
+  const ocrTick = () => { if (ocrBusy || Date.now() - ocrAt < 600 || !(v.readyState >= 2 && v.videoWidth)) return;
+    if (!(IS_APP && NB.ocrText)) { if (!ocrErr) { ocrErr = 1; $('#scTip', sh.body).textContent = IS_APP ? '傳統發票辨識要更新到 v3.92 以上的 App' : '網頁版不能辨識，請在 App 裡掃或手動輸入'; } return; }
+    ocrBusy = true; ocrAt = Date.now(); const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 1600 / Math.max(vw, vh)); ocv.width = Math.round(vw * sc); ocv.height = Math.round(vh * sc); og.drawImage(v, sx, sy, vw, vh, 0, 0, ocv.width, ocv.height);
+    invOcr(ocv.toDataURL('image/jpeg', .85).split(',')[1]).then(t => { ocrBusy = false; if (stop || mode !== 'paper') return; const p = parsePaper(t);
+      ['no', 'date', 'time', 'sid'].forEach(k => { if (p[k]) pr[k] = p[k]; }); mark();
+      if (!p.no || !p.date) { cand = ''; candN = 0; return; } const key = p.no + p.date; if (key === cand) candN++; else { cand = key; candN = 1; }
+      if (candN >= 2) { cand = ''; candN = 0; savePaper(Object.assign({}, pr, p)); } }).catch(() => { ocrBusy = false; }); };
   const tick = () => { if (stop) return;
-    if (!QRW.busy && v.readyState >= 2 && v.videoWidth) { const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 960 / vw); cv.width = Math.round(vw * sc); cv.height = Math.round(vh * sc); g.drawImage(v, sx, sy, vw, vh, 0, 0, cv.width, cv.height);
-      QRW.scan(g, cv.width, cv.height, 2, r => { if (stop) return; r.forEach(take); });
+    if (mode === 'paper') ocrTick();
+    else if (!QRW.busy && v.readyState >= 2 && v.videoWidth) { const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 960 / vw); cv.width = Math.round(vw * sc); cv.height = Math.round(vh * sc); g.drawImage(v, sx, sy, vw, vh, 0, 0, cv.width, cv.height);
+      QRW.scan(g, cv.width, cv.height, 2, r => { if (stop || mode !== 'qr') return; r.forEach(take); });
       if (left) { const p = parseInvQR(left, right); const need = p && p.need, have = p ? p.items.length : 0; if (right || (need && have >= need) || need === 0 || Date.now() - leftAt > 2500) finish(); } }
     requestAnimationFrame(tick); };
+  setMode(mode);
   cam = camKit($('.scanBox', sh.body), v, er => { $('#scTip', sh.body).textContent = '❌ 打不開相機：' + (er.name === 'NotAllowedError' ? '請允許日日帳本使用相機' : er.message); }); tick();
 }
+/* 手機內建文字辨識（ML Kit，離線） */
+const OCRCB = {}; window.__nbOcr = (id, ok, t) => { const f = OCRCB[id]; if (!f) return; delete OCRCB[id]; ok ? f[0](t) : f[1](new Error(t || '辨識失敗')); };
+const invOcr = b64 => new Promise((res, rej) => { const id = 'o' + uid(); OCRCB[id] = [res, rej]; setTimeout(() => { if (OCRCB[id]) { delete OCRCB[id]; rej(new Error('逾時')); } }, 8000); NB.ocrText(id, b64); });
+/* 從辨識的文字找：發票號碼（2 英文＋8 數字）、日期（西元或民國）、時間、店家統編 */
+function parsePaper(t) { const o = {}, T = String(t || '').toUpperCase().replace(/[：]/g, ':'), fixD = x => x.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  const reNo = /(?:^|[^A-Z0-9])([A-Z]{2})\s?[-–]?\s?([0-9OQDILSBZ|]{8})(?![0-9A-Z])/gm; let m;
+  while ((m = reNo.exec(T))) { if (/^(NO|N0|TE|EL|ID)$/.test(m[1])) continue; const d = fixD(m[2]); if (/^\d{8}$/.test(d) && (d.match(/\d/g) || []).length >= 6 && /\d{5}/.test(m[2].replace(/\s/g, ''))) { o.no = m[1] + d; break; } }
+  const now = new Date(), reD = /(?:^|[^0-9])(20\d{2}|1[0-4]\d)\s?[\/\-.年]\s?(\d{1,2})\s?[\/\-.月]\s?(\d{1,2})(?![0-9])/g;
+  while ((m = reD.exec(T))) { let y = +m[1]; if (y < 1000) y += 1911; const mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d); if (/^\s?[月份]/.test(T.slice(reD.lastIndex, reD.lastIndex + 2)) || mo < 1 || mo > 12 || d < 1 || d > 31 || dt.getMonth() !== mo - 1 || Math.abs(dt - now) > 400 * 864e5) continue; o.date = ymd(dt); break; }
+  const reT = /(?:^|[^0-9A-Z])(\d{1,2})\s?:\s?(\d{2})(?:\s?:\s?(\d{2}))?(?![0-9])/g; while ((m = reT.exec(T))) { const h = +m[1], mi = +m[2]; if (h < 24 && mi < 60) { o.time = String(h).padStart(2, '0') + ':' + m[2]; break; } }
+  const sm = T.match(/N[O0]\s?[:.]?\s?(\d{8})(?!\d)/) || T.match(/統[一編]\D{0,6}(\d{8})(?!\d)/); if (sm) o.sid = sm[1];
+  return o; }
+/* 手動輸入傳統發票（號碼、日期、時間、店家統編） */
+function paperManual(p0) { p0 = p0 || {}; return new Promise(res => { let date = p0.date || ymd(new Date()), time = p0.time || '';
+  const sh = sheet({title: '✍️ 手動輸入傳統發票', foot: '<button class="btn pri block" data-a="ok">存入</button>', onClose() { res(null); }});
+  const draw = () => { sh.body.innerHTML = `<div class="lbl">發票號碼</div><input id="pmNo" placeholder="例如 AB-12345678" value="${esc(p0.no ? invNoFmt(p0.no) : '')}" autocapitalize="characters" maxlength="12">
+      <div class="lbl">消費日期・時間</div><div class="prC"><button class="btn" data-a="d">📅 ${date.replace(/-/g, '/')}（${MWD[ymdDate(date).getDay()]}）</button><button class="btn" data-a="t">🕒 ${time || '時間（可不填）'}</button></div>
+      <div class="lbl">店家統編（可不填，填了會自動查店名）</div><input id="pmSid" inputmode="numeric" maxlength="8" placeholder="8 位數字" value="${esc(p0.sid || '')}">`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(8); p0.no = $('#pmNo', sh.body).value; p0.sid = $('#pmSid', sh.body).value;
+    if (b.dataset.a === 'd') { const k = await datePick(date); if (k) date = k; } else { const tv = await timePick(time || '12:00'); if (tv != null) time = tv; } p0.no = p0.no.toUpperCase().replace(/[^A-Z0-9]/g, ''); draw(); };
+  sh.foot.onclick = () => { const no = $('#pmNo', sh.body).value.toUpperCase().replace(/[^A-Z0-9]/g, ''), sid = $('#pmSid', sh.body).value.replace(/\D/g, '');
+    if (!/^[A-Z]{2}\d{8}$/.test(no)) { toast('發票號碼是 2 個英文字母＋8 位數字'); return; } if (sid && sid.length !== 8) { toast('統編是 8 位數字'); return; }
+    buzz(12); const r = {no, date, time, sid}; sh.close(); res(r); }; }); }
 
 /* ---------- 統編查店名（經濟部商工登記公示資料，查不到就顯示統編，可以自己改） ---------- */
 const GCIS = [['5F64D864-61CB-4D0D-8AD9-492047CC1EA6', 'Business_Accounting_NO', 'Company_Name'], ['FCB90AB1-E382-45CE-8D4F-394861851E28', 'Branch_Office_Business_Accounting_NO', 'Branch_Office_Name'], ['7E6AFA72-AD6A-46D3-8681-ED77951D912D', 'President_No', 'Business_Name']];
@@ -304,7 +352,7 @@ function openInvDetail(no) {
   invIds(v); let sel = null;
   const draw = () => { discSync(v); const b = invBill(v), its = v.items || [], ds = v.disc || [], od = v.odisc || [], fe = v.fees || [], sum = its.reduce((s, x) => s + (+x.amt || 0), 0) - ds.reduce((s, d) => s + (+d.amt || 0), 0) - od.reduce((s, d) => s + (+d.amt || 0), 0) + fe.reduce((s, d) => s + (+d.amt || 0), 0);
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .5rem">點任何一個欄位或品項就可以修改</div>
-      <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
+      <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', paper: '傳統發票', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
         <div class="ihR"><span>發票日期</span><b class="ihDT"><button data-a="date">${v.date ? dayLabel(v.date) : '未填'} ✎</button><button data-a="time">${esc(v.time || '時間')} ✎</button></b></div>
         <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}</em><i class="ed">✎</i></b></button>
         <button class="ihR ihS" data-a="sid"><span>店家統編</span><b><em>${v.sellerId || '未填'}</em><i class="ed">✎</i></b></button></div>
@@ -356,7 +404,7 @@ function openInvDetail(no) {
       delete DB.invs[v.no]; v.no = nv; DB.invs[nv] = v; save(); }
     else if (a === 'date') { const k = await datePick(v.date || ymd(new Date())); if (k) { v.date = k; save(); } }
     else if (a === 'time') { const tv = await timePick(v.time); if (tv != null) { v.time = tv; save(); } }
-    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
+    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$|^傳統發票$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
