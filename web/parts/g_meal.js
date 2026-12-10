@@ -350,7 +350,7 @@ function menuChoices(p, rg) {
   let usedTop = false; const ct = {}; out.forEach(o => o.temps.forEach(t => (ct[o.rc] = ct[o.rc] || new Set()).add(t)));
   /* 飲料：每一杯都可以選溫度（去冰、溫、熱）和甜度（正常糖、微糖、無糖）；不選就是店家預設 */
   const DRINK_C = /飲|茶|咖啡|拿鐵|果汁|奶昔|冰沙|可可|鮮奶|豆漿|汽水|氣泡|調飲|特調/, DRINK_N = /茶|咖啡|拿鐵|美式|果汁|奶昔|冰沙|可可|鮮奶|豆漿|歐蕾|多多|養樂多|汽水|可樂|氣泡|檸檬|冬瓜|烏龍|紅茶|綠茶|青茶|奶茶|牛奶|豆奶|梅|蜜|飲/, NOT_D = /吐司|麵包|蛋糕|餅|麵|飯|鍋|湯|堡|捲|派|酥|布丁|凍|雞|豬|牛排|魚|蝦|丸|粥|塔|鬆|蛋$/;
-  out.forEach(o => { if (o.t !== 'item') return; const isD = DRINK_C.test(o.rc || '') ? !/湯|麵|飯|鍋/.test(o.n) : (DRINK_N.test(o.n) && !NOT_D.test(o.n)); if (!isD) return; const bottled = /可樂|雪碧|汽水|沙士|蘋果西打|罐裝|瓶裝|鋁罐|寶特瓶|\d+\s*ml/i.test(o.n) && !/調|特調/.test(o.n); if (bottled) return;   /* 罐裝、瓶裝飲料不能調冰塊甜度 */
+  out.forEach(o => { if (o.t !== 'item') return; const isD = DRINK_C.test(o.rc || '') ? !/湯|麵|飯|鍋/.test(o.n) : (DRINK_N.test(o.n) && !NOT_D.test(o.n)); if (!isD || o.og.some(g => /杯|飲料/.test(g.label))) return; const bottled = /可樂|雪碧|汽水|沙士|蘋果西打|罐裝|瓶裝|鋁罐|寶特瓶|\d+\s*ml/i.test(o.n) && !/調|特調/.test(o.n); if (bottled) return;   /* 罐裝、瓶裝飲料不能調冰塊甜度 */
     if (!o.og.some(g => /溫度|冰|熱/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: ['去冰', '溫', '熱'].map(n => ({n, p: ''})), drink: 1}]);
     if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([{label: '甜度', tag: '選一', L: ['正常糖', '微糖', '無糖'].map(n => ({n, p: ''})), drink: 1}]);
     if (topG.length) { o.og = o.og.concat(topG.map(g => Object.assign({}, g, {L: g.L.slice()}))); o.pid = p.id; usedTop = true; } });
