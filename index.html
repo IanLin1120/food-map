@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.91.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.92.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2076,6 +2076,40 @@ body.amFullOn #accMList{display:none}
 .mzLd{flex:1;min-height:14rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;color:var(--muted)}.mzLd .spin{width:1.6rem;height:1.6rem}
 .mzZoom{position:fixed;inset:0;z-index:9999;background:rgba(10,8,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1rem}
 .mzZoom img{max-width:100%;max-height:calc(100% - 2.5rem);border-radius:8px}.mzZoom small{color:#ddd;font-size:.8rem}
+/* 掃描・截圖 二選一 */
+.isPick{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding-bottom:.3rem}
+.isOpt{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:1rem .5rem .9rem;text-align:center;color:var(--text);font:inherit;min-width:0}
+.isOpt:active{transform:scale(.98)}.isI{font-size:2rem;line-height:1;margin-bottom:.15rem}.isOpt b{font-size:1.08rem}.isOpt small{font-size:.76rem;color:var(--text-2);line-height:1.45}
+.isOpt em{font-style:normal;font-size:.7rem;font-weight:800;color:var(--olive);background:color-mix(in srgb,var(--olive) 12%,transparent);border-radius:6px;padding:.15rem .45rem;margin-top:.2rem}
+.scMode{grid-template-columns:1fr 1fr;margin-bottom:.6rem}.scMan{margin:0 0 .6rem}
+.chip.win{background:color-mix(in srgb,#d4a017 18%,transparent);color:#a37400;border-color:transparent}
+/* 對發票 */
+.ltHero{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;margin-bottom:.6rem;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface))}
+.ltHT{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}.ltHT small{font-size:.74rem;color:var(--muted);font-weight:700}.ltHT b{font-size:1.2rem}.ltHT em{font-style:normal;font-size:.78rem;color:var(--text-2);font-weight:700}
+.ltDay{flex:none;width:4.2rem;height:4.2rem;border-radius:10px;background:var(--accent);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.ltDay b{font-size:1.5rem}.ltDay small{font-size:.68rem;font-weight:700;opacity:.9}
+.ltSum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-bottom:.6rem}.ltSum span{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.55rem .3rem;border-radius:8px;background:var(--surface);border:1px solid var(--border-soft)}
+.ltSum small{font-size:.72rem;color:var(--muted);font-weight:700}.ltSum b{font-size:1rem;white-space:nowrap}.ltSum b.hot{color:#b4701a}
+.ltQ{padding:.75rem .85rem;margin-bottom:.9rem}.ltQH{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.45rem}.ltQH b{font-size:.92rem}.ltQH small{font-size:.74rem;color:var(--muted);font-weight:700}
+.ltQ input{text-align:center;font-size:1.25rem;letter-spacing:.2em;font-weight:800}.ltQr{text-align:center;font-size:.86rem;margin-top:.45rem;min-height:1.3rem}.ltHit{color:#b4701a}
+.ltList{display:flex;flex-direction:column;gap:.5rem;margin-bottom:.7rem}
+.ltP{display:flex;align-items:center;gap:.6rem;width:100%;padding:.7rem .85rem;text-align:left;color:var(--text);font:inherit}.ltP>i{font-style:normal;color:var(--muted);font-size:1.1rem}
+.ltP.win{border-color:color-mix(in srgb,#d4a017 55%,var(--border));background:color-mix(in srgb,#d4a017 7%,var(--surface))}
+.ltPR{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:.2rem}.ltPR b{font-size:.92rem;color:#a37400}
+.woPill.ltW{background:color-mix(in srgb,#d4a017 20%,transparent);color:#a37400;border-color:transparent}
+.ltNums{padding:.3rem .9rem .7rem;margin-bottom:.7rem}
+.ltR{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.6rem 0;border-bottom:1px dashed var(--border-soft)}
+.ltR span{display:flex;flex-direction:column;gap:.05rem;flex:none}.ltR span b{font-size:.95rem}.ltR span small{font-size:.72rem;color:var(--muted);font-weight:700}
+.ltR em{font-style:normal;font-size:1.3rem;font-weight:800;letter-spacing:.08em;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right}
+.ltF{display:flex;flex-direction:column;align-items:flex-end;gap:.1rem}.ltF i{font-style:normal}.ltF u{text-decoration:none;color:#b4701a;border-bottom:2px solid #d4a017}
+.ltRule{font-size:.74rem;color:var(--text-2);line-height:1.5;padding-top:.55rem}
+.ltWin{padding:.75rem .85rem;margin-bottom:.55rem;border-color:color-mix(in srgb,#d4a017 55%,var(--border));background:color-mix(in srgb,#d4a017 6%,var(--surface))}
+.ltWH{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.ltWB{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;margin:.35rem 0 .55rem;font-size:.8rem;color:var(--text-2)}.ltWB b{font-size:1.1rem;color:#a37400}.ltWin .crTwo{margin:0}
+.ltNo{font-size:1.15rem;font-weight:800;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--text)}.ltNo i{font-style:normal;color:var(--muted);margin-right:.2rem;font-size:.9em}.ltNo b{color:#b4701a;background:color-mix(in srgb,#d4a017 22%,transparent);border-radius:4px;padding:0 .1rem}
+.ltMore{display:flex;align-items:center;justify-content:space-between;width:100%;padding:.65rem .2rem;font:inherit;font-size:.86rem;font-weight:800;color:var(--text-2);background:none;border:0;border-top:1px solid var(--border-soft);margin-top:.4rem}.ltMore i{font-style:normal;color:var(--accent);font-size:.8rem}
+.ltMiss{display:flex;flex-direction:column;padding:.2rem .8rem}.ltMiss button{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem 0;border:0;border-bottom:1px dashed var(--border-soft);background:none;font:inherit;color:var(--text);text-align:left}.ltMiss button:last-child{border-bottom:0}.ltMiss .ltNo{font-size:.98rem}.ltMiss small{font-size:.74rem;color:var(--muted);text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ltIn3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.ltIn3 input{text-align:center;padding-left:.2rem;padding-right:.2rem}
+.ltQ input::placeholder{letter-spacing:0;font-size:.88rem;font-weight:600}
+.scanBox.paper .scFrame{grid-template-columns:1fr;inset:12% 10%}.scanBox.paper .scFrame i:nth-child(2){display:none}
 </style>
 </head>
 <body>
@@ -2114,7 +2148,7 @@ body.amFullOn #accMList{display:none}
   </section>
 
   <section class="page" id="pgInv">
-    <div class="pgHead two"><div class="phRow"><h1>發票</h1><div class="sub" id="invSub"></div></div><div class="pgTools"><button class="btn pri" id="invScan">📷 掃描</button><button class="btn" id="invShot">🖼️ 截圖</button><button class="btn" id="invAcc">🤖 協助工具</button></div><div class="pgTools four"><button class="btn" id="invMore">📥 匯入</button><button class="btn" id="invFind">🔍 搜尋</button><button class="btn" id="invToday">📅 今天</button><button class="btn" id="invSet">⚙️ 設定</button></div><div id="invJobs" hidden></div></div>
+    <div class="pgHead two"><div class="phRow"><h1>發票</h1><div class="sub" id="invSub"></div></div><div class="pgTools"><button class="btn pri" id="invScan">📷 掃描</button><button class="btn" id="invLot">🎯 對發票</button><button class="btn" id="invAcc">🤖 協助工具</button></div><div class="pgTools four"><button class="btn" id="invMore">📥 匯入</button><button class="btn" id="invFind">🔍 搜尋</button><button class="btn" id="invToday">📅 今天</button><button class="btn" id="invSet">⚙️ 設定</button></div><div id="invJobs" hidden></div></div>
     <div class="pgBody"><div class="pgInner" id="invBody"></div></div>
   </section>
 
@@ -4538,7 +4572,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.91.0';
+const APP_VERSION = '3.92.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8648,7 +8682,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = 'ea9e98f79e', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[85.2,60.2]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,65.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.7]},{"i":"w_live_1","t":[79.8,53.5]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}],"w_rec":[{"i":"w_rec_0","t":[61.7,25.0]},{"i":"w_rec_1","t":[50,45.4]}],"m_img":[{"i":"m_img_0","t":[19.0,34.0]},{"i":"m_img_1","t":[50,95.4]}]};
+const GUIDE_V = '783e3c5659', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[85.2,60.2]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,65.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.7]},{"i":"w_live_1","t":[79.8,53.5]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}],"w_rec":[{"i":"w_rec_0","t":[61.7,25]},{"i":"w_rec_1","t":[50,45.4]}],"m_img":[{"i":"m_img_0","t":[19,34]},{"i":"m_img_1","t":[50,95.4]}],"iv_pick":[{"i":"iv_pick_0","t":[27,86]}],"iv_lot":[{"i":"iv_lot_0","t":null},{"i":"iv_lot_1","t":null}],"iv_lotp":[{"i":"iv_lotp_0","t":null},{"i":"iv_lotp_1","t":null}],"iv_man":[{"i":"iv_man_0","t":null}],"iv_card":[{"i":"iv_card_0","t":null}],"iv_paper":[{"i":"iv_paper_0","t":[73,21.3]}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -8775,11 +8809,17 @@ const GUIDE = {
   inv: {title: '🏛️ 資產・🎫 發票 使用說明', steps: [
     {t: '① 資產', h: () => GS('i_asset') + gCap('每個帳戶的餘額自動計算', '右上角可以隱藏金額，按住拖曳排序')},
     {t: '② 我的手機條碼', h: () => GS('i_home') + gCap('點條碼放大給店員掃', '螢幕亮度會自動調到最亮')},
-    {t: '③ 掃描紙本發票', h: () => GS('i_scan') + gCap('<b>📷 掃描</b>左邊的 QR Code', '品項、金額、店家自動帶入')},
-    {t: '④ 月曆', h: () => GS('i_cal') + gCap('每天有幾張發票一眼看到', '點日期看當天的發票')},
-    {t: '⑤ 記成一筆帳', h: () => GS('i_acc') + gCap('<b>📒 記成一筆帳</b>：品項變成分帳明細', '選好每一項是誰的，就變成記帳')},
-    {t: '⑥ 發票證明聯', h: () => GS('i_qr') + gCap('QR Code 下面列出購物明細', '水費、電費、加油、保養維修、電話費這類有<b>帳單備註</b>的，備註也會放進 QR Code 和證明聯', '電話費的<b>手機號碼中間會遮起來</b>，例如 0912-***-678（原本的備註不會改）', '<b>🖼️ 存成圖片</b>存到相簿')},
-    {t: '⑦ 改消費店家', h: () => gCap('發票明細點 <b>消費店家</b>，會打開和記帳一樣的 <b>🏪 商家／對象</b> 清單', '可以直接點分類裡的店家，或在上面搜尋、輸入新名稱', '改好後，同一個統編的其他發票也會一起改')}]},
+    {t: '③ 掃描・截圖', h: () => GS('iv_pick') + gCap('按 <b>📷 掃描</b>，選 <b>掃描</b> 或 <b>截圖</b>', '<b>掃描</b>：電子發票 QR Code、傳統發票都可以，<b>可以連續掃好幾張</b>', '<b>截圖</b>：發票大師等 App 的畫面，AI 讀取，可以一次選多張')},
+    {t: '④ 掃描電子發票', h: () => GS('i_scan') + gCap('上面切到 <b>🔳 電子發票 QR</b>，左右兩個 QR Code 一起放進框裡', '品項、金額、店家自動帶入', '存好會震一下，直接換下一張繼續掃')},
+    {t: '⑤ 掃描傳統發票', h: () => GS('iv_paper') + gCap('上面切到 <b>🧾 傳統發票</b>，把<b>發票號碼和日期時間</b>放進框裡', '下面三個標籤亮起來代表讀到了，同一張連續讀到兩次才會存，避免認錯', '店家統編（NO:）讀得到也會一起存，自動查店名', '讀不到可以按 <b>✍️ 手動輸入</b>', '品項和金額到發票明細按 <b>📥 用消費明細的內容取代</b>，從記帳帶入')},
+    {t: '⑥ 月曆', h: () => GS('i_cal') + gCap('每天有幾張發票一眼看到', '點日期看當天的發票')},
+    {t: '⑦ 記成一筆帳', h: () => GS('i_acc') + gCap('<b>📒 記成一筆帳</b>：品項變成分帳明細', '選好每一項是誰的，就變成記帳')},
+    {t: '⑧ 發票證明聯', h: () => GS('i_qr') + gCap('QR Code 下面列出購物明細', '水費、電費、加油、保養維修、電話費這類有<b>帳單備註</b>的，備註也會放進 QR Code 和證明聯', '電話費的<b>手機號碼中間會遮起來</b>，例如 0912-***-678（原本的備註不會改）', '<b>🖼️ 存成圖片</b>存到相簿')},
+    {t: '⑨ 改消費店家', h: () => gCap('發票明細點 <b>消費店家</b>，會打開和記帳一樣的 <b>🏪 商家／對象</b> 清單', '可以直接點分類裡的店家，或在上面搜尋、輸入新名稱', '改好後，同一個統編的其他發票也會一起改')},
+    {t: '⑩ 🎯 對發票', h: () => GS('iv_lot') + gCap('每逢單數月 <b>25 日</b>開出前兩個月的號碼（例如 1/25 開 11-12 月）', '上面是下一次開獎日和倒數天數，還有累計中獎、獎金、待領獎', '開獎後打開 App 會<b>自動下載號碼、幫你對獎</b>，有中獎會跳提醒', '<b>🔢 快速對獎</b>：沒存進來的紙本發票，輸入末 3 碼或完整 8 碼也能對')},
+    {t: '⑪ 每一期的結果', h: () => GS('iv_lotp') + gCap('點一期看特別獎、特獎、頭獎號碼，對中的數字會標出來', '領獎期間和剩下幾天', '中獎發票可以打開明細，領完按 <b>標記已領獎</b>', '下面可以展開這期沒中獎的發票', '下載不到可以按 <b>✍️ 手動輸入號碼</b>')},
+    {t: '⑫ 發票列表', h: () => GS('iv_card') + gCap('中獎的發票會多一個 <b>🎉 獎別</b> 標籤', '傳統發票還沒帶入金額時顯示「未填金額」')},
+  ]},
   set: {title: '⚙️ 設定・備份 使用說明', steps: [
     {t: '① 設定總覽', h: () => GS('s_top') + gCap('記帳、日常、地圖的設定都在這一頁', '最上面是四本圖解說明')},
     {t: '② 上鎖、防止誤刪', h: () => GS('s_lock') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝')},
@@ -8815,7 +8855,7 @@ const saveInvs = debounce(() => IDB.put('kv', 'invs', DB.invs).catch(saveErr), 2
 async function loadInv() { DB.invs = await IDB.get('kv', 'invs').catch(() => null) || {}; }
 const Inv = {ym: null, q: '', day: ''};
 const invList = () => Object.values(DB.invs || {});
-const invSeller = v => storeAlias(v.seller || (DB.scfg.sellers || {})[v.sellerId] || '') || (v.sellerId ? '統編 ' + v.sellerId : '未知店家');
+const invSeller = v => storeAlias(v.seller || (DB.scfg.sellers || {})[v.sellerId] || '') || (v.sellerId ? '統編 ' + v.sellerId : v.src === 'paper' ? '傳統發票' : '未知店家');
 const invNoFmt = n => String(n || '').replace(/^([A-Z]{2})(\d{8})$/, '$1-$2');
 const invBill = v => { if (!v.bill) return null; const L = DB.bills[v.bill.k] || []; const b = L.find(x => x.id === v.bill.id); if (b) return b; for (const k of Object.keys(DB.bills)) { const f = DB.bills[k].find(x => x.id === v.bill.id); if (f) { v.bill.k = k; return f; } } return null; };
 
@@ -8853,12 +8893,12 @@ function renderInv() {
     ${Inv.day ? `<div class="invDayBar"><b>${dayLabel(Inv.day)} 的發票（${L.length} 張）</b><button class="btn sm" data-a="allMonth">顯示整個月</button></div>` : ''}
     <div class="invSum"><span>${Inv.day ? '這天張數' : '本月張數'}<b>${L.length}</b></span><span>已記帳<b>${done}</b></span><span>${Inv.day ? '這天合計' : '本月合計'}<b>${money(tot)}</b></span></div>
     ${L.length ? Object.keys(byDay).map(k => `<div class="invDay">${dayLabel(k)}</div>${byDay[k].map(invCard).join('')}`).join('')
-      : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」紙本發票的 QR Code、「🖼️ 截圖」匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
+      : Inv.day ? '<div class="empty" style="padding:1.2rem">這天沒有匯入的發票</div>' : `<div class="empty mealEmpty"><span class="big">🧾</span>這個月還沒有發票<br><span class="small">「📷 掃描」電子發票 QR Code、傳統發票，或截圖匯入發票大師的畫面，<br>或用「🤖 協助工具」直接讀取發票 App</span></div>`}`;
 }
 function invCard(v) {
   const b = invBill(v);
   return `<button class="invC card" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.way ? wayIcon(v.way) + ' ' + esc(v.way) + '・' : ''}${invNoFmt(v.no)}${v.time ? '・' + esc(v.time) : ''}・${(v.items || []).length ? (v.items || []).length + ' 項' : '<span class="warnT">沒有明細</span>'}</small></div>
-    <div class="invR"><b>${money(v.total)}</b>${invAccRec(v) ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
+    <div class="invR"><b>${v.total == null || v.total === '' ? '<span class="muted">未填金額</span>' : money(v.total)}</b>${(() => { const w = lotWin(v); return w ? `<span class="chip win">🎉 ${w.n}</span>` : ''; })()}${invAccRec(v) ? '<span class="chip ok">✓ 已記帳</span>' : '<span class="chip">未記帳</span>'}</div></button>`;
 }
 /* v3.43：舊版協助工具把品名裡的「VKSP46868574…」誤認成發票號碼，多出一張假發票 → 品項併回真正那張（同一天、同金額）後刪掉 */
 function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
@@ -8869,7 +8909,7 @@ function invFixBogus() { if (DB.scfg.invFix43) return; let n = 0;
   DB.scfg.invFix43 = 1; saveScfg(); if (n) saveInvs(); }
 function initInv() { try { invFixBogus(); } catch (e) {}
   const box = $('#invBody');
-  $('#invScan').onclick = () => openInvScan(); $('#invShot').onclick = () => $('#invShotPick').click(); $('#invAcc').onclick = () => openInvAcc();
+  $('#invScan').onclick = () => invScanPick(); $('#invLot').onclick = () => { buzz(12); lotPage(); }; setTimeout(lotAuto, 4000); $('#invAcc').onclick = () => openInvAcc();
   $('#invToday').onclick = () => { buzz(10); const d = new Date(); Inv.ym = [d.getFullYear(), d.getMonth()]; Inv.day = ymd(d); renderInv(); const c = $('#invBody .invCal'); c && c.scrollIntoView({block: 'start', behavior: 'smooth'}); };
   $('#invMore').onclick = () => { const sh = sheet({title: '📥 其他匯入方式', html: `<div class="actList"><button data-a="csv">📄 匯入財政部「載具消費明細」CSV</button><button data-a="web">🌐 App 內打開財政部網站讀取（實驗性）</button></div>`});
     sh.body.onclick = e => { const t = e.target.closest('[data-a]'); if (!t) return; sh.close(); if (t.dataset.a === 'csv') $('#csvPick').click(); else openInvWeb(); }; };
@@ -9005,28 +9045,76 @@ function camKit(box, v, onErr) {
   box.addEventListener('touchend', () => { d0 = 0; }, {passive: true});
   K.open(''); return K;
 }
-function openInvScan() {
+function openInvScan(mode) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('這台手機不支援相機掃描'); return; }
-  let cam = null, stop = false, left = null, right = null, leftAt = 0, got = [];
-  const sh = sheet({title: '📷 掃描發票 QR Code', full: true, onClose() { stop = true; if (cam) cam.stop(); }});
-  sh.body.innerHTML = `<div class="scanBox"><video id="scV" playsinline muted></video><div class="scFrame"><i></i><i></i></div><div class="scTip" id="scTip">把發票左右兩個 QR Code 一起放進框裡</div></div>
-    <div class="scState"><span id="scL" class="chip">左邊 QR</span><span id="scR" class="chip">右邊 QR</span></div><div id="scGot" class="scGot"></div>`;
+  mode = mode || S.scMode || 'qr'; let cam = null, stop = false, left = null, right = null, leftAt = 0, got = [];
+  const sh = sheet({title: '📷 掃描發票', full: true, onClose() { stop = true; if (cam) cam.stop(); }});
+  sh.body.innerHTML = `<div class="dkSeg scMode"><button data-m="qr">🔳 電子發票 QR</button><button data-m="paper">🧾 傳統發票</button></div>
+    <div class="scanBox"><video id="scV" playsinline muted></video><div class="scFrame"><i></i><i></i></div><div class="scTip" id="scTip"></div></div>
+    <div class="scState" id="scSt"></div><div class="scMan hide" id="scMan"><button class="btn block" data-a="man">✍️ 讀不到？手動輸入號碼和日期</button></div><div id="scGot" class="scGot"></div>`;
   const v = $('#scV', sh.body), cv = document.createElement('canvas'), g = cv.getContext('2d', {willReadFrequently: true});
-  const mark = () => { $('#scL', sh.body).classList.toggle('ok', !!left); $('#scR', sh.body).classList.toggle('ok', !!right); };
+  /* 傳統發票：每 0.6 秒拍一張給手機內建文字辨識，同一個號碼＋日期連續讀到兩次才存，避免認錯 */
+  let pr = {}, ocrBusy = false, ocrAt = 0, cand = '', candN = 0, ocrErr = 0;
+  const tipQ = '把發票左右兩個 QR Code 一起放進框裡', tipP = '把發票號碼和日期時間放進框裡，拿穩一點';
+  const mark = () => { const st = $('#scSt', sh.body); if (mode === 'qr') st.innerHTML = `<span class="chip ${left ? 'ok' : ''}">左邊 QR</span><span class="chip ${right ? 'ok' : ''}">右邊 QR</span>`;
+    else st.innerHTML = `<span class="chip ${pr.no ? 'ok' : ''}">發票號碼</span><span class="chip ${pr.date ? 'ok' : ''}">日期</span><span class="chip ${pr.time ? 'ok' : ''}">時間</span>`; };
+  const setMode = m => { mode = m; S.scMode = m; saveS(); left = right = null; pr = {}; cand = ''; candN = 0; sh.body.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x.dataset.m === m));
+    $('#scTip', sh.body).textContent = m === 'qr' ? tipQ : tipP; $('.scanBox', sh.body).classList.toggle('paper', m === 'paper'); $('#scMan', sh.body).classList.toggle('hide', m !== 'paper'); mark(); };
+  const gotCard = (inv, r, extra) => $('#scGot', sh.body).insertAdjacentHTML('afterbegin', `<button class="invC card" data-no="${inv.no}"><div class="invL"><b>${r === 'new' ? '✅ 已存入' : r === 'had' ? '↩︎ 已經存過' : '🔄 已更新'}　${invNoFmt(inv.no)}</b>${extra}</div><div class="invR">${inv.src === 'paper' ? '<span class="chip">🧾 傳統</span>' : `<b>${money(inv.total)}</b>`}<span class="chip">查看 ›</span></div></button>`);
   const finish = () => { const inv = parseInvQR(left, right); left = right = null; leftAt = 0; mark(); if (!inv) return;
     if (got.includes(inv.no)) return; got.push(inv.no); buzz(60);
     const r = invPut(inv); invChanged(); lookupSeller(inv.sellerId);
-    $('#scGot', sh.body).insertAdjacentHTML('afterbegin', `<button class="invC card" data-no="${inv.no}"><div class="invL"><b>${r === 'new' ? '✅ 已存入' : '🔄 已更新'}　${invNoFmt(inv.no)}</b><small>${dayLabel(inv.date)}・${inv.items.length} 項${inv.need && inv.items.length < inv.need ? `（共 ${inv.need} 項，右邊 QR 沒掃到的會少）` : ''}</small>${inv.items.length ? `<div class="scItems">${inv.items.map(x => `<span><em>${esc(x.n)}</em><i>${x.q !== 1 ? '×' + x.q + ' ' : ''}${money(x.amt)}</i></span>`).join('')}</div>` : '<small class="muted">這張發票的 QR Code 沒有列出品項</small>'}</div><div class="invR"><b>${money(inv.total)}</b><span class="chip">查看 ›</span></div></button>`);
-    $('#scTip', sh.body).textContent = '已存入！可以繼續掃下一張'; };
-  sh.body.addEventListener('click', e => { const t = e.target.closest('[data-no]'); if (t) openInvDetail(t.dataset.no); });
+    gotCard(inv, r, `<small>${dayLabel(inv.date)}・${inv.items.length} 項${inv.need && inv.items.length < inv.need ? `（共 ${inv.need} 項，右邊 QR 沒掃到的會少）` : ''}</small>${inv.items.length ? `<div class="scItems">${inv.items.map(x => `<span><em>${esc(x.n)}</em><i>${x.q !== 1 ? '×' + x.q + ' ' : ''}${money(x.amt)}</i></span>`).join('')}</div>` : '<small class="muted">這張發票的 QR Code 沒有列出品項</small>'}`);
+    $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！可以繼續掃下一張`; };
+  const savePaper = p => { if (got.includes(p.no)) return; got.push(p.no); buzz(60); const had = !!DB.invs[p.no];
+    const r = had ? 'had' : invPut({no: p.no, date: p.date, time: p.time || '', sellerId: p.sid || '', src: 'paper', items: []}); invChanged(); if (p.sid && !had) lookupSeller(p.sid);
+    gotCard(DB.invs[p.no], r, `<small>${dayLabel(p.date)}${p.time ? '・' + p.time : ''}${p.sid ? '・統編 ' + p.sid : ''}</small><small class="muted">品項和金額可以在發票明細按「📥 用消費明細的內容取代」帶入</small>`);
+    $('#scTip', sh.body).textContent = `已存入 ${got.length} 張！換下一張`; pr = {}; mark(); };
+  sh.body.addEventListener('click', async e => { const m = e.target.closest('[data-m]'); if (m) { buzz(8); setMode(m.dataset.m); return; }
+    if (e.target.closest('[data-a="man"]')) { buzz(10); const p = await paperManual(pr); if (p) savePaper(p); return; }
+    const t = e.target.closest('[data-no]'); if (t) openInvDetail(t.dataset.no); });
   const take = txt => { if (/^[A-Z]{2}\d{8}\d{7}/.test(txt)) { if (!left || left !== txt) { left = txt; leftAt = Date.now(); } } else if (/^\*\*/.test(txt)) right = txt; mark(); };
+  const ocv = document.createElement('canvas'), og = ocv.getContext('2d');
+  const ocrTick = () => { if (ocrBusy || Date.now() - ocrAt < 600 || !(v.readyState >= 2 && v.videoWidth)) return;
+    if (!(IS_APP && NB.ocrText)) { if (!ocrErr) { ocrErr = 1; $('#scTip', sh.body).textContent = IS_APP ? '傳統發票辨識要更新到 v3.92 以上的 App' : '網頁版不能辨識，請在 App 裡掃或手動輸入'; } return; }
+    ocrBusy = true; ocrAt = Date.now(); const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 1600 / Math.max(vw, vh)); ocv.width = Math.round(vw * sc); ocv.height = Math.round(vh * sc); og.drawImage(v, sx, sy, vw, vh, 0, 0, ocv.width, ocv.height);
+    invOcr(ocv.toDataURL('image/jpeg', .85).split(',')[1]).then(t => { ocrBusy = false; if (stop || mode !== 'paper') return; const p = parsePaper(t);
+      ['no', 'date', 'time', 'sid'].forEach(k => { if (p[k]) pr[k] = p[k]; }); mark();
+      if (!p.no || !p.date) { cand = ''; candN = 0; return; } const key = p.no + p.date; if (key === cand) candN++; else { cand = key; candN = 1; }
+      if (candN >= 2) { cand = ''; candN = 0; savePaper(Object.assign({}, pr, p)); } }).catch(() => { ocrBusy = false; }); };
   const tick = () => { if (stop) return;
-    if (!QRW.busy && v.readyState >= 2 && v.videoWidth) { const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 960 / vw); cv.width = Math.round(vw * sc); cv.height = Math.round(vh * sc); g.drawImage(v, sx, sy, vw, vh, 0, 0, cv.width, cv.height);
-      QRW.scan(g, cv.width, cv.height, 2, r => { if (stop) return; r.forEach(take); });
+    if (mode === 'paper') ocrTick();
+    else if (!QRW.busy && v.readyState >= 2 && v.videoWidth) { const [sx, sy, vw, vh] = cam.crop(), sc = Math.min(1, 960 / vw); cv.width = Math.round(vw * sc); cv.height = Math.round(vh * sc); g.drawImage(v, sx, sy, vw, vh, 0, 0, cv.width, cv.height);
+      QRW.scan(g, cv.width, cv.height, 2, r => { if (stop || mode !== 'qr') return; r.forEach(take); });
       if (left) { const p = parseInvQR(left, right); const need = p && p.need, have = p ? p.items.length : 0; if (right || (need && have >= need) || need === 0 || Date.now() - leftAt > 2500) finish(); } }
     requestAnimationFrame(tick); };
+  setMode(mode);
   cam = camKit($('.scanBox', sh.body), v, er => { $('#scTip', sh.body).textContent = '❌ 打不開相機：' + (er.name === 'NotAllowedError' ? '請允許日日帳本使用相機' : er.message); }); tick();
 }
+/* 手機內建文字辨識（ML Kit，離線） */
+const OCRCB = {}; window.__nbOcr = (id, ok, t) => { const f = OCRCB[id]; if (!f) return; delete OCRCB[id]; ok ? f[0](t) : f[1](new Error(t || '辨識失敗')); };
+const invOcr = b64 => new Promise((res, rej) => { const id = 'o' + uid(); OCRCB[id] = [res, rej]; setTimeout(() => { if (OCRCB[id]) { delete OCRCB[id]; rej(new Error('逾時')); } }, 8000); NB.ocrText(id, b64); });
+/* 從辨識的文字找：發票號碼（2 英文＋8 數字）、日期（西元或民國）、時間、店家統編 */
+function parsePaper(t) { const o = {}, T = String(t || '').toUpperCase().replace(/[：]/g, ':'), fixD = x => x.replace(/[OQD]/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  const reNo = /(?:^|[^A-Z0-9])([A-Z]{2})\s?[-–]?\s?([0-9OQDILSBZ|]{8})(?![0-9A-Z])/gm; let m;
+  while ((m = reNo.exec(T))) { if (/^(NO|N0|TE|EL|ID)$/.test(m[1])) continue; const d = fixD(m[2]); if (/^\d{8}$/.test(d) && (d.match(/\d/g) || []).length >= 6 && /\d{5}/.test(m[2].replace(/\s/g, ''))) { o.no = m[1] + d; break; } }
+  const now = new Date(), reD = /(?:^|[^0-9])(20\d{2}|1[0-4]\d)\s?[\/\-.年]\s?(\d{1,2})\s?[\/\-.月]\s?(\d{1,2})(?![0-9])/g;
+  while ((m = reD.exec(T))) { let y = +m[1]; if (y < 1000) y += 1911; const mo = +m[2], d = +m[3], dt = new Date(y, mo - 1, d); if (/^\s?[月份]/.test(T.slice(reD.lastIndex, reD.lastIndex + 2)) || mo < 1 || mo > 12 || d < 1 || d > 31 || dt.getMonth() !== mo - 1 || Math.abs(dt - now) > 400 * 864e5) continue; o.date = ymd(dt); break; }
+  const reT = /(?:^|[^0-9A-Z])(\d{1,2})\s?:\s?(\d{2})(?:\s?:\s?(\d{2}))?(?![0-9])/g; while ((m = reT.exec(T))) { const h = +m[1], mi = +m[2]; if (h < 24 && mi < 60) { o.time = String(h).padStart(2, '0') + ':' + m[2]; break; } }
+  const sm = T.match(/N[O0]\s?[:.]?\s?(\d{8})(?!\d)/) || T.match(/統[一編]\D{0,6}(\d{8})(?!\d)/); if (sm) o.sid = sm[1];
+  return o; }
+/* 手動輸入傳統發票（號碼、日期、時間、店家統編） */
+function paperManual(p0) { p0 = p0 || {}; return new Promise(res => { let date = p0.date || ymd(new Date()), time = p0.time || '';
+  const sh = sheet({title: '✍️ 手動輸入傳統發票', foot: '<button class="btn pri block" data-a="ok">存入</button>', onClose() { res(null); }});
+  const draw = () => { sh.body.innerHTML = `<div class="lbl">發票號碼</div><input id="pmNo" placeholder="例如 AB-12345678" value="${esc(p0.no ? invNoFmt(p0.no) : '')}" autocapitalize="characters" maxlength="12">
+      <div class="lbl">消費日期・時間</div><div class="prC"><button class="btn" data-a="d">📅 ${date.replace(/-/g, '/')}（${MWD[ymdDate(date).getDay()]}）</button><button class="btn" data-a="t">🕒 ${time || '時間（可不填）'}</button></div>
+      <div class="lbl">店家統編（可不填，填了會自動查店名）</div><input id="pmSid" inputmode="numeric" maxlength="8" placeholder="8 位數字" value="${esc(p0.sid || '')}">`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(8); p0.no = $('#pmNo', sh.body).value; p0.sid = $('#pmSid', sh.body).value;
+    if (b.dataset.a === 'd') { const k = await datePick(date); if (k) date = k; } else { const tv = await timePick(time || '12:00'); if (tv != null) time = tv; } p0.no = p0.no.toUpperCase().replace(/[^A-Z0-9]/g, ''); draw(); };
+  sh.foot.onclick = () => { const no = $('#pmNo', sh.body).value.toUpperCase().replace(/[^A-Z0-9]/g, ''), sid = $('#pmSid', sh.body).value.replace(/\D/g, '');
+    if (!/^[A-Z]{2}\d{8}$/.test(no)) { toast('發票號碼是 2 個英文字母＋8 位數字'); return; } if (sid && sid.length !== 8) { toast('統編是 8 位數字'); return; }
+    buzz(12); const r = {no, date, time, sid}; sh.close(); res(r); }; }); }
 
 /* ---------- 統編查店名（經濟部商工登記公示資料，查不到就顯示統編，可以自己改） ---------- */
 const GCIS = [['5F64D864-61CB-4D0D-8AD9-492047CC1EA6', 'Business_Accounting_NO', 'Company_Name'], ['FCB90AB1-E382-45CE-8D4F-394861851E28', 'Branch_Office_Business_Accounting_NO', 'Branch_Office_Name'], ['7E6AFA72-AD6A-46D3-8681-ED77951D912D', 'President_No', 'Business_Name']];
@@ -9108,7 +9196,7 @@ function openInvDetail(no) {
   invIds(v); let sel = null;
   const draw = () => { discSync(v); const b = invBill(v), its = v.items || [], ds = v.disc || [], od = v.odisc || [], fe = v.fees || [], sum = its.reduce((s, x) => s + (+x.amt || 0), 0) - ds.reduce((s, d) => s + (+d.amt || 0), 0) - od.reduce((s, d) => s + (+d.amt || 0), 0) + fe.reduce((s, d) => s + (+d.amt || 0), 0);
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .5rem">點任何一個欄位或品項就可以修改</div>
-      <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
+      <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', paper: '傳統發票', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
         <div class="ihR"><span>發票日期</span><b class="ihDT"><button data-a="date">${v.date ? dayLabel(v.date) : '未填'} ✎</button><button data-a="time">${esc(v.time || '時間')} ✎</button></b></div>
         <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}</em><i class="ed">✎</i></b></button>
         <button class="ihR ihS" data-a="sid"><span>店家統編</span><b><em>${v.sellerId || '未填'}</em><i class="ed">✎</i></b></button></div>
@@ -9160,7 +9248,7 @@ function openInvDetail(no) {
       delete DB.invs[v.no]; v.no = nv; DB.invs[nv] = v; save(); }
     else if (a === 'date') { const k = await datePick(v.date || ymd(new Date())); if (k) { v.date = k; save(); } }
     else if (a === 'time') { const tv = await timePick(v.time); if (tv != null) { v.time = tv; save(); } }
-    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
+    else if (a === 'seller') { const pp = await pickPayee('out', invSeller(v).replace(/^統編 \d+$|^未知店家$|^傳統發票$/, '')); if (!pp || !pp.n) return; const nv = pp.n; const old = invSeller(v); v.seller = nv; if (v.sellerId) { DB.scfg.sellers = DB.scfg.sellers || {}; DB.scfg.sellers[v.sellerId] = nv; saveScfg(); invList().forEach(x => { if (x.sellerId === v.sellerId) x.seller = nv; }); } save(); if (!/^統編 \d+$|^未知店家$/.test(old)) await renameStoreAsk(old, nv); }
     else if (a === 'sid') { const nv = ((await askText('店家統編（8 位數字，可留空）', v.sellerId || '')) || '').replace(/\D/g, ''); if (nv && nv.length !== 8) { toast('統編是 8 位數字'); return; } v.sellerId = nv; if (nv && !v.seller) lookupSeller(nv); save(); }
     else if (a === 'total') { const nv = await askText('消費金額', v.total == null ? '' : String(v.total)); if (nv == null || nv === '') return; const n = parseFloat(String(nv).replace(/[^\d.\-]/g, '')); if (isNaN(n)) return; v.total = n; save(); }
     else if (a === 'openAcc') { const ar = invAccRec(v); if (ar) accEdit(ar); }
@@ -12671,6 +12759,104 @@ function menuPoster(MS) { let fid = MZ_FONTS.some(x => x.id === S.mzFont) ? S.mz
     let ok = 0; for (let i = 0; i < imgs.length; i++) { const name = `${base}${imgs.length > 1 ? '_' + (i + 1) : ''}.png`;
       if (IS_APP && NB.shareImg) { if (NB.shareImg(imgs[i].split(',')[1], name, '', false)) ok++; } else { await saveFile(name, await (await fetch(imgs[i])).blob()); ok++; await new Promise(r => setTimeout(r, 350)); } }
     toast(IS_APP ? `🖼️ 已存 ${ok} 張到相簿（圖片／日日帳本）` : `已下載 ${ok} 張`, 3500); }; }
+
+/* ---------- 掃描・截圖 二選一 ---------- */
+function invScanPick() { buzz(12);
+  const sh = sheet({title: '📷 掃描・匯入發票', html: `<div class="isPick">
+    <button class="isOpt card" data-a="scan"><span class="isI">📷</span><b>掃描</b><small>電子發票 QR Code<br>傳統發票號碼・日期</small><em>可以連續掃好幾張</em></button>
+    <button class="isOpt card" data-a="shot"><span class="isI">🖼️</span><b>截圖</b><small>發票大師等 App 的<br>發票畫面截圖</small><em>AI 讀取，可以多選</em></button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); sh.close(); if (b.dataset.a === 'scan') openInvScan(); else $('#invShotPick').click(); }; }
+
+/* ---------- 對發票：每單數月 25 日開出前兩個月的號碼（例：1/25 開 11-12 月） ---------- */
+const LOT_P = [[8, '頭獎', 200000], [7, '二獎', 40000], [6, '三獎', 10000], [5, '四獎', 4000], [4, '五獎', 1000], [3, '六獎', 200]];
+const lotDB = () => (DB.scfg.lotto = DB.scfg.lotto || {});
+const lotKey = d => { if (!d) return ''; const [y, m] = d.split('-').map(Number); const s = m % 2 ? m : m - 1; return String(y - 1911) + String(s).padStart(2, '0'); };
+const lotLabel = k => `${+k.slice(0, -2)}年 ${+k.slice(-2)}-${+k.slice(-2) + 1}月`;
+const lotDraw = k => { const y = +k.slice(0, -2) + 1911, m = +k.slice(-2); return new Date(y, m + 1, 25, 13, 30); };   /* 期別最後一個月的下個月 25 日 */
+const lotPrev = k => { let y = +k.slice(0, -2), m = +k.slice(-2) - 2; if (m < 1) { m = 11; y--; } return y + String(m).padStart(2, '0'); };
+const lotNext = k => { let y = +k.slice(0, -2), m = +k.slice(-2) + 2; if (m > 12) { m = 1; y++; } return y + String(m).padStart(2, '0'); };
+const lotMD = d => `${d.getFullYear() - 1911}/${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）`;
+const lotLatest = () => { let k = lotKey(ymd(new Date())); while (lotDraw(k) > new Date()) k = lotPrev(k); return k; };   /* 最近一期已經開獎的 */
+const lotClaimEnd = (k, D) => { const c = D && D.claim && D.claim.match(/至(\d+)年(\d+)月(\d+)日/); if (c) return new Date(+c[1] + 1911, c[2] - 1, +c[3], 23, 59); const d = lotDraw(k); return new Date(d.getFullYear(), d.getMonth() + 4, 5, 23, 59); };
+function lotPrize(no, D) { if (!D || !/^[A-Z]{2}\d{8}$/.test(no || '')) return null; const s = no.slice(2);
+  if (s === D.sp) return {n: '特別獎', amt: 10000000, m: 8}; if (s === D.gp) return {n: '特獎', amt: 2000000, m: 8};
+  let best = null; (D.fp || []).forEach(f => { let L = 0; while (L < 8 && s[7 - L] === f[7 - L]) L++; const p = LOT_P.find(x => x[0] === L) || (L > 8 ? LOT_P[0] : null); if (L >= 3 && (!best || L > best.m)) best = {n: p[1], amt: p[2], m: L, f}; });
+  if (!best) (D.add || []).forEach(a => { if (s.endsWith(a)) best = {n: '增開六獎', amt: 200, m: 3, f: a}; }); return best; }
+const lotWin = v => { const D = lotDB()[lotKey(v.date)]; return D ? lotPrize(v.no, D) : null; };
+/* 財政部網站：https://www.etax.nat.gov.tw/etw-main/ETW183W2_11509/ */
+const TXTCB = {}; window.__nbTxt = (id, ok, t) => { const f = TXTCB[id]; if (!f) return; delete TXTCB[id]; ok ? f[0](t) : f[1](new Error(t || '下載失敗')); };
+function lotGet(url) { if (IS_APP && NB.httpText) return new Promise((res, rej) => { const id = 't' + uid(); TXTCB[id] = [res, rej]; setTimeout(() => { if (TXTCB[id]) { delete TXTCB[id]; rej(new Error('逾時')); } }, 25000); NB.httpText(id, url); });
+  return fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).catch(() => { throw new Error(IS_APP ? '需要更新到 v3.92 以上的 App 才能下載號碼' : '網頁版不能連到財政部網站，請在 App 裡使用或手動輸入'); }); }
+function lotParse(html) { const t = String(html).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  const sp = t.match(/特別獎\D{0,80}?(\d{8})(?!\d)/), gp = t.match(/特獎\D{0,80}?(\d{8})(?!\d)/), fp = t.match(/頭獎\D{0,80}?(\d{8})\D{1,40}?(\d{8})\D{1,40}?(\d{8})(?!\d)/);
+  if (!sp || !gp || !fp) return null; const D = {sp: sp[1], gp: gp[1], fp: [fp[1], fp[2], fp[3]], add: [], at: Date.now()};
+  const ad = t.match(/增開六獎\s*((?:\d{3}(?!\d)[\s、,，]*){1,4})/); if (ad) D.add = ad[1].match(/\d{3}/g) || [];
+  const cl = t.match(/領獎期間自\s*(\d+)\s*年\s*(\d+)\s*月\s*(\d+)\s*日起至\s*(\d+)\s*年\s*(\d+)\s*月\s*(\d+)\s*日止/); if (cl) D.claim = `${cl[1]}年${cl[2]}月${cl[3]}日起至${cl[4]}年${cl[5]}月${cl[6]}日止`;
+  return D; }
+async function lotFetch(k) { const h = await lotGet(`https://www.etax.nat.gov.tw/etw-main/ETW183W2_${k}/`), D = lotParse(h); if (!D) throw new Error('網頁裡找不到這期的號碼（可能還沒公布）'); lotDB()[k] = D; saveScfg(); return D; }
+/* 有發票的期別 + 最近兩期 */
+function lotKeys() { const set = new Set(invList().map(v => lotKey(v.date)).filter(Boolean)), L = lotLatest(); set.add(L); set.add(lotNext(L)); Object.keys(lotDB()).forEach(k => set.add(k)); return [...set].sort().reverse(); }
+const lotInvs = k => invList().filter(v => lotKey(v.date) === k && /^[A-Z]{2}\d{8}$/.test(v.no));
+/* 打開 App 時：開獎後還沒下載的期別自動下載、對獎；有中獎就提醒一次 */
+async function lotAuto() { const ks = lotKeys().filter(k => lotDraw(k) <= new Date() && !lotDB()[k] && lotInvs(k).length && Date.now() - lotDraw(k) < 200 * 864e5).slice(0, 3); let msg = [];
+  for (const k of ks) { try { const D = await lotFetch(k), W = lotInvs(k).map(v => lotPrize(v.no, D)).filter(Boolean); DB.scfg.lotSeen = DB.scfg.lotSeen || {};
+    if (!DB.scfg.lotSeen[k]) { DB.scfg.lotSeen[k] = 1; saveScfg(); if (W.length) msg.push(`${lotLabel(k)} 中 ${W.length} 張 ${money(W.reduce((a, w) => a + w.amt, 0))}`); } } catch (e) {} }
+  if (ks.length && curTab === 'Inv') renderInv(); if (msg.length) { buzz(80); toast('🎉 對發票：' + msg.join('、') + '！到「🎯 對發票」看看', 6000); } }
+function lotNoHtml(no, w) { const s = no.slice(2), m = w ? w.m : 0; return `<span class="ltNo"><i>${no.slice(0, 2)}</i>${s.slice(0, 8 - m)}${m ? `<b>${s.slice(8 - m)}</b>` : ''}</span>`; }
+function lotPage() {
+  const sh = sheet({title: '🎯 對發票', full: true, foot: '<button class="btn block" data-a="upd">🔄 更新開獎號碼</button>'});
+  let quick = '';
+  const draw = () => { const ks = lotKeys(), now = new Date(), nk = ks.filter(k => lotDraw(k) > now).pop() || lotNext(lotLatest()), nd = lotDraw(nk), days = Math.ceil((nd - now) / 864e5);
+    let wn = 0, wa = 0, wait = 0; ks.forEach(k => { const D = lotDB()[k]; if (!D) return; lotInvs(k).forEach(v => { const w = lotPrize(v.no, D); if (!w) return; wn++; wa += w.amt; if (!v.lotGot && lotClaimEnd(k, D) > now) wait++; }); });
+    const L = lotLatest(), LD = lotDB()[L]; let qr = '';
+    if (quick.length >= 3) { if (!LD) qr = `<span class="muted">${lotLabel(L)} 還沒下載號碼</span>`; else { const s = quick; const hit = [LD.sp, LD.gp, ...LD.fp, ...(LD.add || [])].some(n => n.endsWith(s.slice(-3)));
+        qr = s.length < 8 ? (hit ? `<b class="ltHit">⚠️ 末三碼 ${s.slice(-3)} 有對中，請輸入完整 8 碼確認</b>` : `<span>😌 ${s.slice(-3)} 沒有中</span>`) : (() => { const w = lotPrize('XX' + s, LD); return w ? `<b class="ltHit">🎉 ${w.n} ${money(w.amt)}</b>` : '<span>😌 沒有中獎</span>'; })(); } }
+    sh.body.innerHTML = `<div class="ltHero card"><div class="ltHT"><small>下一次開獎</small><b>${lotMD(nd)}</b><em>${lotLabel(nk)}・已存 ${lotInvs(nk).length} 張</em></div><div class="ltDay"><b>${days}</b><small>天後</small></div></div>
+      <div class="ltSum"><span><small>累計中獎</small><b>${wn} 張</b></span><span><small>累計獎金</small><b>${money(wa)}</b></span><span><small>待領獎</small><b class="${wait ? 'hot' : ''}">${wait} 張</b></span></div>
+      <div class="ltQ card"><div class="ltQH"><b>🔢 快速對獎</b><small>${lotLabel(L)}</small></div><input id="ltQi" inputmode="numeric" maxlength="8" placeholder="輸入發票末 3 碼或完整 8 碼" value="${esc(quick)}"><div class="ltQr" id="ltQr">${qr || '<span class="muted">沒存進來的紙本發票也可以在這裡對</span>'}</div></div>
+      <div class="svH"><b>各期對獎結果</b><small>點一期看號碼和中獎發票</small></div>
+      <div class="ltList">${ks.map(k => { const D = lotDB()[k], I = lotInvs(k), drawn = lotDraw(k) <= now, W = D ? I.map(v => lotPrize(v.no, D)).filter(Boolean) : [], amt = W.reduce((a, w) => a + w.amt, 0);
+        const st = !drawn ? `<span class="woPill">⏳ ${lotDraw(k).getMonth() + 1}/25 開獎</span>` : !D ? '<span class="woPill due">未下載號碼</span>' : W.length ? `<span class="woPill ltW">🎉 中 ${W.length} 張</span>` : '<span class="woPill end">沒有中獎</span>';
+        return `<button class="ltP card ${W.length ? 'win' : ''}" data-k="${k}"><div class="woRT"><b>${lotLabel(k)}</b><small>${drawn ? lotMD(lotDraw(k)) + ' 開獎' : '還沒開獎'}・${I.length} 張發票</small></div><div class="ltPR">${st}${W.length ? `<b>${money(amt)}</b>` : ''}</div><i>›</i></button>`; }).join('')}</div>
+      <div class="small muted rmNote">中獎號碼來自財政部稅務入口網。雲端發票專屬獎由財政部直接對獎、通知載具，這裡不包含。</div>`;
+    const qi = $('#ltQi', sh.body); qi.oninput = () => { quick = qi.value.replace(/\D/g, ''); const pos = qi.selectionStart; draw(); const q2 = $('#ltQi', sh.body); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }; };
+  draw();
+  const upd = async quiet => { const ks = lotKeys().filter(k => lotDraw(k) <= new Date() && (!lotDB()[k] || !quiet)).slice(0, quiet ? 3 : 6); if (!ks.length) return; if (!quiet) busy('下載開獎號碼…'); let ok = 0, er = '';
+    for (const k of ks) { try { await lotFetch(k); ok++; } catch (e) { er = e.message; } } if (!quiet) busy(false); if (!sh.closed) draw(); renderInv();
+    if (!quiet) toast(ok ? `✅ 已更新 ${ok} 期開獎號碼` : '❌ ' + er, 4000); };
+  upd(true);
+  sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); lotPeriod(b.dataset.k, () => { if (!sh.closed) draw(); }); };
+  sh.foot.onclick = e => { if (e.target.closest('[data-a="upd"]')) { buzz(12); upd(false); } }; }
+function lotPeriod(k, onDone) {
+  const sh = sheet({title: '🎯 ' + lotLabel(k), full: true, foot: '<button class="btn" data-a="man">✍️ 手動輸入號碼</button><button class="btn pri" data-a="dl">🔄 下載號碼</button>', onClose() { renderInv(); onDone && onDone(); }});
+  let showAll = false;
+  const draw = () => { const D = lotDB()[k], now = new Date(), drawn = lotDraw(k) <= now, I = lotInvs(k).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    const W = D ? I.map(v => ({v, w: lotPrize(v.no, D)})).filter(x => x.w).sort((a, b) => b.w.amt - a.w.amt) : [], miss = D ? I.filter(v => !lotPrize(v.no, D)) : I, ce = D ? lotClaimEnd(k, D) : null, left = ce ? Math.ceil((ce - now) / 864e5) : 0;
+    const big = (lb, amt, n, cls) => `<div class="ltR ${cls || ''}"><span><b>${lb}</b><small>${amt}</small></span><em>${n}</em></div>`;
+    sh.body.innerHTML = `${D ? `<div class="ltNums card">${big('特別獎', '1,000 萬元', D.sp)}${big('特獎', '200 萬元', D.gp)}<div class="ltR"><span><b>頭獎</b><small>20 萬元</small></span><em class="ltF">${D.fp.map(f => `<i>${f.slice(0, 5)}<u>${f.slice(5)}</u></i>`).join('')}</em></div>${(D.add || []).length ? big('增開六獎', '200 元', D.add.join('　')) : ''}
+        <div class="ltRule">頭獎號碼末 7～3 碼相同：二獎 4 萬・三獎 1 萬・四獎 4 千・五獎 1 千・六獎 2 百</div></div>
+        <div class="woSt card ${left < 0 ? 'end' : ''}"><div><small>領獎期間</small><b>${esc(D.claim ? D.claim.replace(/起至/, ' ～ ').replace(/止$/, '') : `到 ${lotMD(ce)}`)}</b><em>${left >= 0 ? `還有 ${left} 天可以領獎` : '已經過了領獎期限'}</em></div></div>`
+      : drawn ? `<div class="woEmpty card"><span>📥</span><b>還沒有這期的號碼</b><small>按下面「🔄 下載號碼」從財政部網站下載，或手動輸入</small></div>`
+      : `<div class="woEmpty card"><span>⏳</span><b>${lotMD(lotDraw(k))} 開獎</b><small>開獎後打開 App 會自動下載號碼、幫你對獎</small></div>`}
+      ${D ? `<div class="svH"><b>${W.length ? `🎉 中獎發票 ${W.length} 張` : '這期沒有中獎'}</b><small>${W.length ? '合計 ' + money(W.reduce((a, x) => a + x.w.amt, 0)) : `${I.length} 張都對過了`}</small></div>
+        ${W.map(({v, w}) => `<div class="ltWin card"><div class="ltWH">${lotNoHtml(v.no, w)}<span class="woPill ltW">${w.n}</span></div><div class="ltWB"><span>${esc(invSeller(v))}・${dayLabel(v.date)}</span><b>${money(w.amt)}</b></div>
+          <div class="crTwo"><button class="btn sm" data-no="${v.no}">🧾 發票明細</button><button class="btn sm ${v.lotGot ? 'pri' : ''}" data-got="${v.no}">${v.lotGot ? '✓ 已領獎' : '標記已領獎'}</button></div></div>`).join('')}` : ''}
+      ${miss.length ? `<button class="ltMore" data-a="all">${D ? '沒有中獎的' : '這期的'}發票 ${miss.length} 張 <i>${showAll ? '收起' : '展開'}</i></button>${showAll ? `<div class="ltMiss card">${miss.map(v => `<button data-no="${v.no}">${lotNoHtml(v.no, null)}<small>${esc(invSeller(v))}・${v.date.slice(5).replace('-', '/')}</small></button>`).join('')}</div>` : ''}` : I.length ? '' : '<div class="empty" style="padding:1rem">這期沒有存發票</div>'}`;
+    $('[data-a="dl"]', sh.foot).disabled = !drawn; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-no],[data-got],[data-a]'); if (!b) return; buzz(8);
+    if (b.dataset.got) { const v = DB.invs[b.dataset.got]; if (v) { v.lotGot = v.lotGot ? 0 : Date.now(); saveInvs(); draw(); } return; }
+    if (b.dataset.no) { openInvDetail(b.dataset.no); return; } if (b.dataset.a === 'all') { showAll = !showAll; draw(); } };
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12);
+    if (b.dataset.a === 'dl') { busy('下載開獎號碼…'); try { await lotFetch(k); busy(false); toast('✅ 已下載 ' + lotLabel(k)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); } return; }
+    const D = await lotManual(k); if (D) { lotDB()[k] = D; saveScfg(); draw(); } }; }
+function lotManual(k) { return new Promise(res => { const D0 = lotDB()[k] || {fp: []};
+  const sh = sheet({title: '✍️ ' + lotLabel(k) + ' 號碼', foot: '<button class="btn pri block" data-a="ok">儲存</button>', onClose() { res(null); }});
+  const inp = (id, lb, v, ph) => `<div class="lbl">${lb}</div><input id="${id}" inputmode="numeric" maxlength="8" placeholder="${ph || '8 位數字'}" value="${esc(v || '')}">`;
+  sh.body.innerHTML = inp('lmS', '特別獎（1,000 萬）', D0.sp) + inp('lmG', '特獎（200 萬）', D0.gp) + `<div class="lbl">頭獎（20 萬，三組）</div><div class="ltIn3">${[0, 1, 2].map(i => `<input id="lmF${i}" inputmode="numeric" maxlength="8" placeholder="第 ${i + 1} 組" value="${esc(D0.fp[i] || '')}">`).join('')}</div>`
+    + `<div class="lbl">增開六獎（可不填，3 位數，用空白分開）</div><input id="lmA" inputmode="numeric" placeholder="例如 123 456" value="${esc((D0.add || []).join(' '))}">`;
+  sh.foot.onclick = () => { const g = id => $('#' + id, sh.body).value.replace(/\D/g, ''), D = {sp: g('lmS'), gp: g('lmG'), fp: [g('lmF0'), g('lmF1'), g('lmF2')].filter(Boolean), add: ($('#lmA', sh.body).value.match(/\d{3}/g) || []), at: Date.now(), man: 1, claim: D0.claim};
+    if (![D.sp, D.gp, ...D.fp].every(x => /^\d{8}$/.test(x)) || !D.fp.length) { toast('特別獎、特獎、頭獎都要是 8 位數字'); return; } buzz(12); sh.close(); res(D); }; }); }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
