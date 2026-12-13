@@ -565,7 +565,7 @@ function initAcc() {
     if (a === 'pm' || a === 'nm') { const d = new Date(Y, Mo + (a === 'pm' ? -1 : 1), 1); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = null; renderAcc(); }
     else if (a === 'ymY' || a === 'ymM') { const r = await ymPick(Y, Mo, a === 'ymY' ? 'y' : 'm'); if (r) { Acc.ym = r; Acc.day = null; renderAcc(); } }
     else if (a === 'allDays') { Acc.day = null; renderAcc(); }
-    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'prules') prList(); else if (a === 'outBk') accOutBreak(); else if (a === 'inBk') accInBreak(); });
+    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'prules') { prMigrate(); prList(); } else if (a === 'outBk') accOutBreak(); else if (a === 'inBk') accInBreak(); });
   $('#accABody').addEventListener('click', accAssetClick); $('#accEye').onclick = () => { buzz(15); Acc.showAmt = !Acc.showAmt; renderAccAsset(); };
   $('#accSBody').addEventListener('click', accStatClick);
 }
@@ -908,8 +908,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.unst) { if (!await ask(`把這筆改回和 ${aWho(d.unst).name} 未結清？那次結清的還款金額會跟著減少。`, '改回未結清')) return; const db = DB.acc.recs.find(x => x.id === r.id); if (db) unsettleRec(db, d.unst); delete r.settled[d.unst]; r.settled = Object.assign({}, r.settled); renderAcc(); toast('已改回未結清'); draw(); return; }
       if (d.ty) { if (r.type !== d.ty) { r.type = d.ty; openP = ''; if (d.ty === 'out' || d.ty === 'in') r.cat = firstCat(d.ty); if (d.ty === 'loan' && !r.dir) r.dir = 'lend'; } draw(); return; }
       if (d.ldir) { r.dir = d.ldir; draw(); return; } if (d.lp) { r.lp = d.lp; draw(); return; }
-      if (d.par) { openP = d.par; const P = DB.acc.cats[r.type].find(p => p.id === d.par); if (P && !(P.subs || []).length) { r.cat = P.id; catOn = true; if (!TPL) prOnChange(r); } draw(); return; }
-      if (d.cat) { r.cat = d.cat; catOn = true; if (!TPL) prOnChange(r); draw(); return; }
+      if (d.par) { openP = d.par; const P = DB.acc.cats[r.type].find(p => p.id === d.par); if (P && !(P.subs || []).length) { r.cat = P.id; catOn = true; } draw(); return; }
+      if (d.cat) { r.cat = d.cat; catOn = true; draw(); return; }
       if (d.kind && !d.a) { acctPickerHtml.k[d.key] = d.kind; const L = DB.acc.accts.filter(x => x.kind === d.kind); r[d.key] = L.length === 1 ? L[0].id : (L.some(x => x.id === r[d.key]) ? r[d.key] : ''); if (!L.length) { const a = await newAcct(d.kind); if (a) r[d.key] = a.id; } draw(); return; }
       if (d.acct) { r[d.key] = d.acct; const ac = accAcct(d.acct); if (ac && ac.kind === 'pay') r[d.key === 'to' ? 'fund2' : 'fund'] = ac.fund || ''; draw(); return; }
       if (d.fund) { r[d.fk] = d.fund; draw(); return; }
@@ -924,7 +924,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'time') { const v = await timePick(r.t); if (v) { r.t = v; draw(); } }
       else if (a === 'pinP') { if (await accPinStore(r.payee)) draw(); }
       else if (a === 'payee') { const p = await pickPayee(r.type, r.payee, catOn ? r.cat : ''); if (p === undefined) return; r.payee = p ? p.n : ''; const c0 = r.cat; if (p && p.cat && catFind(r.type, p.cat).p && !catOn) r.cat = p.cat; openP = '';
-        if (!TPL && p && await prOnPayee(r, wayOn, catOn)) { catOn = true; wayOn = true; } else if (catOn) r.cat = c0; draw(); }   /* 先選了類別就不被商家預設類別蓋掉；有付款方式設定就整組帶入 */
+        if (!TPL && p && await prOnPayee(r, wayOn)) wayOn = true; else if (catOn) r.cat = c0; draw(); }   /* 先選了類別就不被商家預設類別蓋掉；有付款方式設定就整組帶入 */
       else if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { r[d.key] = ac.id; draw(); } }
       else if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(r[d.key])) r[d.key] = DB.acc.accts[DB.acc.accts.length - 1].id; if (r[d.key] && !accAcct(r[d.key])) r[d.key] = ''; draw(); }
       else if (a === 'rmEdit') { keep(); const v = await remindEdit(r); if (v) { if (v.off) delete r.rm; else r.rm = v; } draw(); }
