@@ -887,6 +887,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         ${(r.items || []).length ? `<div class="lbl">品項明細</div><div class="acItems card">${r.items.map(x => `<div class="acIt"><span class="grow">${esc(x.n)}${x.o ? `<small class="ihO">${esc(x.o)}</small>` : ''}</span><small>${(x.ppl || []).map(p => esc(aWho(p).name)).join('、')}</small><b>${money(x.amt)}</b></div>`).join('')}</div>` : ''}`;
       sh.body.scrollTop = top; $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); }); };
     draw();
+    /* 付款方式設定：商家是從別的地方帶進來的（記一餐／分帳明細匯入、上傳圖片 AI 辨識）也要自動帶出付款方式 */
+    const prAuto = async () => { if (TPL || r.type !== 'out' || !r.payee) return; if (await prOnPayee(r, wayOn)) { wayOn = true; draw(); } };
+    if (isNew && !TPL && r.payee) setTimeout(prAuto, 350);
     const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = noteNorm(n.value.replace(/\s+$/, '')); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); try { carSecKeep(r, sh.body); } catch (e) {} };
     sh.body.addEventListener('input', e => { const c = e.target.dataset.cu; if (c) custom[c] = e.target.value.replace(/[^\d.]/g, ''); });
     sh.body.addEventListener('change', e => { if (e.target.dataset.cu) { keep(); draw(); } });
@@ -939,15 +942,15 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickDocs(true); if (!fs.length) return; busy('存入檔案中…'); let im = [], fl = []; try { ({imgs: im, files: fl} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
         const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im, docs: fl}; r.files = (r.files || []).concat(fl); busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
         if (jj && jj.sal) { r.imgs = (r.imgs || []).concat(im); r.type = 'in'; r.note = salNote(jj); if (jj.store) r.payee = jj.store; const c = salCat(); if (c) r.cat = c; expr = String(jj.sal.net || ''); draw(); toast('✅ 讀到薪資單，已用薪資模板整理'); return; }   /* 薪資單 */
-        if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); return; }   /* 水費、電費、電話費帳單 */
+        if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); setTimeout(prAuto, 2100); return; }   /* 水費、電費、電話費帳單 */
         await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
       else if (a === 'way') { r.way = t.dataset.w; wayOn = true; if (!TPL) prOnChange(r); if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
       else if (a === 'wayAdd') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; const v = await wayManage(); if (WAY_REN[r.way]) r.way = WAY_REN[r.way]; if (v) r.way = v; if (r.bill && r.way) r.bill.way = r.way; draw(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         b.pname = r.payee || b.pname; b.way = r.way || b.way || ''; b.time = r.t || b.time; b.total = ''; window.__carCtx = !TPL && r.car && carGet(r.car.id) && carCatKind(r) ? {sh, k: carGet(r.car.id).k, mt: r.car.k !== 'fuel' ? r.car.k : ''} : null;   /* 店家、消費方式、時間都用外面記一筆的 */
-        editBill(b, {detached: true, lite: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note;  r.items = x.items; r.payee = billStore(bb) || r.payee; if (!r.cat) r.cat = x.cat;   /* 已經選好的類別不改 */
+        editBill(b, {detached: true, lite: true, onDone(bb) { if (!(bb.items || []).length && !(bb.fees || []).length) { delete r.bill; draw(); return; } const x = billToAccRec(bb, r.d); r.bill = bb; r.note = x.note;  r.items = x.items; const py0 = r.payee; r.payee = billStore(bb) || r.payee; if (!r.cat) r.cat = x.cat; if (bb.way && !wayOn) { r.way = bb.way; }   /* 已經選好的類別不改 */
           if (x.split.length) { r.split = x.split; who = x.split.map(s2 => s2.p); custom = {}; x.split.forEach(s2 => { custom[s2.p] = s2.amt; }); mode = x.split.some((s2, i, A2) => Math.abs(s2.amt - A2[0].amt) > 0.011) ? 'custom' : 'even'; }
-          expr = String(x.amt || ''); draw(); toast('已用模板二寫入備註'); }}); }
+          expr = String(x.amt || ''); draw(); toast('已用模板二寫入備註'); if (r.payee && (r.payee !== py0 || isNew)) setTimeout(prAuto, 2100); }}); }
       else if (a === 'invPick') { const v = await pickInvForAcc(r); if (!v) return; accLinkInv(r, v.no);
         const iv = (v.items || []).filter(x => +x.amt > 0), had = (r.items || []).length || (r.bill && (r.bill.items || []).length);
         if (iv.length && had) { const ch = await accChoose('品項名稱要以哪個為主？', [['mine', '用我輸入的名稱', '發票只拿來對號碼、時間'], ['inv', '用發票上的名稱', '依順序把品項名稱換成發票上的'], ['edit', '我自己編輯', '先帶入發票資訊，再打開明細讓你改']]);
@@ -1183,7 +1186,7 @@ function billToAccRec(b, k) {
   if (split.length === 1 && split[0].p === me) split = [];
   const items = (b.items || []).map(x => Object.assign({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}, x.o ? {o: x.o} : {}));
   const note = accNoteFromBill(b);
-  return {id: 'r' + uid(), d: k, t: b.time || '', type: 'out', amt: tot, cat: accGuessCat(b), acct: (DB.acc.accts[0] || {}).id || '', note, payee: billStore(b) || '', payer: me, split, items, imgs: [], src: {bill: b.id}, inv: b.inv || ''};
+  return {id: 'r' + uid(), d: k, t: b.time || '', type: 'out', amt: tot, cat: accGuessCat(b), acct: (DB.acc.accts[0] || {}).id || '', note, payee: billStore(b) || '', way: b.way || '', payer: me, split, items, imgs: [], src: {bill: b.id}, inv: b.inv || ''};
 }
 function pickBillForAcc() {
   const all = []; Object.keys(DB.bills || {}).sort().reverse().forEach(k => DB.bills[k].forEach(b => all.push({k, b})));
