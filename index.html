@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.98.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '3.99.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4591,7 +4591,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.98.0';
+const APP_VERSION = '3.99.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5674,7 +5674,8 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 33. 「單價｜數量」兩欄的表格，數量欄是空白的勾選欄，不是價格。
 34. 某個品項正下方列出「+火腿 $10」「+起司 $15」這種加價配料，只屬於那個品項：寫成那個品項專屬的選項，分類「品名・加料（可複選）」，例如 選項|肉蛋吐司・加料（可複選）|火腿|10、選項|肉蛋吐司・加料（可複選）|炙燒起司|20。品項下面寫「口味可選（巧克力／花生／草莓／奶酥）」也是那個品項專屬的選項：選項|果醬厚片吐司・口味（選一）|巧克力|。
 35. 品名和價格之間的「……」「‥‥」點點是排版用的，不要寫進品名。「熱狗*4」「薯餅*2」這種數量照抄在品名裡。區塊標題旁邊的容量（例如 飲品 500cc）寫成說明（說明|飲品|500cc|），不要當成尺寸。
-36. 菜單上印著店家的電話（訂購專線）、Instagram、Facebook、LINE 帳號或網址時，另外各寫一行（看不到就不要寫，不要猜）：店資訊|電話|0989-889-711、店資訊|IG|@帳號、店資訊|FB|粉絲專頁名稱或網址、店資訊|LINE|@帳號。`;
+36. 菜單上印著店家的電話（訂購專線）、Instagram、Facebook、LINE 帳號或網址時，另外各寫一行（看不到就不要寫，不要猜）：店資訊|電話|0989-889-711、店資訊|IG|@帳號、店資訊|FB|粉絲專頁名稱或網址、店資訊|LINE|@帳號。
+37. 套餐寫成「A. 蘑菇麵/黑胡椒麵 +雞塊/小菜 +蛋 +20元飲料 $100」，下面一排 □紅茶 □奶茶 □豆漿、冰/溫/熱 時：這是「一個」套餐，品項只寫一行，品名寫「A 套餐」，價格 100；用斜線分開的是「要選一個」，各寫成這個套餐專屬的選項：選項|A 套餐・主餐（選一）|蘑菇麵|、選項|A 套餐・主餐（選一）|黑胡椒麵|、選項|A 套餐・雞塊或小菜（選一）|雞塊|、選項|A 套餐・雞塊或小菜（選一）|小菜|；固定附的（蛋）寫進說明；勾選的飲料寫成「A 套餐・飲料（選一）」，冰/溫/熱寫成「A 套餐・飲料溫度（選一）」。絕對不要把「黑胡椒麵+雞塊」「小菜+蛋+20元飲料」拆成好幾個品項。註明「補差價可換其他飲料／麵」時，菜單上其他飲料也放進同一組「A 套餐・飲料（選一）」，價格寫飲料價格減掉 20（例如 巧克力牛奶 40 → 20）；其他麵也放進「A 套餐・主餐（選一）」，價格寫差價。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -5687,7 +5688,9 @@ const isSizeWord = (z, multi) => !!z && (SZ_ORDER.includes(z.toUpperCase()) || /
 /* 選項群組：「經典系列・麵包（選一）」→ 屬於「經典系列」、名稱「麵包」、標籤「選一」 */
 /* 品名比對時忽略編號和尺寸：「5 雙人臻寶炸雞餐」「1號餐-清爽鳳梨 (套餐)」→「雙人臻寶炸雞餐」「清爽鳳梨」 */
 const itemKey = n => String(n || '').replace(/（/g, '(').replace(/）/g, ')').replace(/＋/g, '+').replace(SZ, '').replace(/^\s*(?:[A-Za-z]?\d+|[A-Z])\s*(?:號餐|號|[.、．\-－])?\s*[-－]?\s*/, '').replace(/\s+/g, '').replace(/\([^()]*\)$/, '').trim();
-const ownerIs = (name, owner) => !!owner && (owner === name || String(name).replace(SZ, '').trim() === owner || (itemKey(owner).length >= 2 && itemKey(name) === itemKey(owner)));
+/* 品名開頭的編號（A 套餐、5 號餐）：兩邊都有編號但不一樣（A 套餐／B 套餐）就不是同一個品項，不能只看拿掉編號後的名稱 */
+const itemCode = n => ((String(n || '').match(/^\s*([A-Za-z]?\d+|[A-Za-z])(?=\s|號|[.、．\-－]|[^\x00-\x7F])/) || [])[1] || '').toUpperCase();
+const ownerIs = (name, owner) => !!owner && (owner === name || String(name).replace(SZ, '').trim() === owner || (itemKey(owner).length >= 2 && itemKey(name) === itemKey(owner) && !(itemCode(name) && itemCode(owner) && itemCode(name) !== itemCode(owner))));
 function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.find(x => x.c === r.c); if (!g) gs.push(g = {c: r.c, L: []}); g.L.push(r); });
   gs.forEach(g => { const m = String(g.c || '').match(/^(.*?)[（(]([^()（）]+)[)）]$/), nm = (m ? m[1] : g.c || '').trim(), parts = nm.split(/\s*[・·‧．\-－:：]\s*/).filter(Boolean);
     g.tag = m ? m[2] : ''; g.owner = parts.length > 1 ? parts[0] : ''; g.label = parts.length > 1 ? parts.slice(1).join('・') : nm; g.multi = /多選|可複選|複選|任選\s*[2-9二三四五]|選\s*[2-9二三四五六七八九十兩]/.test(g.tag); { const mm = g.tag.match(/選\s*([2-9]|[二兩三四五六七八九十])/); g.max = mm ? (+mm[1] || '_一二三四五六七八九十'.indexOf(mm[1]) || (mm[1] === '兩' ? 2 : 0)) : 0; }
@@ -6432,16 +6435,16 @@ function openPlace(id, toMenu) {
       return out; };
     const temps = {}, ogs = optGroups(opts, all), used = new Set(), notes = all.filter(r => TY(r) === 'note' && inReg(r)), choice = {};
     /* 卡片上方：這個系列可以選的東西（麵包、口味、醬料、冰／熱） */
-    const gRow = g => `<div class="mcOR"><b>${g.ownerCat ? esc(itemKey(g.owner)) + '・' : ''}${esc(g.label)}</b>${g.tag ? `<span class="tag">${esc(g.tag)}</span>` : ''}<span class="mcOL">${g.L.map(r => `<span>${esc(r.n)}${r.p ? `<em>+$${esc(r.p)}</em>` : ''}</span>`).join('')}</span></div>`;
+    const gRow = g => `<div class="mcOR"><b>${g.ownerCat ? esc((g.owners || [g.owner]).map(o => /^[A-Z]$/.test(itemCode(o)) ? String(o).replace(SZ, '').trim() : itemKey(o)).join('、')) + '・' : ''}${esc(g.label)}</b>${g.tag ? `<span class="tag">${esc(g.tag)}</span>` : ''}<span class="mcOL">${g.L.map(r => `<span>${esc(r.n)}${r.p ? `<em>+$${esc(r.p)}</em>` : ''}</span>`).join('')}</span></div>`;
     const gSig = g => g.label + '|' + g.L.map(r => r.n + r.p).join(',');
     /* 卡片上方：整個系列共用的選擇；每個品項都有一模一樣的專屬選項（例如每杯咖啡都能選冰／熱）也合併到上方，其餘的放在各品項下面 */
     /* 所有選項都統一放在卡片上方：共用的寫選項名稱；專屬某個品項的寫出是哪個品項（例如「厚厚好食口味」「厚片抹醬」）；每個品項都一模一樣的（例如每杯都能選冰／熱）合併成一行 */
     const optPlan = (c, rs, skip) => { const names = rs.map(r => r.n), per = rs.map(r => groupsFor(c, r.n, names, ogs).filter(g => !(skip && skip.has(g.c)))); rs.forEach(r => groupsFor(c, r.n, names, ogs).forEach(g => used.add(g.c)));
-      const same = (per[0] || []).filter(g => per.length > 1 && per.every(L => L.some(x => gSig(x) === gSig(g)))), sig = new Set(same.map(gSig)), top = same.slice(), seen = new Set();
+      const same = (per[0] || []).filter(g => per.length > 1 && per.every(L => L.some(x => gSig(x) === gSig(g)))), sig = new Set(same.map(gSig)), top = same.map(g => Object.assign({}, g, {ownerCat: ''})), seen = new Set();
       per.forEach((L, i) => L.forEach(g => { if (sig.has(gSig(g)) || seen.has(g.c)) return; seen.add(g.c); const orig = ogs.find(x => x.c === g.c), gi = groupItem(orig, names);
         top.push(Object.assign({}, g, {label: gi ? (orig.label.includes(gi) || lcsStr(orig.label, gi).length >= 2 ? orig.label : gi + '・' + orig.label) : g.label})); }));
       const tp = temps[c] ? [...temps[c]] : []; if (tp.length > 1 && !top.some(g => /溫度/.test(g.label))) top.push({label: '溫度', tag: '', L: tp.map(n => ({n, p: ''}))});
-      const seenS = new Set(), uniq = top.filter(g => { const k = g.L.map(r => r.n + r.p).join(',') + '|' + (/溫度/.test(g.label) ? '溫度' : g.label); if (seenS.has(k)) return false; seenS.add(k); return true; });
+      const seenS = new Map(), uniq = top.filter(g => { const k = g.L.map(r => r.n + r.p).join(',') + '|' + (/溫度/.test(g.label) ? '溫度' : g.label), o = seenS.get(k); if (o) { if (o.ownerCat && g.ownerCat && g.owner !== o.owner) (o.owners = o.owners || [o.owner]).push(g.owner); return false; } seenS.set(k, g); return true; });   /* 兩個品項有一模一樣的專屬選項（A 套餐、C 套餐都能選雞塊或小菜）：合併成一行，標出是哪幾個品項 */
       return {strip: uniq.length ? `<div class="mcO">${uniq.map(gRow).join('')}</div>` : '', under: []}; };
     /* 每個分類一張卡片：分類名稱 → 「品名｜S｜M｜L｜瓶」標題列（只列這個分類有的尺寸，由小到大）→ 品項，沒有的尺寸寫「-」 */
     const cards = (L0, pre, cls) => { const L = merge(L0), cs = [], by = {}; L.forEach(r => { if (!by[r.c]) { by[r.c] = []; cs.push(r.c); } by[r.c].push(r); });
@@ -6449,7 +6452,7 @@ function openPlace(id, toMenu) {
       /* 勾選框式的選項（原味｜辣味、一般量｜麵量加大 +10）：像菜單一樣變成欄位，價格直接算好；註明除外的品項那一欄空白 */
       const isColG = g => !g.multi && g.L.length >= 2 && g.L.length <= 3 && g.L.every(o => String(o.n).length <= 6) && !/溫度|冰|熱|甜|糖/.test(g.label);
       const colPlan = (c, rs) => { const names = rs.map(r => r.n);
-        return rs.map(r => { if (r.multi) return null; const g = groupsFor(c, r.n, names, ogs).find(isColG); if (g) return {g, ex: false};
+        return rs.map(r => { if (r.multi || /套餐/.test(r.n)) return null;   /* 套餐（A 套餐：主餐、小菜、飲料都要選）的選項不變成欄位，統一列在上方 */ const g = groupsFor(c, r.n, names, ogs).find(isColG); if (g) return {g, ex: false};
           const ex = ogs.find(o => isColG(o) && ownsGroup(c, o) && (o.excl || []).some(x => r.n === x || r.n.includes(x) || String(r.n).replace(SZ, '').trim() === x)); return ex ? {g: ex, ex: true} : null; }); };
       return cs.map(c => { const rs = by[c], szs = [], cp = pre ? rs.map(() => null) : colPlan(c, rs), skip = new Set(cp.filter(Boolean).map(x => x.g.c)), plan = pre ? {strip: '', under: []} : optPlan(c, rs, skip), nm = (r, i) => `<td class="n">${esc(r.n)}${(plan.under[i] || []).length ? `<div class="mcIO">${plan.under[i].map(g => `<span><b>${esc(g.label)}</b>${g.L.map(o => esc(o.n) + (o.p ? `<em>+$${esc(o.p)}</em>` : '')).join('／')}</span>`).join('')}</div>` : ''}</td>`;
         /* 有欄位整欄都沒有價格（例如可頌那欄只是勾選框）：代表同價、只是可以選 → 收成一個價格，欄位名稱變成選項 */
@@ -8509,15 +8512,12 @@ function pickItems(b, d) {
     draw(); sh.body.onchange = e => { const c = e.target.closest('[data-id]'); if (!c) return; if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); $('#piT', sh.foot).innerHTML = sel.size ? `勾選 ${sel.size} 項，每項折 ${money(d.amt / sel.size)}` : '還沒勾選'; };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; done = true; sh.close(); res(b.items.filter(x => sel.has(x.id)).map(x => x.id)); }; });
 }
-/* ---------- 品名建議：輸入品名時，從以前所有的品項（記帳明細、發票、點餐、購物清單）找最接近的 ---------- */
+/* ---------- 品名建議：輸入品名時，從記帳區確認過的品項找最接近的 ---------- */
 let NAME_IDX = null, NAME_T = 0;
 function nameIndex() { if (NAME_IDX && Date.now() - NAME_T < 15000) return NAME_IDX; const M = new Map();
   const add = (n, p, t) => { n = String(n || '').trim(); if (!n || n.length > 60 || /^[-=*~_.\s]+$/.test(n)) return; const k = n.toLowerCase(), o = M.get(k) || {n, c: 0, p: '', t: ''}; o.c++; if (p !== '' && p != null && numP(p) && (!o.t || (t || '') >= o.t)) { o.p = numP(p); o.t = t || ''; } M.set(k, o); };
   (DB.acc && DB.acc.recs || []).forEach(r => { ((r.bill && r.bill.items) || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), r.d)); (r.items || []).forEach(x => add(x.n, '', r.d)); });
-  Object.values(DB.invs || {}).forEach(v => (v.items || []).forEach(x => add(x.n, x.p || (numP(x.amt) / (x.q || 1)), v.date)));
-  Object.keys(DB.days || {}).forEach(k => (DB.days[k] || []).forEach(m => (m.items || []).forEach(x => add(x.n, x.p, k))));
-  Object.values(DB.lists || {}).flat().forEach(l => (l.items || []).concat(l.bought || []).forEach(x => add(x.n, x.price, '')));
-  Object.values(DB.bills || {}).flat().forEach(b => (b.items || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), '')));
+  /* 只用記帳區確認過的名稱（記帳紀錄的消費明細），不再把發票、點餐、購物清單裡出現過的名稱都拿來猜 */
   NAME_IDX = [...M.values()]; NAME_T = Date.now(); return NAME_IDX; }
 /* 相似度：完整包含 > 依序出現 > 共同字數；打越多字越接近 */
 function nameScore(n, q) { const a = n.toLowerCase(), b = q.toLowerCase().replace(/\s+/g, ''); if (!b) return 0; if (a === b) return 0;
@@ -9461,7 +9461,7 @@ function pickBillFor(v) {
 }
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
-  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (b.items || []).reduce((s, x) => s + numP(x.amt), 0) - (b.disc || []).concat(b.odisc || []).reduce((s, d) => s + numP(d.amt), 0) + (b.fees || []).reduce((s, d) => s + numP(d.amt), 0)) : 0;
+  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
   if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, paper ? '帶入' : '取代')) return false;
   if (paper) { v.total = Math.round(ptot * 100) / 100; const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller) v.seller = st; }
   const r2 = n => Math.round(n * 100) / 100;
@@ -10056,7 +10056,8 @@ function xferEdit(r, sp, payer) { const debt = sp.filter(s => s.p !== payer).map
       buzz(15); done = true; sh.close(); res({id: 'x' + uid(), by, for: fo, to: payer, amt: a, d: ymd(new Date())}); }; }); }
 function accDebts() { const per = {}; (DB.acc ? DB.acc.recs : []).forEach(r => owePpl(r).forEach(p => {   /* 付錢的人通常也在分帳名單裡，要去重複，不然會算兩次 */ if (p === accMe() || (r.settled || {})[p]) return; const o = accOwe(r, p); if (o) per[p] = r2((per[p] || 0) + o); })); Object.keys(per).forEach(p => { if (Math.abs(per[p]) < 0.01) delete per[p]; }); return per; }
 const accSign = r => r.type === 'in' ? 1 : r.type === 'out' ? -1 : 0;
-const accMine = r => r.type === 'in' ? +r.amt || 0 : r.type !== 'out' ? 0 : (r.split || []).length ? ((r.split.find(s => s.p === accMe()) || {}).amt || 0) : +r.amt || 0;
+/* 我自己的那份：有分帳就是分帳裡我的那份；沒分帳但是別人付（他自己一個人的）→ 不是我的支出 */
+const accMine = r => r.type === 'in' ? +r.amt || 0 : r.type !== 'out' ? 0 : (r.split || []).length ? ((r.split.find(s => s.p === accMe()) || {}).amt || 0) : r.payer && r.payer !== accMe() ? 0 : +r.amt || 0;
 const recSort = (a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || ''));
 
 /* ---------- 進出記帳區 ---------- */
@@ -10158,9 +10159,11 @@ const acctBal = (a, upto) => r2((+a.bal0 || 0) + DB.acc.recs.reduce((s, r) => s 
 function accAutoPay() {
   const now = new Date(), key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; let n = 0;
   DB.acc.accts.filter(a => a.kind === 'card' && +a.payDay && a.payFrom && accAcct(a.payFrom)).forEach(a => {
-    if (now.getDate() < +a.payDay || DB.acc.autopay[a.id] === key) return; DB.acc.autopay[a.id] = key;
+    /* 還款日 29～31 號遇到小月（例如 2 月、4 月）→ 當月最後一天就算到了，不然那個月永遠不會自動還款 */
+    const pd = Math.min(+a.payDay, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+    if (now.getDate() < pd || DB.acc.autopay[a.id] === key) return; DB.acc.autopay[a.id] = key;
     const last = ymd(new Date(now.getFullYear(), now.getMonth(), 0)), owe = -acctBal(a, last) - DB.acc.recs.filter(r => r.type === 'tr' && r.to === a.id && r.d > last).reduce((s, r) => s + (+r.amt || 0), 0);
-    if (owe > 0.5) { DB.acc.recs.push({id: 'r' + uid(), d: `${key}-${String(Math.min(+a.payDay, 28)).padStart(2, '0')}`, t: '09:00', type: 'tr', amt: r2(owe), acct: a.payFrom, to: a.id, fee: 0, note: a.n + ' 自動還款', auto: 1}); n++; } });
+    if (owe > 0.5) { DB.acc.recs.push({id: 'r' + uid(), d: `${key}-${String(pd).padStart(2, '0')}`, t: '09:00', type: 'tr', amt: r2(owe), acct: a.payFrom, to: a.id, fee: 0, note: a.n + ' 自動還款', auto: 1}); n++; } });
   if (n) { saveAcc(); toast(`💳 已自動記下 ${n} 筆信用卡還款`, 3500); }
 }
 
@@ -10936,7 +10939,7 @@ function accExport(r) {
 }
 function billToAccRec(b, k) {
   const c = billCalc(b), me = accMe(), tot = r2(c.total != null ? c.total : c.computed), per = c.per, ids = pOrder(Object.keys(per));
-  let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && Math.abs(diff) < 1 + split.length) { const tg = split.find(x => x.p === me) || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額算在自己身上 */
+  let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && (diff > 0 || Math.abs(diff) < 1 + split.length)) { let tg = split.find(x => x.p === me); if (!tg && diff > 0) split.push(tg = {p: me, amt: 0}); tg = tg || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額、還沒選誰買的品項，都算在自己（付錢的人）身上，分攤合計才會等於總額 */
   if (split.length === 1 && split[0].p === me) split = [];
   const items = (b.items || []).map(x => Object.assign({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}, x.o ? {o: x.o} : {}));
   const note = accNoteFromBill(b);
@@ -11097,15 +11100,15 @@ function renderAccStat() {
       ${Acc.statOpen === key + ':' + g.id ? `<div class="stSubs">${Object.values(g.subs).sort((x, y) => y.v - x.v).map(sb => `<div><span class="grow">${esc(sb.i)} ${esc(sb.n)}</span><b>${money(sb.v)}</b><em class="muted">${(sb.v / g.v * 100).toFixed(0)}%</em><span class="stBar"><i style="width:${(sb.v / g.v * 100).toFixed(1)}%;background:${g.c}"></i></span></div>`).join('')}</div>` : ''}`).join('');
   const sel = Acc.bk != null && B[Acc.bk] ? B[Acc.bk] : null;
   /* 全部消費紀錄：這段期間每一筆，依日期分段（日／週／月＝每天一段，半年／年＝每月一段），每段可以收合 */
-  const allRecsHtml = () => { const L = DB.acc.recs.filter(r => r.type !== 'tr' && inR(r, Rg)); if (!L.length) return '';
+  const allRecsHtml = () => { const L = DB.acc.recs.filter(r => r.type !== 'tr' && r.type !== 'loan' && inR(r, Rg));   /* 借款不是消費，不列在這裡 */ if (!L.length) return '';
     const asc = !!Acc.agAsc, byM = u === 'h' || u === 'y', gk = r => byM ? r.d.slice(0, 7) : r.d, G = {};
     L.forEach(r => (G[gk(r)] = G[gk(r)] || []).push(r)); const keys = Object.keys(G).sort(); if (!asc) keys.reverse();
     const op = Acc.agOpen = Acc.agOpen || {}, isOp = k => op[k] != null ? op[k] : u === 'd';
     const lab = k => byM ? `${+k.slice(0, 4)}年${+k.slice(5, 7)}月` : `${+k.slice(5, 7)}/${+k.slice(8, 10)}（${'日一二三四五六'[new Date(k + 'T00:00:00').getDay()]}）`;
-    const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
+    const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = r.type === 'loss' ? +r.amt || 0 : out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
       return `<button class="stAR" data-r="${r.id}"><span class="stARi">${esc(c.i)}</span><span class="grow"><b>${esc(r.payee || c.n)}${out && isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</b><small>${byM ? r.d.slice(5).replace('-', '/') + ' ' : ''}${esc(r.t || '')}${r.t || byM ? '・' : ''}${esc(c.n)}${r.type === 'loss' ? '・遺失' : ''}${out && Math.abs(mine - tot) > .005 ? `・總額 ${money(tot)}` : ''}</small></span><b class="${out ? 'neg' : 'pos'}">${out ? '-' : '+'}${money(mine)}</b></button>`; };
     return `<div class="stCard card"><div class="stH"><b>📋 全部紀錄<small class="muted" style="font-weight:600;white-space:nowrap"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
-      ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + accMine(r), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
+      ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + (r.type === 'loss' ? +r.amt || 0 : accMine(r)), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
         return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
   box.innerHTML = `<div class="spSeg">${SPU.map(([k, n]) => `<button data-u="${k}" class="${u === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="spNav"><button class="btn" data-a="sp-">◀</button><button class="btn spLab" data-a="spPick">${Rg.lab}</button><button class="btn" data-a="sp+">▶</button></div>
@@ -13050,6 +13053,17 @@ function placeDupeSheet(onDone) { const G = placeDupes(); if (!G.length) { toast
   sh.body.onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; buzz(8); keep = DB.places.find(x => x.id === b.dataset.id); draw(); };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); if (b.dataset.a === 'skip') { gi++; keep = null; draw(); return; }
     const L = G[gi]; await placeMerge(keep, L.filter(p => p !== keep)); toast(`✅ 已合併成「${keep.name}」`); gi++; keep = null; draw(); }; }
+/* ---------- v3.99：坐唄早餐店的套餐（AI 把「A. 蘑菇麵/黑胡椒麵+雞塊/小菜+蛋+20元飲料」拆錯成好幾個品項）照菜單改正 ---------- */
+function fixZuoBei() { if (DB.scfg.fixZB) return; let n = 0;
+  (DB.places || []).forEach(p => { if (!/坐唄/.test(p.name || '') || !(p.menu || []).some(r => /套餐/.test(r.c || '') && /蘑菇麵|蘿蔔糕|肉燥飯/.test(r.n || ''))) return;
+    const R = [], it = (nm, pr) => R.push({t: 'item', c: '套餐', n: nm, p: String(pr)}), op = (c, nm, pr) => R.push({t: 'opt', c, n: nm, p: pr ? String(pr) : ''}), nt = t => R.push({t: 'note', c: '套餐', n: t, p: ''});
+    const drink = k => { ['紅茶', '奶茶', '豆漿', '檸檬紅茶'].forEach(d => op(k + '・飲料（選一）', d)); [['巧克力牛奶', 20], ['抹茶牛奶', 20], ['鮮奶茶', 20], ['美式咖啡', 30], ['原味拿鐵', 40], ['玉米濃湯', 15]].forEach(([d, x]) => op(k + '・飲料（選一）', d, x)); ['冰', '溫', '熱'].forEach(d => op(k + '・飲料溫度（選一）', d)); op(k + '・飲料大小（選一）', '中杯 M'); op(k + '・飲料大小（選一）', '大杯 L', 5); };
+    it('A 套餐', 100); ['蘑菇麵', '黑胡椒麵'].forEach(d => op('A 套餐・主餐（選一）', d)); [['義式肉醬麵', 5], ['奶油培根麵', 10], ['炸醬麵', 10], ['麻醬麵', 10]].forEach(([d, x]) => op('A 套餐・主餐（選一）', d, x)); ['雞塊', '小菜'].forEach(d => op('A 套餐・雞塊或小菜（選一）', d)); drink('A 套餐');
+    it('B 套餐', 90); drink('B 套餐');
+    it('C 套餐', 90); ['雞塊', '小菜'].forEach(d => op('C 套餐・雞塊或小菜（選一）', d)); drink('C 套餐');
+    nt('A 套餐：蘑菇麵或黑胡椒麵＋雞塊或小菜＋蛋＋20 元飲料'); nt('B 套餐：蘿蔔糕＋熱狗蛋＋20 元飲品'); nt('C 套餐：肉燥飯＋雞塊或小菜＋蛋＋20 元飲料'); nt('意麵和疙瘩不可搭套餐；補差價可換其他麵類和飲料');
+    const at = p.menu.findIndex(r => /套餐/.test(r.c || '')); p.menu = p.menu.filter(r => !/套餐/.test(r.c || '')); p.menu.splice(at < 0 ? p.menu.length : Math.min(at, p.menu.length), 0, ...R); savePlace(p); n++; });
+  DB.scfg.fixZB = 1; saveScfg(); if (n) setTimeout(() => toast('✅ 已修正坐唄早餐店的 A／B／C 套餐（可以選主餐、雞塊或小菜、飲料）', 4500), 2500); }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
@@ -13058,7 +13072,7 @@ function placeDupeSheet(onDone) { const G = placeDupes(); if (!G.length) { toast
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
-  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} try { akApply(); } catch (e) {} try { accSnap(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
+  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { fixZuoBei(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} try { akApply(); } catch (e) {} try { accSnap(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
   $('#fbZin').onclick = () => { buzz(10); if (M.map) M.map.zoomIn({duration: 250}); }; $('#fbZout').onclick = () => { buzz(10); if (M.map) M.map.zoomOut({duration: 250}); };
