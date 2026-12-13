@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '3.99.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.0.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2129,6 +2129,26 @@ body.amFullOn #accMList{display:none}
 .dpCk{flex:none;width:1.3rem;height:1.3rem;border-radius:5px;border:1.5px solid var(--border);display:grid;place-items:center;font-size:.8rem;font-weight:800;color:#fff;margin-top:.1rem}.dpR.on .dpCk{background:var(--accent);border-color:var(--accent)}
 .dpBad{font-style:normal;color:#b4701a;font-weight:800}.eWarn{color:#b4701a;font-weight:700;line-height:1.5}
 .ch3{display:flex;flex-direction:column;gap:.5rem;padding-bottom:.3rem}
+/* v4.00 付款方式設定 */
+.pyOnlyBar{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;margin:0 0 .7rem;border-radius:8px;border:1px dashed var(--line);background:var(--surface);font-size:.88rem}
+.pyOnlyBar.on{border-style:solid;border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
+.prHd{display:grid;grid-template-columns:5.8rem 1fr;padding:0 0 .35rem;font-size:.74rem;color:var(--muted);font-weight:700}
+.prHd>span:first-child{padding:0 .6rem}.prHdR{display:grid;grid-template-columns:1.15fr .85fr 1.2fr;gap:.4rem;padding:0 .6rem}
+.prL{display:flex;flex-direction:column;gap:.6rem}
+.prG{display:grid;grid-template-columns:5.8rem 1fr;padding:0;overflow:hidden}
+.prS{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;padding:.65rem .6rem;border-right:1px solid var(--line);background:color-mix(in srgb,#c08a3e 9%,var(--surface));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.prS b{font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+.prTags{display:flex;flex-wrap:wrap;gap:.25rem}.prTags i{font-style:normal;font-size:.68rem;padding:.08rem .35rem;border-radius:6px;background:color-mix(in srgb,var(--c,#8a6a4a) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--c,#8a6a4a) 35%,transparent);white-space:nowrap}
+.prAdd{margin-top:auto;font-size:.74rem;padding:.25rem .45rem;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.prRows{display:flex;flex-direction:column;min-width:0}
+.prRows .prR{display:grid!important;width:100%;grid-template-columns:1.15fr .85fr 1.2fr;gap:.4rem;align-items:center;padding:.65rem .6rem;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:var(--text);font-size:.84rem;line-height:1.35;user-select:none;-webkit-user-select:none}
+.prR:last-child{border-bottom:0}.prR span{min-width:0;overflow-wrap:anywhere}.prR b{font-weight:700}
+.prR em{display:block;font-style:normal;font-size:.72rem;color:#b5523b}
+.prR.bad{background:color-mix(in srgb,#b5523b 9%,transparent)}
+.prPick{display:flex;flex-direction:column;gap:.5rem}
+.prPick button{display:grid;grid-template-columns:1fr 1fr;gap:.25rem .5rem;text-align:left;padding:.7rem .8rem;color:var(--text)}
+.prPick b{grid-column:1/-1;font-size:.95rem}
+.pgPick button small{margin-left:.25rem;font-size:.68rem;opacity:.7}
 </style>
 </head>
 <body>
@@ -4591,7 +4611,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '3.99.0';
+const APP_VERSION = '4.0.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -8774,7 +8794,9 @@ const GUIDE = {
     {t: '⑨ 一餐記成一筆帳', h: () => GS('a_macc') + gCap('點餐卡最下面按 <b>📒 記成一筆帳</b>', '每個人點的品項、要付的金額自動帶進分帳', '點餐改過，再按一次可以更新那筆記帳')},
     {t: '⑩ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西，勾一下＝買到了', '買到時順手輸入金額（可以略過）', '已買列出每一項金額和合計，可以<b>記成一筆帳</b>')},
     {t: '⑪ 日常匯出', h: () => GS('a_mexp') + gCap('日期右邊的 <b>📤 匯出</b>：複製文字貼 LINE，或存 Excel', '上面工具列的 <b>🗂️ 記錄</b> 是線上點餐的紀錄（見「線上點餐・分享菜單」說明）')},
-    {t: '⑫ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')}]},
+    {t: '⑫ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')},
+    {t: '⑬ 先選類別，再選商家', h: () => `<div class="gScene">🍳 小明早上記帳：先點類別 <b>早餐</b>，再點 <b>商家／對象</b></div>` + gCap('清單只列出放在「早餐」分類的店家，按 <b>顯示全部</b> 可以看全部', '商家清單按 <b>⚙️ 管理</b> → 點店家，可以設定<b>主分類</b>和<b>也放在這些分類</b>（一間店可以同時在午餐、晚餐）')},
+    {t: '⑭ 付款方式設定', h: () => `<div class="gScene">🛒 小美在「小明超市」：現場買早餐用現金，Foodpanda 叫午餐用 LINE Pay（從玉山銀行扣款）</div>` + gCap('記帳首頁「常用紀錄」下面按 <b>💳 付款方式設定</b> → 新增', '選店家、消費方式、類別、付款帳戶；行動支付再選<b>實際從哪裡扣款</b>', '記一筆選了這間店，自動帶入；同一間店有好幾種組合時，先選的類別／消費方式會幫你挑，挑不出來就跳出讓你點', '同樣的「店家＋消費方式＋類別」只能有一種付款方式，設定兩種會跳出警告請你調整', '清單左邊是店家，按住店名或一列可以拖曳排序')}]},
   owe: {title: '🤝 欠款・代還款・部分還款 說明', steps: [
     {t: '① 欠款是怎麼算的', h: () => `<div class="gScene">🍱 晴天便當 $450：<b>阿哲先付</b>，三個人各吃 $150</div>` + gOwe('記好這筆帳之後', [['me', 'zhe', '150'], ['mei', 'zhe', '150']]) + gCap('每個人欠<b>先付錢的人</b>自己那一份', '阿哲自己那 $150 不用還', '首頁「未結清」和「對帳」都是照這些箭頭算的') + gNote('下面的例子都用這筆：小明是「我」')},
     {t: '② 代還款：幫別人一起還', h: () => `<div class="gScene">小明還錢給阿哲時，<b>順便幫小美也還了</b> $150</div>` + gOwe('代還款之前', [['me', 'zhe', '150'], ['mei', 'zhe', '150']]) + gThen('小明 幫 小美 還 阿哲 $150') + gOwe('代還款之後', [['me', 'zhe', '300', '含代 小美 還 $150'], ['mei', 'zhe', '0'], ['mei', 'me', '150', '小明代墊']], 'after') + gCap('小美<b>不欠阿哲</b>了', '小美改成<b>欠小明</b> $150', '每個人自己吃的金額不會變，只是欠的對象換了')},
@@ -10183,6 +10205,7 @@ function renderAcc() { if (window.__rep && window.__rep.length) { const L0 = win
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
   $('#accSub').textContent = `${Mo + 1}月・${mon.length} 筆`;
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
+    <button class="acTplBtn card" data-a="prules"><span class="acTplI">💳</span><span class="grow"><b>付款方式設定</b><small>${(DB.acc.prules || []).length ? `${new Set(DB.acc.prules.map(x => x.payee)).size} 間店・${DB.acc.prules.length} 種組合` : '選商家就自動帶入付款方式'}</small></span><span class="acDGo">打開 ›</span></button>
     <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in" data-a="inBk"><small>收入 ⓘ</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
     ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
@@ -10332,7 +10355,7 @@ function initAcc() {
     if (a === 'pm' || a === 'nm') { const d = new Date(Y, Mo + (a === 'pm' ? -1 : 1), 1); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = null; renderAcc(); }
     else if (a === 'ymY' || a === 'ymM') { const r = await ymPick(Y, Mo, a === 'ymY' ? 'y' : 'm'); if (r) { Acc.ym = r; Acc.day = null; renderAcc(); } }
     else if (a === 'allDays') { Acc.day = null; renderAcc(); }
-    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'outBk') accOutBreak(); else if (a === 'inBk') accInBreak(); });
+    else if (a === 'settleLog') accSettleLog(); else if (a === 'settleHist') accSettleHist(); else if (a === 'tpls') tplList(); else if (a === 'prules') prList(); else if (a === 'outBk') accOutBreak(); else if (a === 'inBk') accInBreak(); });
   $('#accABody').addEventListener('click', accAssetClick); $('#accEye').onclick = () => { buzz(15); Acc.showAmt = !Acc.showAmt; renderAccAsset(); };
   $('#accSBody').addEventListener('click', accStatClick);
 }
@@ -10427,18 +10450,18 @@ function payMigrate() { const A = DB.acc; A.pcats = A.pcats || []; A.iord = A.io
   const n0 = A.payees.length; A.payees = A.payees.filter(py => !py.dupe); if (ch || A.payees.length !== n0) saveAcc(); }
 /* 某個分類裡的所有項目（收藏地點＋自訂名稱），依自訂順序 */
 function payItems(g, hit) { const A = DB.acc, ord = (A.iord || {})[g || '_'] || [];
-  const seenN = new Set(), pl = (DB.places || []).filter(p => (g ? p.cat === g : !DB.cats.some(c => c.id === p.cat)) && (!hit || hit(p.name))).filter(p => { if (seenN.has(p.name)) return false; seenN.add(p.name); return true; }).map(p => ({k: 'p:' + p.id, n: p.name, pl: p}));
-  const py = A.payees.filter(x => (x.g || '') === (g || '') && (!hit || hit(x.n)) && !pl.some(z => z.n === x.n)).map(x => ({k: 'y:' + x.id, n: x.n, py: x}));
+  const seenN = new Set(), pl = (DB.places || []).filter(p => (g ? p.cat === g || (p.xcat || []).includes(g) : !DB.cats.some(c => c.id === p.cat)) && (!hit || hit(p.name))).filter(p => { if (seenN.has(p.name)) return false; seenN.add(p.name); return true; }).map(p => ({k: 'p:' + p.id, n: p.name, pl: p}));
+  const py = A.payees.filter(x => ((x.g || '') === (g || '') || (g && (x.g2 || []).includes(g))) && (!hit || hit(x.n)) && !pl.some(z => z.n === x.n)).map(x => ({k: 'y:' + x.id, n: x.n, py: x}));
   const all = pl.concat(py), ix = it => { const i = ord.indexOf(it.k); return i < 0 ? 1e4 + all.indexOf(it) : i; }; return all.sort((x, y) => ix(x) - ix(y)); }
 function payGroupSort(ids) { const A = DB.acc; A.gord = ids.slice(); const order = ids.map(id => DB.cats.find(c => c.id === id)).filter(Boolean), pos = DB.cats.map((c, i) => order.includes(c) ? i : -1).filter(i => i >= 0); pos.forEach((p, i) => { DB.cats[p] = order[i]; }); saveCats(); saveAcc(); }
 function payItemSort(g, keys) { const A = DB.acc; A.iord = A.iord || {}; A.iord[g || '_'] = keys.slice(); saveAcc();
   const pids = keys.filter(k => k[0] === 'p').map(k => k.slice(2)), pos = DB.places.map((x, i) => pids.includes(x.id) ? i : -1).filter(i => i >= 0), objs = pids.map(id => DB.places.find(x => x.id === id)); pos.forEach((p, i) => { DB.places[p] = objs[i]; });
   DB.places.forEach((p, i) => { if (p.ord !== i) { p.ord = i; savePlace(p); } }); }
-function payListHtml(q, cur, sub) {
-  const hit = q ? n => n.toLowerCase().includes(q) : null, F = S.pyFold = S.pyFold || {}, G = payGroups().concat([{id: '', name: '未分類', icon: '📍', color: '#7d6c57', shop: 1}]).map(g => Object.assign(g, {L: payItems(g.id, hit)})).filter(g => g.L.length || (!q && g.id));
+function payListHtml(q, cur, sub, only) {
+  const hit = q ? n => n.toLowerCase().includes(q) : null, F0 = S.pyFold = S.pyFold || {}, F = only && !q ? {} : F0, G = payGroups().concat([{id: '', name: '未分類', icon: '📍', color: '#7d6c57', shop: 1}]).filter(g => !only || q || g.id === only).map(g => Object.assign(g, {L: payItems(g.id, hit)})).filter(g => g.L.length || (!q && g.id));   /* only：先選了類別（早餐），只顯示同名分類裡的店家 */
   const allFold = G.length && G.every(g => F[g.id || '_']);
-  return {G, html: (G.length && !q ? `<div class="pyTop"><span class="small muted grow">按住 ☰ 拖曳分類、按住名稱拖曳排序</span><button class="btn sm" data-a="foldAll">${allFold ? '⊞ 全部展開' : '⊟ 全部收合'}</button></div>` : '')
-    + `<div class="pyCats">${G.map(g => { const k = g.id || '_', shut = !q && F[k]; return `<div class="pyCat ${shut ? 'shut' : ''}" data-g="${k}"><button class="pyCH" data-fold="${k}" style="--c:${g.color}">${q || !g.id ? '' : '<span class="grip"></span>'}<span>${esc(g.icon)}</span><b>${esc(g.name)}</b>${g.shop ? '' : '<span class="pyOnly">只用在記帳</span>'}${sub && g.id && !g.shop ? `<span class="pyEd" data-gedit="${g.id}">✎</span>` : ''}<em>${g.L.length}</em></button>${shut ? '' : `<div class="acPyG pyS">${g.L.map(it => `<button class="acPy ${it.n === cur ? 'on' : ''}" data-k="${it.k}">${esc(it.n)}${storeLoc(it.n) ? '<i class="pyLoc" title="已連結地圖">📍</i>' : ''}${sub && it.py ? '<i>✎</i>' : ''}</button>`).join('')}${g.L.length ? '' : `<button class="acPy new" data-addg="${g.id}">＋ 在這裡新增名稱</button>`}</div>`}</div>`; }).join('')}</div>`
+  return {G, html: (G.length && !q && !only ? `<div class="pyTop"><span class="small muted grow">按住 ☰ 拖曳分類、按住名稱拖曳排序</span><button class="btn sm" data-a="foldAll">${allFold ? '⊞ 全部展開' : '⊟ 全部收合'}</button></div>` : '')
+    + `<div class="pyCats">${G.map(g => { const k = g.id || '_', shut = !q && F[k]; return `<div class="pyCat ${shut ? 'shut' : ''}" data-g="${k}"><button class="pyCH" data-fold="${k}" style="--c:${g.color}">${q || !g.id || only ? '' : '<span class="grip"></span>'}<span>${esc(g.icon)}</span><b>${esc(g.name)}</b>${g.shop ? '' : '<span class="pyOnly">只用在記帳</span>'}${sub && g.id && !g.shop ? `<span class="pyEd" data-gedit="${g.id}">✎</span>` : ''}<em>${g.L.length}</em></button>${shut ? '' : `<div class="acPyG pyS">${g.L.map(it => `<button class="acPy ${it.n === cur ? 'on' : ''}" data-k="${it.k}">${esc(it.n)}${storeLoc(it.n) ? '<i class="pyLoc" title="已連結地圖">📍</i>' : ''}${sub && it.py ? '<i>✎</i>' : ''}</button>`).join('')}${g.L.length ? '' : `<button class="acPy new" data-addg="${g.id}">＋ 在這裡新增名稱</button>`}</div>`}</div>`; }).join('')}</div>`
     + (G.length ? '' : '<div class="empty">還沒有名稱，按「＋ 新增名稱」建立</div>')};
 }
 function payBindSort(root, scroller, redraw) {
@@ -10449,15 +10472,18 @@ function payFold(t, root, redraw) { const F = S.pyFold = S.pyFold || {};
   if (t.dataset.fold) { F[t.dataset.fold] = F[t.dataset.fold] ? 0 : 1; saveS(); redraw(); return true; }
   if (t.dataset.a === 'foldAll') { const ks = $$('.pyCat', root).map(e => e.dataset.g), all = ks.every(k => F[k]); ks.forEach(k => { F[k] = all ? 0 : 1; }); saveS(); redraw(); return true; } return false; }
 const payFromKey = (k, type) => { if (k[0] === 'p') { const P = DB.places.find(x => x.id === k.slice(2)); if (!P) return null; const gn = (DB.cats.find(c => c.id === P.cat) || {}).name || ''; return {n: P.name, cat: autoCat(gn, type), place: P.id}; } return DB.acc.payees.find(x => x.id === k.slice(2)) || null; };
-function pickPayee(type, cur) {
+function pickPayee(type, cur, cat) {
   payMigrate();
-  return new Promise(res => { let done = false, q = ''; const sh = sheet({title: '🏪 商家／對象', full: true, onClose() { if (!done) res(undefined); }});
+  /* 先選了類別（例如早餐）：只列出放在「早餐」分類的店家，按「顯示全部」可以看全部 */
+  const OG = payGroupForCat(type, cat), ogOk = OG && payItems(OG.id).length;
+  return new Promise(res => { let done = false, q = '', only = ogOk ? OG.id : ''; const sh = sheet({title: '🏪 商家／對象', full: true, onClose() { if (!done) res(undefined); }});
     sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.6rem"><input id="pyQ" type="search" placeholder="搜尋或直接輸入新名稱"></div><div class="pyBtns"><button class="btn sm" data-a="new">＋ 新增</button><button class="btn sm" data-a="none">不填</button><button class="btn sm" data-a="mng">⚙️ 管理</button><button class="btn sm" data-a="foldAll" id="pyFA">⊟ 收合</button></div><div id="pyL" class="pyPick"></div>`;
-    const draw = () => { const r = payListHtml(q, cur); $('#pyL', sh.body).innerHTML = `<div class="pyW">${q && !r.G.some(g => g.L.some(it => it.n.toLowerCase() === q)) ? `<button class="acPy new" data-add="1">＋ 新增「${esc($('#pyQ', sh.body).value.trim())}」</button>` : ''}${r.html}</div>`; if (!q) payBindSort($('.pyW', sh.body), sh.body, draw); const F = S.pyFold || {}, fa = $('#pyFA', sh.body), all = r.G.length && r.G.every(g => F[g.id || '_']); fa.textContent = all ? '⊞ 展開' : '⊟ 收合'; fa.style.visibility = q || !r.G.length ? 'hidden' : ''; };
+    const draw = () => { const r = payListHtml(q, cur, false, only); $('#pyL', sh.body).innerHTML = `${ogOk && !q ? `<div class="pyOnlyBar ${only ? 'on' : ''}"><span class="grow">${only ? `${esc(OG.icon)} 只顯示「<b>${esc(OG.name)}</b>」分類的店家` : '顯示全部分類的店家'}</span><button class="btn sm" data-a="onlyTog">${only ? '顯示全部' : `只看${esc(OG.name)}`}</button></div>` : ''}<div class="pyW">${q && !r.G.some(g => g.L.some(it => it.n.toLowerCase() === q)) ? `<button class="acPy new" data-add="1">＋ 新增「${esc($('#pyQ', sh.body).value.trim())}」</button>` : ''}${r.html}</div>`; if (!q && !only) payBindSort($('.pyW', sh.body), sh.body, draw); const F = S.pyFold || {}, fa = $('#pyFA', sh.body), all = r.G.length && r.G.every(g => F[g.id || '_']); fa.textContent = all ? '⊞ 展開' : '⊟ 收合'; fa.style.visibility = q || !r.G.length || only ? 'hidden' : ''; };
     draw(); $('#pyQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     const fin = v => { done = true; sh.close(); res(v); };
     sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
-      if (payFold(t, sh.body, draw)) return;
+      if (t.dataset.a === 'onlyTog') { only = only ? '' : OG.id; draw(); $('#pyL', sh.body).scrollTop = 0; return; }
+      if (!only && payFold(t, sh.body, draw)) return;
       if (t.dataset.k) { const v = payFromKey(t.dataset.k, type); if (v) fin(v); return; }
       if (t.dataset.a === 'none') { fin(null); return; }
       if (t.dataset.a === 'mng') { await managePayees(); draw(); return; }
@@ -10487,18 +10513,20 @@ function editPayee(type, p0) {
       sh.body.innerHTML = `<div class="field"><label>名稱</label><input id="pyN" value="${esc(p.n)}" placeholder="例如：台灣電力公司、好鄰居超市"></div>
         <div class="pyLocR card"><span class="grow">${lc ? `📍 <b>已連結地圖</b><small>${esc(lc.addr || '')}${lc.fav ? '・日日帳本地圖收藏' : ''}</small>` : '📌 <b>還沒有地圖位置</b><small>釘選後會出現在記帳的「地圖」分頁</small>'}</span>${lc && lc.fav ? '' : `<button class="btn sm" data-a="pin">📍 ${lc ? '更改' : '釘選'}</button>`}</div>
         <div class="lbl">放在哪個分類</div><div class="pgPick">${G.map(g => `<button data-g="${g.id}" class="${g.id === p.g ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}${g.shop ? '' : '<small>記帳</small>'}</button>`).join('')}<button data-a="newG" class="add">＋ 新分類</button></div>
+        <div class="lbl">也放在這些分類<small class="muted">（可以多選，選商家時這些分類裡也看得到）</small></div><div class="pgPick">${G.filter(g => g.id !== p.g).map(g => `<button data-g2="${g.id}" class="${(p.g2 || []).includes(g.id) ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}${g.shop ? '' : '<small>記帳</small>'}</button>`).join('')}</div>
         <div class="small muted" style="margin:-.2rem 0 .8rem">${gs ? '🛒 這個分類是收藏地點的分類，購物分帳「選擇店家」時也看得到這個名稱。' : '📒 只用在記帳，不會出現在購物分帳。'}</div>
         <div class="lbl">記帳時自動帶入的類別</div><div class="acType"><button data-ty="out" class="${ty === 'out' ? 'on' : ''}">支出</button><button data-ty="in" class="${ty === 'in' ? 'on' : ''}">收入</button></div>${catPickerHtml(ty, p.cat, openP)}`; };
     draw();
     sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8); p.n = $('#pyN', sh.body).value.trim();
-      if (t.dataset.g != null) { p.g = t.dataset.g; if (!p.cat) { const gn = (payGroups().find(g => g.id === p.g) || {}).name; p.cat = autoCat(gn, ty) || p.cat; } draw(); }
+      if (t.dataset.g2) { const L2 = p.g2 = (p.g2 || []).slice(), i = L2.indexOf(t.dataset.g2); if (i >= 0) L2.splice(i, 1); else L2.push(t.dataset.g2); if (!L2.length) delete p.g2; draw(); }
+      else if (t.dataset.g != null) { p.g = t.dataset.g; if (p.g2) { p.g2 = p.g2.filter(x => x !== p.g); if (!p.g2.length) delete p.g2; } if (!p.cat) { const gn = (payGroups().find(g => g.id === p.g) || {}).name; p.cat = autoCat(gn, ty) || p.cat; } draw(); }
       else if (t.dataset.a === 'newG') { const id = await newPayGroup(); if (id) { p.g = id; draw(); } }
       else if (t.dataset.a === 'pin') { if (!p.n) { toast('請先輸入名稱'); return; } if (await accPinStore(p.n)) draw(); }
       else if (t.dataset.ty) { ty = t.dataset.ty; openP = ''; draw(); } else if (t.dataset.par) { openP = t.dataset.par; draw(); } else if (t.dataset.cat) { p.cat = t.dataset.cat; draw(); } });
     sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; p.n = $('#pyN', sh.body).value.trim();
       if (b.dataset.a === 'del') { if (!await ask(`刪除「${p.n}」？`, '刪除', true)) return; DB.acc.payees = DB.acc.payees.filter(x => x.id !== p.id); saveAcc(); done = true; sh.close(); res(null); return; }
       if (!p.n) { toast('請輸入名稱'); return; } const i = DB.acc.payees.findIndex(x => x.id === p.id), oldN = i >= 0 ? DB.acc.payees[i].n : ''; if (i >= 0) DB.acc.payees[i] = p; else DB.acc.payees.push(p); saveAcc(); done = true; sh.close();
-      if (oldN && oldN !== p.n && !isShopG(p.g) && (DB.acc.pcats || []).some(c => c.id === p.g)) { DB.acc.recs.forEach(r => { if (r.payee === oldN) r.payee = p.n; }); DB.acc.tpls.forEach(t => { if (t.payee === oldN) t.payee = p.n; }); if (DB.acc.locs && DB.acc.locs[oldN]) { DB.acc.locs[p.n] = DB.acc.locs[oldN]; delete DB.acc.locs[oldN]; } saveAcc(); }
+      if (oldN && oldN !== p.n && !isShopG(p.g) && (DB.acc.pcats || []).some(c => c.id === p.g)) { DB.acc.recs.forEach(r => { if (r.payee === oldN) r.payee = p.n; }); DB.acc.tpls.forEach(t => { if (t.payee === oldN) t.payee = p.n; }); (DB.acc.prules || []).forEach(x => { if (x.payee === oldN) x.payee = p.n; }); if (DB.acc.locs && DB.acc.locs[oldN]) { DB.acc.locs[p.n] = DB.acc.locs[oldN]; delete DB.acc.locs[oldN]; } saveAcc(); }
       else if (oldN && oldN !== p.n) { const newN = p.n; p.n = oldN; await renameStoreAsk(oldN, newN); p.n = newN; saveAcc(); }
       res(p); }; });
 }
@@ -10609,6 +10637,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
     if (!r.d) r.d = Acc.day || ymd(now); if (!r.t) r.t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
     r.imgs = r.imgs || []; if (!r.cat && (r.type === 'out' || r.type === 'in')) r.cat = firstCat(r.type);
     let expr = r.amt ? String(r.amt) : '', openP = '', mode = (r.split || []).length && r.split.some((s, i, A) => Math.abs(s.amt - A[0].amt) > 0.011) ? 'custom' : 'even', saved = false;
+    let catOn = !!r0 || !!(preset && preset.cat), wayOn = !!r.way;   /* 這次有沒有自己選過類別／消費方式（選商家時用來篩選） */
     let who = (r.split || []).map(s => s.p), custom = {}; (r.split || []).forEach(s => { custom[s.p] = s.amt; });
     const sh = sheet({title: TPL ? (isNew ? '⭐ 新增常用紀錄' : '⭐ 編輯常用紀錄') : isNew ? '📒 記一筆' : '📒 編輯記帳', full: true, foot: TPL ? `<div class="tplFoot ${isNew ? 'new' : ''}">${isNew ? '' : '<button class="btn danger" data-a="del">🗑 刪除</button><button class="btn" data-a="saveAs">＋ 另存常用</button>'}<button class="btn pri" data-a="ok">✓ ${isNew ? '儲存常用紀錄' : '儲存'}</button></div>` : `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn" data-a="tpl" style="flex:0 0 auto">⭐ 存成常用</button><button class="btn pri" data-a="ok">儲存</button>`, onClose() { if (!saved) res(null); }});
     const evalX = e2 => { try { const s2 = String(e2).replace(/×/g, '*').replace(/÷/g, '/').replace(/[^\d.+\-*/]/g, '').replace(/[+\-*/.]+$/, ''); if (!s2) return 0; const v = Function('"use strict";return (' + s2 + ')')(); return isFinite(v) ? r2(v) : 0; } catch (e) { return 0; } };
@@ -10669,8 +10698,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.unst) { if (!await ask(`把這筆改回和 ${aWho(d.unst).name} 未結清？那次結清的還款金額會跟著減少。`, '改回未結清')) return; const db = DB.acc.recs.find(x => x.id === r.id); if (db) unsettleRec(db, d.unst); delete r.settled[d.unst]; r.settled = Object.assign({}, r.settled); renderAcc(); toast('已改回未結清'); draw(); return; }
       if (d.ty) { if (r.type !== d.ty) { r.type = d.ty; openP = ''; if (d.ty === 'out' || d.ty === 'in') r.cat = firstCat(d.ty); if (d.ty === 'loan' && !r.dir) r.dir = 'lend'; } draw(); return; }
       if (d.ldir) { r.dir = d.ldir; draw(); return; } if (d.lp) { r.lp = d.lp; draw(); return; }
-      if (d.par) { openP = d.par; const P = DB.acc.cats[r.type].find(p => p.id === d.par); if (P && !(P.subs || []).length) r.cat = P.id; draw(); return; }
-      if (d.cat) { r.cat = d.cat; draw(); return; }
+      if (d.par) { openP = d.par; const P = DB.acc.cats[r.type].find(p => p.id === d.par); if (P && !(P.subs || []).length) { r.cat = P.id; catOn = true; if (!TPL) prOnChange(r); } draw(); return; }
+      if (d.cat) { r.cat = d.cat; catOn = true; if (!TPL) prOnChange(r); draw(); return; }
       if (d.kind && !d.a) { acctPickerHtml.k[d.key] = d.kind; const L = DB.acc.accts.filter(x => x.kind === d.kind); r[d.key] = L.length === 1 ? L[0].id : (L.some(x => x.id === r[d.key]) ? r[d.key] : ''); if (!L.length) { const a = await newAcct(d.kind); if (a) r[d.key] = a.id; } draw(); return; }
       if (d.acct) { r[d.key] = d.acct; const ac = accAcct(d.acct); if (ac && ac.kind === 'pay') r[d.key === 'to' ? 'fund2' : 'fund'] = ac.fund || ''; draw(); return; }
       if (d.fund) { r[d.fk] = d.fund; draw(); return; }
@@ -10684,7 +10713,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (a === 'date') { const k = await datePick(r.d); if (k) { r.d = k; draw(); } }
       else if (a === 'time') { const v = await timePick(r.t); if (v) { r.t = v; draw(); } }
       else if (a === 'pinP') { if (await accPinStore(r.payee)) draw(); }
-      else if (a === 'payee') { const p = await pickPayee(r.type, r.payee); if (p === undefined) return; r.payee = p ? p.n : ''; if (p && p.cat && catFind(r.type, p.cat).p) r.cat = p.cat; openP = ''; draw(); }
+      else if (a === 'payee') { const p = await pickPayee(r.type, r.payee, catOn ? r.cat : ''); if (p === undefined) return; r.payee = p ? p.n : ''; const c0 = r.cat; if (p && p.cat && catFind(r.type, p.cat).p && !catOn) r.cat = p.cat; openP = '';
+        if (!TPL && p && await prOnPayee(r, wayOn, catOn)) { catOn = true; wayOn = true; } else if (catOn) r.cat = c0; draw(); }   /* 先選了類別就不被商家預設類別蓋掉；有付款方式設定就整組帶入 */
       else if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { r[d.key] = ac.id; draw(); } }
       else if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(r[d.key])) r[d.key] = DB.acc.accts[DB.acc.accts.length - 1].id; if (r[d.key] && !accAcct(r[d.key])) r[d.key] = ''; draw(); }
       else if (a === 'rmEdit') { keep(); const v = await remindEdit(r); if (v) { if (v.off) delete r.rm; else r.rm = v; } draw(); }
@@ -10701,7 +10731,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         if (jj && jj.sal) { r.imgs = (r.imgs || []).concat(im); r.type = 'in'; r.note = salNote(jj); if (jj.store) r.payee = jj.store; const c = salCat(); if (c) r.cat = c; expr = String(jj.sal.net || ''); draw(); toast('✅ 讀到薪資單，已用薪資模板整理'); return; }   /* 薪資單 */
         if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); return; }   /* 水費、電費、電話費帳單 */
         await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
-      else if (a === 'way') { r.way = t.dataset.w; if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
+      else if (a === 'way') { r.way = t.dataset.w; wayOn = true; if (!TPL) prOnChange(r); if (r.bill) { r.bill.way = r.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + r.way); } draw(); }
       else if (a === 'wayAdd') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; const v = await wayManage(); if (WAY_REN[r.way]) r.way = WAY_REN[r.way]; if (v) r.way = v; if (r.bill && r.way) r.bill.way = r.way; draw(); }
       else if (a === 'billEd') { const b = r.bill ? JSON.parse(JSON.stringify(r.bill)) : {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: []};
         b.pname = r.payee || b.pname; b.way = r.way || b.way || ''; b.time = r.t || b.time; b.total = ''; window.__carCtx = !TPL && r.car && carGet(r.car.id) && carCatKind(r) ? {sh, k: carGet(r.car.id).k, mt: r.car.k !== 'fuel' ? r.car.k : ''} : null;   /* 店家、消費方式、時間都用外面記一筆的 */
@@ -11360,7 +11390,7 @@ async function renameStoreAll(oldN, newN, opt = {}) {
   const S2 = DB.scfg.sellers || {}; Object.keys(S2).forEach(id => { if (S2[id] === oldN) S2[id] = newN; });
   invList().forEach(v => { if (v.seller === oldN || (!v.seller && S2[v.sellerId] === newN)) { v.seller = newN; n++; } }); saveInvs();
   const custom = (DB.mcfg && DB.mcfg.custom) || []; custom.forEach(x => { if (x.pname === oldN) x.pname = newN; }); saveMcfg();
-  if (DB.acc && !pc) { const A = DB.acc; A.recs.forEach(r => { if (r.payee === oldN) { r.payee = newN; n++; } }); A.tpls.forEach(t => { if (t.payee === oldN) t.payee = newN; });
+  if (DB.acc && !pc) { const A = DB.acc; A.recs.forEach(r => { if (r.payee === oldN) { r.payee = newN; n++; } }); A.tpls.forEach(t => { if (t.payee === oldN) t.payee = newN; }); (A.prules || []).forEach(x => { if (x.payee === oldN) x.payee = newN; });
     A.payees.forEach(y => { if (y.n === oldN) y.n = newN; }); if (A.locs && A.locs[oldN]) { A.locs[newN] = A.locs[newN] || A.locs[oldN]; delete A.locs[oldN]; } saveAcc(); }
   const al = DB.scfg.alias = DB.scfg.alias || {}; Object.keys(al).forEach(k => { if (al[k] === oldN) al[k] = newN; }); al[oldN] = newN; delete al[newN]; saveScfg();
   invChanged && invChanged(); return n; }
@@ -11459,12 +11489,12 @@ function editCatTree(ty, done) {
 function managePayees() {
   payMigrate();
   return new Promise(res => { const sh = sheet({title: '🏪 商家／對象名稱', full: true, foot: '<button class="btn" data-a="newG">＋ 新分類</button><button class="btn pri" data-a="add">＋ 新增名稱</button>', onClose() { res(); }});
-    const draw = () => { const r = payListHtml('', '', true); sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">收藏的店家和自訂名稱在同一份清單；點自訂名稱可以編輯，點分類名稱可以收合。收藏地點要在地圖或收藏頁編輯。</div><div class="pyW">${r.html}</div>`; payBindSort($('.pyW', sh.body), sh.body, draw); };
+    const draw = () => { const r = payListHtml('', '', true); sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">收藏的店家和自訂名稱在同一份清單；點店家或名稱可以設定放在哪些分類（一間店可以同時放在午餐、晚餐…），點分類名稱可以收合。</div><div class="pyW">${r.html}</div>`; payBindSort($('.pyW', sh.body), sh.body, draw); };
     draw(); sh.body.onclick = async e => { const ge = e.target.closest('[data-gedit]'); if (ge) { e.stopPropagation(); buzz(8); await editPayGroup(ge.dataset.gedit); draw(); return; }
       const t = e.target.closest('button'); if (!t) return; buzz(8); if (payFold(t, sh.body, draw)) return;
       if (t.dataset.k && t.dataset.k[0] === 'y') { const p = DB.acc.payees.find(x => x.id === t.dataset.k.slice(2)); await editPayee(catFind('in', p.cat).p && !catFind('out', p.cat).p ? 'in' : 'out', p); draw(); }
       else if (t.dataset.addg) { await editPayee('out', {n: '', g: t.dataset.addg}); draw(); }
-      else if (t.dataset.k) { const pl = (DB.places || []).find(x => x.id === t.dataset.k.replace(/^p:?/, '')); if (pl) accMapFocus(pl.name); } };
+      else if (t.dataset.k) { const pl = (DB.places || []).find(x => x.id === t.dataset.k.replace(/^p:?/, '')); if (pl) { await placeCatEdit(pl); if (!sh.closed) draw(); } } };
     sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
       if (b.dataset.a === 'newG') { const id = await newPayGroup(); draw(); if (id) { const el = $(`.pyCat[data-g="${id}"]`, sh.body); if (el) { el.scrollIntoView({block: 'center', behavior: 'smooth'}); el.classList.add('flash'); toast('✅ 已新增分類'); } } return; }
       await editPayee('out', {n: ''}); draw(); }; });
@@ -13064,6 +13094,131 @@ function fixZuoBei() { if (DB.scfg.fixZB) return; let n = 0;
     nt('A 套餐：蘑菇麵或黑胡椒麵＋雞塊或小菜＋蛋＋20 元飲料'); nt('B 套餐：蘿蔔糕＋熱狗蛋＋20 元飲品'); nt('C 套餐：肉燥飯＋雞塊或小菜＋蛋＋20 元飲料'); nt('意麵和疙瘩不可搭套餐；補差價可換其他麵類和飲料');
     const at = p.menu.findIndex(r => /套餐/.test(r.c || '')); p.menu = p.menu.filter(r => !/套餐/.test(r.c || '')); p.menu.splice(at < 0 ? p.menu.length : Math.min(at, p.menu.length), 0, ...R); savePlace(p); n++; });
   DB.scfg.fixZB = 1; saveScfg(); if (n) setTimeout(() => toast('✅ 已修正坐唄早餐店的 A／B／C 套餐（可以選主餐、雞塊或小菜、飲料）', 4500), 2500); }
+
+/* ---------- 付款方式設定（v4.00） ----------
+   先設定好「店家＋消費方式＋類別 → 付款帳戶（行動支付再加實際扣款帳戶）」，
+   記一筆選了商家就自動帶入；同一間店可以有很多種組合，
+   但同樣的「店家＋消費方式＋類別」只能有一種付款方式（不然會不知道要用哪一種）。
+   DB.acc.prules = [{id, payee, way, cat, acct, fund}]，陣列順序就是清單順序（可拖曳） */
+const prRules = () => (DB.acc.prules = DB.acc.prules || []);
+const prKey = x => [x.payee, x.way, x.cat].join('\u0001');
+/* 帳戶顯示：行動支付另外標出實際扣款的帳戶 */
+const prPayTxt = x => { const a = accAcct(x.acct); if (!a) return '⚠️ 帳戶已刪除'; const f = a.kind === 'pay' ? accAcct(x.fund || a.fund) : null; return a.n + (f ? ` → ${f.n}` : ''); };
+const prCatTxt = x => { const f = catFind('out', x.cat); return f.s ? f.s.n : f.p ? f.p.n : '⚠️ 類別已刪除'; };
+const prCatIco = x => { const f = catFind('out', x.cat); return (f.s && f.s.i) || (f.p && f.p.i) || '🏷️'; };
+/* 和其他設定打架：同樣的店家＋消費方式＋類別，付款帳戶或扣款帳戶不一樣 */
+const prClash = (x, L = prRules()) => L.filter(y => y !== x && y.id !== x.id && prKey(y) === prKey(x));
+const prDiff = (x, y) => x.acct !== y.acct || (x.fund || '') !== (y.fund || '');
+/* 店家在哪些收藏／記帳分類（顯示在清單上，方便對照） */
+function prStoreGroups(n) { const G = payGroups(), out = [];
+  (DB.places || []).filter(p => p.name === n).forEach(p => [p.cat].concat(p.xcat || []).forEach(id => { const g = G.find(z => z.id === id); if (g && !out.includes(g)) out.push(g); }));
+  DB.acc.payees.filter(y => y.n === n).forEach(y => [y.g].concat(y.g2 || []).forEach(id => { const g = G.find(z => z.id === id); if (g && !out.includes(g)) out.push(g); }));
+  return out; }
+/* 記帳的類別（早餐）→ 同名的商家分類（早餐）；找不到同名就找名稱互相包含的（飲料 ↔ 飲料店） */
+function payGroupForCat(type, cat) { if (!cat) return null; const f = catFind(type, cat), G = payGroups(), nm = [f.s && f.s.n, f.p && f.p.n].filter(Boolean);
+  for (const n of nm) { const g = G.find(z => z.name === n); if (g) return g; }
+  for (const n of nm) { if ([...n].length < 2) continue; const g = G.find(z => [...z.name].length >= 2 && (z.name.includes(n) || n.includes(z.name))); if (g) return g; }
+  return null; }
+/* 記一筆：這次可以套用的設定 */
+function prCands(payee, way, cat, wayOn, catOn) { let L = prRules().filter(x => x.payee === payee && accAcct(x.acct)); if (!L.length) return [];
+  const by = (k, v) => { const M = L.filter(x => x[k] === v); if (M.length) L = M; };
+  if (catOn && cat) by('cat', cat); if (wayOn && way) by('way', way); return L; }
+function prApply(r, x) { r.way = x.way; if (r.bill) { r.bill.way = x.way; if (r.note) r.note = r.note.replace(/🛒 (購物|消費)方式：.*/, '🛒 消費方式：' + x.way); }
+  if (catFind('out', x.cat).p) r.cat = x.cat; r.acct = x.acct; const a = accAcct(x.acct); if (a && a.kind === 'pay') r.fund = x.fund || a.fund || ''; else delete r.fund; }
+/* 同一間店有好幾種組合、這次又看不出是哪一種：讓你點一下選 */
+function prChoose(L, payee) { return new Promise(res => { let done = false; const sh = sheet({title: `💳 ${payee}`, onClose() { if (!done) res(null); }});
+  sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">這間店有 ${L.length} 種付款方式設定，這次是哪一種？</div><div class="prPick">${L.map((x, i) => `<button class="card" data-i="${i}"><span class="prPW">${wayIcon(x.way)} ${esc(x.way)}</span><span class="prPC">${esc(prCatIco(x))} ${esc(prCatTxt(x))}</span><b>${esc(prPayTxt(x))}</b></button>`).join('')}</div>`;
+  sh.body.onclick = e => { const b = e.target.closest('[data-i]'); if (!b) return; buzz(10); done = true; sh.close(); res(L[+b.dataset.i]); }; }); }
+/* 記一筆選完商家：有設定就帶入 */
+async function prOnPayee(r, wayOn, catOn) { if (r.type !== 'out' || !r.payee) return false; const L = prCands(r.payee, r.way, r.cat, wayOn, catOn); if (!L.length) return false;
+  const ex = L.find(x => x.way === r.way && x.cat === r.cat), x = L.length === 1 ? L[0] : ex || await prChoose(L, r.payee); if (!x) return false;
+  prApply(r, x); toast(`💳 已帶入：${x.way}・${prCatTxt(x)}・${prPayTxt(x)}`, 2600); return true; }
+/* 記一筆改了消費方式或類別：剛好有一樣的組合就換成那個付款帳戶 */
+function prOnChange(r) { if (r.type !== 'out' || !r.payee) return; const x = prRules().find(y => y.payee === r.payee && y.way === r.way && y.cat === r.cat && accAcct(y.acct)); if (!x || (x.acct === r.acct && (x.fund || '') === (r.fund || ''))) return;
+  r.acct = x.acct; const a = accAcct(x.acct); if (a && a.kind === 'pay') r.fund = x.fund || a.fund || ''; else delete r.fund; toast(`💳 付款帳戶改成 ${prPayTxt(x)}`, 2200); }
+
+/* ---------- 清單：店家在最左邊，右邊是每一種組合（消費方式・類別・付款方式）；按住拖曳排序 ---------- */
+function prList() {
+  const sh = sheet({title: '💳 付款方式設定', full: true, foot: '<button class="btn pri" data-a="new">＋ 新增付款方式設定</button>'});
+  const groups = () => { const G = []; prRules().forEach(x => { let g = G.find(z => z.n === x.payee); if (!g) G.push(g = {n: x.payee, L: []}); g.L.push(x); }); return G; };
+  const draw = () => { const G = groups(), top = sh.body.scrollTop;
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">記一筆選了商家，會自動帶入這裡設定的消費方式、類別和付款帳戶。同一間店可以設定好幾種組合，但同樣的「店家＋消費方式＋類別」只能有一種付款方式。按住店名或一列拖曳排序。</div>
+      ${G.length ? `<div class="prHd"><span>店家</span><span class="prHdR"><span>消費方式</span><span>類別</span><span>付款方式</span></span></div><div class="prL">${G.map(g => { const gs = prStoreGroups(g.n);
+        return `<div class="prG card" data-n="${esc(g.n)}"><div class="prS"><b>${esc(g.n)}</b>${gs.length ? `<span class="prTags">${gs.map(z => `<i style="--c:${z.color}">${esc(z.icon)} ${esc(z.name)}</i>`).join('')}</span>` : ''}<button class="prAdd" data-addn="${esc(g.n)}">＋ 組合</button></div>
+          <div class="prRows">${g.L.map(x => { const bad = prClash(x).some(y => prDiff(x, y)) || !accAcct(x.acct) || !catFind('out', x.cat).p; return `<button class="prR ${bad ? 'bad' : ''}" data-id="${x.id}"><span>${esc(x.way)}</span><span>${esc(prCatTxt(x))}</span><span><b>${esc(prPayTxt(x))}</b>${bad ? '<em>⚠️ 需要調整</em>' : ''}</span></button>`; }).join('')}</div></div>`; }).join('')}</div>`
+      : '<div class="empty"><span class="big">💳</span>還沒有付款方式設定<br><span class="small">例如：大全聯・現場消費・早餐 → 現金<br>按下面「＋ 新增付款方式設定」開始</span></div>'}`;
+    sh.body.scrollTop = top;
+    const L = $('.prL', sh.body); if (!L) return;
+    /* 店家整組拖曳（按住左邊店名）；同一間店裡的組合拖曳（按住那一列） */
+    sortable(L, {item: '.prG', handle: '.prS', handleOnly: true, scroller: sh.body, onSort(f, t) { const G2 = groups(), mv = G2.splice(f, 1)[0]; G2.splice(t, 0, mv); DB.acc.prules = [].concat(...G2.map(g => g.L)); saveAcc(); draw(); }});
+    sortable(L, {item: '.prR', scope: '.prRows', scroller: sh.body, onSort(f, t, scope) { const n = scope.closest('.prG').dataset.n, G2 = groups(), g = G2.find(z => z.n === n); if (!g) return; const mv = g.L.splice(f, 1)[0]; g.L.splice(t, 0, mv); DB.acc.prules = [].concat(...G2.map(z => z.L)); saveAcc(); draw(); }});
+  };
+  draw();
+  sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
+    if (t.dataset.addn) { await prEdit({payee: t.dataset.addn}); draw(); return; }
+    if (t.dataset.id) { const x = prRules().find(y => y.id === t.dataset.id); if (x) { await prEdit(x); draw(); } } });
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a]')) return; buzz(10); await prEdit({}); draw(); };
+}
+/* ---------- 新增／編輯一種組合 ---------- */
+function prEdit(x0) {
+  return new Promise(res => { const isNew = !x0.id, x = Object.assign({id: 'pr' + uid(), payee: '', way: '', cat: '', acct: '', fund: ''}, x0); let openP = '', done = false;
+    if (isNew && !x.way) x.way = (DB.scfg.ways || SHOP_WAYS)[0] || '';
+    if (isNew && x.payee) { const last = prRules().filter(y => y.payee === x.payee).pop(); if (last) { x.acct = last.acct; x.fund = last.fund || ''; } }   /* 同一間店通常付款方式一樣，先帶上一組的 */
+    const sh = sheet({title: isNew ? '💳 新增付款方式設定' : '💳 編輯付款方式設定', full: true, foot: `${isNew ? '' : '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>'}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { if (!done) res(null); }});
+    const draw = () => { const top = sh.body.scrollTop, gs = x.payee ? prStoreGroups(x.payee) : [];
+      sh.body.innerHTML = `<div class="lbl">商家<span class="req">必選</span></div><button class="acPayee" data-a="payee">${x.payee ? `<b>${esc(x.payee)}</b>` : '<span class="muted">選擇店家</span>'}<i>›</i></button>${gs.length ? `<div class="prTags" style="margin:.35rem 0 0">${gs.map(z => `<i style="--c:${z.color}">${esc(z.icon)} ${esc(z.name)}</i>`).join('')}</div>` : ''}
+        <div class="acWay" style="margin-top:.8rem">${wayBox(x.way)}</div>
+        <div class="lbl">類別<span class="req">必選</span></div>${catPickerHtml('out', x.cat, openP)}
+        <div class="lbl">付款方式（付款帳戶）<span class="req">必選</span></div>${acctPickerHtml(x.acct, 'acct', x.fund)}
+        ${(() => { const C = x.payee && x.way && x.cat ? prClash(x) : [], bad = C.filter(y => prDiff(x, y)); return bad.length ? `<div class="blWarn">⚠️ 這間店「${esc(x.way)}・${esc(prCatTxt(x))}」已經設定成 ${bad.map(y => esc(prPayTxt(y))).join('、')}，同樣的組合不能有兩種付款方式</div>` : ''; })()}`;
+      sh.body.scrollTop = top; };
+    draw();
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8); const d = t.dataset, a = d.a;
+      if (a === 'payee') { const p = await pickPayee('out', x.payee, x.cat); if (p) { x.payee = p.n; if (isNew && !x.acct) { const last = prRules().filter(y => y.payee === x.payee).pop(); if (last) { x.acct = last.acct; x.fund = last.fund || ''; } } if (!x.cat && p.cat && catFind('out', p.cat).p) x.cat = p.cat; } draw(); return; }
+      if (a === 'way') { x.way = d.w; draw(); return; }
+      if (a === 'wayAdd') { const v = await wayManage(); if (WAY_REN[x.way]) x.way = WAY_REN[x.way]; if (v) x.way = v; draw(); return; }
+      if (d.par) { openP = d.par; const P = DB.acc.cats.out.find(p => p.id === d.par); if (P && !(P.subs || []).length) x.cat = P.id; draw(); return; }
+      if (d.cat) { x.cat = d.cat; draw(); return; }
+      if (a === 'parMng') { await catParManage('out'); if (!DB.acc.cats.out.some(p => p.id === openP)) openP = ''; draw(); return; }
+      if (a === 'catMng') { await catSubManage('out', d.p); openP = d.p; draw(); return; }
+      if (d.kind && !a) { acctPickerHtml.k.acct = d.kind; const L = DB.acc.accts.filter(z => z.kind === d.kind); x.acct = L.length === 1 ? L[0].id : (L.some(z => z.id === x.acct) ? x.acct : ''); if (!L.length) { const ac = await newAcct(d.kind); if (ac) x.acct = ac.id; } const ac2 = accAcct(x.acct); x.fund = ac2 && ac2.kind === 'pay' ? ac2.fund || '' : ''; draw(); return; }
+      if (d.acct) { x.acct = d.acct; const ac = accAcct(d.acct); x.fund = ac && ac.kind === 'pay' ? ac.fund || '' : ''; draw(); return; }
+      if (d.fund) { x.fund = d.fund; draw(); return; }
+      if (a === 'acctMng') { const n0 = DB.acc.accts.length; await acctKindManage(d.kind); if (DB.acc.accts.length > n0 && !accAcct(x.acct)) x.acct = DB.acc.accts[DB.acc.accts.length - 1].id; if (x.acct && !accAcct(x.acct)) x.acct = ''; draw(); return; }
+      if (a === 'addAcct') { const ac = await newAcct(d.kind); if (ac) { x.acct = ac.id; draw(); } } });
+    sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+      if (b.dataset.a === 'del') { if (!await ask(`刪除「${x.payee}・${x.way}・${prCatTxt(x)}」這個付款方式設定？`, '刪除', true)) return; DB.acc.prules = prRules().filter(y => y.id !== x.id); saveAcc(); done = true; sh.close(); res(null); return; }
+      if (!x.payee) { toast('請選擇商家'); return; } if (!x.way) { toast('請選擇消費方式'); return; } if (!catFind('out', x.cat).p) { toast('請選擇類別'); return; }
+      const ac = accAcct(x.acct); if (!ac) { toast('請選擇付款帳戶'); return; } if (ac.kind === 'pay' && !accAcct(x.fund)) { toast('行動支付請選「實際從哪裡扣款」'); return; } if (ac.kind !== 'pay') x.fund = '';
+      const C = prClash(x), bad = C.filter(y => prDiff(x, y));
+      if (bad.length) { await alertBox(`「${x.payee}・${x.way}・${prCatTxt(x)}」已經設定成「${bad.map(prPayTxt).join('」「')}」，現在又設定成「${prPayTxt(x)}」。\n\n同樣的店家、消費方式、類別有兩種付款方式，記帳時會不知道實際要使用哪一種付款方式，請重新調整（改消費方式或類別，或把舊的那一組刪掉）。`); return; }
+      if (C.length) { await alertBox(`已經有一模一樣的設定：「${x.payee}・${x.way}・${prCatTxt(x)} → ${prPayTxt(x)}」，不用再新增。`); return; }
+      const L = prRules(), i = L.findIndex(y => y.id === x.id);
+      if (i >= 0) L[i] = x; else { const j = L.map(y => y.payee).lastIndexOf(x.payee); if (j >= 0) L.splice(j + 1, 0, x); else L.push(x); }   /* 新組合放在同一間店的最後面 */
+      saveAcc(); done = true; sh.close(); toast('💳 已儲存付款方式設定'); res(x); };
+  });
+}
+
+/* ---------- 商家／對象管理：收藏店家可以設定放在哪些分類 ----------
+   主分類：地圖、收藏頁用的那一個（只能一個）；也出現在：記帳選商家時多放在其他分類（可多選，例如午餐、晚餐都放） */
+function placeCatEdit(pl) {
+  return new Promise(res => { let main = pl.cat || '', xs = (pl.xcat || []).slice(), done = false;
+    const sh = sheet({title: `🏪 ${pl.name}`, full: true, foot: '<button class="btn" data-a="map" style="flex:0 0 auto">📍 地圖</button><button class="btn pri" data-a="ok">儲存</button>', onClose() { if (!done) res(false); }});
+    const draw = () => { const G = payGroups(), shopG = G.filter(g => g.shop);
+      sh.body.innerHTML = `<div class="lbl">主分類<small class="muted">（地圖、收藏頁顯示在這個分類）</small></div><div class="pgPick">${shopG.map(g => `<button data-main="${g.id}" class="${g.id === main ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}</button>`).join('')}</div>
+        <div class="lbl" style="margin-top:.9rem">也放在這些分類<small class="muted">（可以多選，記帳選商家時這些分類裡也看得到）</small></div><div class="pgPick">${G.filter(g => g.id !== main).map(g => `<button data-x="${g.id}" class="${xs.includes(g.id) ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}${g.shop ? '' : '<small>記帳</small>'}</button>`).join('')}<button data-a="newG" class="add">＋ 新分類</button></div>
+        <div class="small muted" style="margin-top:.8rem">例如「小明麵店」主分類放「午餐」，再勾「晚餐」：記帳先選「晚餐」再選商家時，也會看到這間店。</div>`; };
+    draw();
+    sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
+      if (t.dataset.main) { main = t.dataset.main; xs = xs.filter(id => id !== main); draw(); }
+      else if (t.dataset.x) { const i = xs.indexOf(t.dataset.x); if (i >= 0) xs.splice(i, 1); else xs.push(t.dataset.x); draw(); }
+      else if (t.dataset.a === 'newG') { const id = await newPayGroup(); if (id) { if (isShopG(id) && !main) main = id; else xs.push(id); } draw(); } });
+    sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
+      if (b.dataset.a === 'map') { done = true; sh.close(); res(false); accMapFocus(pl.name); return; }
+      const ch = pl.cat !== main; pl.cat = main; xs = xs.filter(id => id !== main && payGroups().some(g => g.id === id)); if (xs.length) pl.xcat = xs; else delete pl.xcat; await savePlace(pl);
+      done = true; sh.close(); if (ch) { try { renderFav(); } catch (er) {} } toast('✅ 已更新分類'); res(true); };
+  });
+}
 
 /* ---------- 啟動 ---------- */
 (async function main() {
