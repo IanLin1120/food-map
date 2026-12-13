@@ -515,15 +515,12 @@ function pickItems(b, d) {
     draw(); sh.body.onchange = e => { const c = e.target.closest('[data-id]'); if (!c) return; if (c.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); $('#piT', sh.foot).innerHTML = sel.size ? `勾選 ${sel.size} 項，每項折 ${money(d.amt / sel.size)}` : '還沒勾選'; };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; done = true; sh.close(); res(b.items.filter(x => sel.has(x.id)).map(x => x.id)); }; });
 }
-/* ---------- 品名建議：輸入品名時，從以前所有的品項（記帳明細、發票、點餐、購物清單）找最接近的 ---------- */
+/* ---------- 品名建議：輸入品名時，從記帳區確認過的品項找最接近的 ---------- */
 let NAME_IDX = null, NAME_T = 0;
 function nameIndex() { if (NAME_IDX && Date.now() - NAME_T < 15000) return NAME_IDX; const M = new Map();
   const add = (n, p, t) => { n = String(n || '').trim(); if (!n || n.length > 60 || /^[-=*~_.\s]+$/.test(n)) return; const k = n.toLowerCase(), o = M.get(k) || {n, c: 0, p: '', t: ''}; o.c++; if (p !== '' && p != null && numP(p) && (!o.t || (t || '') >= o.t)) { o.p = numP(p); o.t = t || ''; } M.set(k, o); };
   (DB.acc && DB.acc.recs || []).forEach(r => { ((r.bill && r.bill.items) || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), r.d)); (r.items || []).forEach(x => add(x.n, '', r.d)); });
-  Object.values(DB.invs || {}).forEach(v => (v.items || []).forEach(x => add(x.n, x.p || (numP(x.amt) / (x.q || 1)), v.date)));
-  Object.keys(DB.days || {}).forEach(k => (DB.days[k] || []).forEach(m => (m.items || []).forEach(x => add(x.n, x.p, k))));
-  Object.values(DB.lists || {}).flat().forEach(l => (l.items || []).concat(l.bought || []).forEach(x => add(x.n, x.price, '')));
-  Object.values(DB.bills || {}).flat().forEach(b => (b.items || []).forEach(x => add(x.n, numP(x.amt) / (x.q || 1), '')));
+  /* 只用記帳區確認過的名稱（記帳紀錄的消費明細），不再把發票、點餐、購物清單裡出現過的名稱都拿來猜 */
   NAME_IDX = [...M.values()]; NAME_T = Date.now(); return NAME_IDX; }
 /* 相似度：完整包含 > 依序出現 > 共同字數；打越多字越接近 */
 function nameScore(n, q) { const a = n.toLowerCase(), b = q.toLowerCase().replace(/\s+/g, ''); if (!b) return 0; if (a === b) return 0;

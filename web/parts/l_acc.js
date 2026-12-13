@@ -288,7 +288,8 @@ function xferEdit(r, sp, payer) { const debt = sp.filter(s => s.p !== payer).map
       buzz(15); done = true; sh.close(); res({id: 'x' + uid(), by, for: fo, to: payer, amt: a, d: ymd(new Date())}); }; }); }
 function accDebts() { const per = {}; (DB.acc ? DB.acc.recs : []).forEach(r => owePpl(r).forEach(p => {   /* 付錢的人通常也在分帳名單裡，要去重複，不然會算兩次 */ if (p === accMe() || (r.settled || {})[p]) return; const o = accOwe(r, p); if (o) per[p] = r2((per[p] || 0) + o); })); Object.keys(per).forEach(p => { if (Math.abs(per[p]) < 0.01) delete per[p]; }); return per; }
 const accSign = r => r.type === 'in' ? 1 : r.type === 'out' ? -1 : 0;
-const accMine = r => r.type === 'in' ? +r.amt || 0 : r.type !== 'out' ? 0 : (r.split || []).length ? ((r.split.find(s => s.p === accMe()) || {}).amt || 0) : +r.amt || 0;
+/* 我自己的那份：有分帳就是分帳裡我的那份；沒分帳但是別人付（他自己一個人的）→ 不是我的支出 */
+const accMine = r => r.type === 'in' ? +r.amt || 0 : r.type !== 'out' ? 0 : (r.split || []).length ? ((r.split.find(s => s.p === accMe()) || {}).amt || 0) : r.payer && r.payer !== accMe() ? 0 : +r.amt || 0;
 const recSort = (a, b) => (b.d + (b.t || '')).localeCompare(a.d + (a.t || ''));
 
 /* ---------- 進出記帳區 ---------- */
@@ -390,9 +391,11 @@ const acctBal = (a, upto) => r2((+a.bal0 || 0) + DB.acc.recs.reduce((s, r) => s 
 function accAutoPay() {
   const now = new Date(), key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`; let n = 0;
   DB.acc.accts.filter(a => a.kind === 'card' && +a.payDay && a.payFrom && accAcct(a.payFrom)).forEach(a => {
-    if (now.getDate() < +a.payDay || DB.acc.autopay[a.id] === key) return; DB.acc.autopay[a.id] = key;
+    /* 還款日 29～31 號遇到小月（例如 2 月、4 月）→ 當月最後一天就算到了，不然那個月永遠不會自動還款 */
+    const pd = Math.min(+a.payDay, new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+    if (now.getDate() < pd || DB.acc.autopay[a.id] === key) return; DB.acc.autopay[a.id] = key;
     const last = ymd(new Date(now.getFullYear(), now.getMonth(), 0)), owe = -acctBal(a, last) - DB.acc.recs.filter(r => r.type === 'tr' && r.to === a.id && r.d > last).reduce((s, r) => s + (+r.amt || 0), 0);
-    if (owe > 0.5) { DB.acc.recs.push({id: 'r' + uid(), d: `${key}-${String(Math.min(+a.payDay, 28)).padStart(2, '0')}`, t: '09:00', type: 'tr', amt: r2(owe), acct: a.payFrom, to: a.id, fee: 0, note: a.n + ' 自動還款', auto: 1}); n++; } });
+    if (owe > 0.5) { DB.acc.recs.push({id: 'r' + uid(), d: `${key}-${String(pd).padStart(2, '0')}`, t: '09:00', type: 'tr', amt: r2(owe), acct: a.payFrom, to: a.id, fee: 0, note: a.n + ' 自動還款', auto: 1}); n++; } });
   if (n) { saveAcc(); toast(`💳 已自動記下 ${n} 筆信用卡還款`, 3500); }
 }
 
@@ -1168,7 +1171,7 @@ function accExport(r) {
 }
 function billToAccRec(b, k) {
   const c = billCalc(b), me = accMe(), tot = r2(c.total != null ? c.total : c.computed), per = c.per, ids = pOrder(Object.keys(per));
-  let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && Math.abs(diff) < 1 + split.length) { const tg = split.find(x => x.p === me) || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額算在自己身上 */
+  let split = []; ids.forEach(p0 => { const p = accPid(p0), o = split.find(x => x.p === p); if (o) o.amt = r2(o.amt + r2(per[p0])); else split.push({p, amt: r2(per[p0])}); }); const diff = r2(tot - split.reduce((s, x) => s + x.amt, 0)); if (split.length && (diff > 0 || Math.abs(diff) < 1 + split.length)) { let tg = split.find(x => x.p === me); if (!tg && diff > 0) split.push(tg = {p: me, amt: 0}); tg = tg || split[split.length - 1]; tg.amt = r2(tg.amt + diff); }   /* 小數點進位／捨去造成的差額、還沒選誰買的品項，都算在自己（付錢的人）身上，分攤合計才會等於總額 */
   if (split.length === 1 && split[0].p === me) split = [];
   const items = (b.items || []).map(x => Object.assign({n: x.n, amt: r2(numP(x.amt) - (c.itemDisc[x.id] || 0)), ppl: [...new Set((x.ppl || []).map(accPid))], q: x.q || 1}, x.o ? {o: x.o} : {}));
   const note = accNoteFromBill(b);
@@ -1329,15 +1332,15 @@ function renderAccStat() {
       ${Acc.statOpen === key + ':' + g.id ? `<div class="stSubs">${Object.values(g.subs).sort((x, y) => y.v - x.v).map(sb => `<div><span class="grow">${esc(sb.i)} ${esc(sb.n)}</span><b>${money(sb.v)}</b><em class="muted">${(sb.v / g.v * 100).toFixed(0)}%</em><span class="stBar"><i style="width:${(sb.v / g.v * 100).toFixed(1)}%;background:${g.c}"></i></span></div>`).join('')}</div>` : ''}`).join('');
   const sel = Acc.bk != null && B[Acc.bk] ? B[Acc.bk] : null;
   /* 全部消費紀錄：這段期間每一筆，依日期分段（日／週／月＝每天一段，半年／年＝每月一段），每段可以收合 */
-  const allRecsHtml = () => { const L = DB.acc.recs.filter(r => r.type !== 'tr' && inR(r, Rg)); if (!L.length) return '';
+  const allRecsHtml = () => { const L = DB.acc.recs.filter(r => r.type !== 'tr' && r.type !== 'loan' && inR(r, Rg));   /* 借款不是消費，不列在這裡 */ if (!L.length) return '';
     const asc = !!Acc.agAsc, byM = u === 'h' || u === 'y', gk = r => byM ? r.d.slice(0, 7) : r.d, G = {};
     L.forEach(r => (G[gk(r)] = G[gk(r)] || []).push(r)); const keys = Object.keys(G).sort(); if (!asc) keys.reverse();
     const op = Acc.agOpen = Acc.agOpen || {}, isOp = k => op[k] != null ? op[k] : u === 'd';
     const lab = k => byM ? `${+k.slice(0, 4)}年${+k.slice(5, 7)}月` : `${+k.slice(5, 7)}/${+k.slice(8, 10)}（${'日一二三四五六'[new Date(k + 'T00:00:00').getDay()]}）`;
-    const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
+    const row = r => { const c = accCat(r), out = r.type === 'out' || r.type === 'loss', mine = r.type === 'loss' ? +r.amt || 0 : out ? accMine(r) : +r.amt || 0, tot = +r.amt || 0;
       return `<button class="stAR" data-r="${r.id}"><span class="stARi">${esc(c.i)}</span><span class="grow"><b>${esc(r.payee || c.n)}${out && isOpt(r) ? ' <small class="optTag">非必要</small>' : ''}</b><small>${byM ? r.d.slice(5).replace('-', '/') + ' ' : ''}${esc(r.t || '')}${r.t || byM ? '・' : ''}${esc(c.n)}${r.type === 'loss' ? '・遺失' : ''}${out && Math.abs(mine - tot) > .005 ? `・總額 ${money(tot)}` : ''}</small></span><b class="${out ? 'neg' : 'pos'}">${out ? '-' : '+'}${money(mine)}</b></button>`; };
     return `<div class="stCard card"><div class="stH"><b>📋 全部紀錄<small class="muted" style="font-weight:600;white-space:nowrap"> ${L.length} 筆</small></b><span class="stAGb"><button class="btn sm" data-a="agSort">${asc ? '舊→新' : '新→舊'}</button>${keys.length > 1 ? `<button class="btn sm" data-a="agAll">${keys.every(isOp) ? '全部收合' : '全部展開'}</button>` : ''}</span></div>
-      ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + accMine(r), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
+      ${keys.map(k => { const R = G[k].slice().sort((x, y) => (x.d + (x.t || '')).localeCompare(y.d + (y.t || '')) * (asc ? 1 : -1)), o = R.filter(r => r.type === 'out' || r.type === 'loss').reduce((t, r) => t + (r.type === 'loss' ? +r.amt || 0 : accMine(r)), 0), i = R.filter(r => r.type === 'in').reduce((t, r) => t + (+r.amt || 0), 0);
         return `<div class="stAG ${isOp(k) ? 'on' : ''}"><button class="stAGh" data-ag="${k}"><span class="grow"><b>${lab(k)}</b><small>${R.length} 筆</small></span><span class="stAGt">${o ? `<b class="neg">-${money(o)}</b>` : ''}${i ? `<b class="pos">+${money(i)}</b>` : ''}</span></button>${isOp(k) ? `<div class="stAGl">${R.map(row).join('')}</div>` : ''}</div>`; }).join('')}</div>`; };
   box.innerHTML = `<div class="spSeg">${SPU.map(([k, n]) => `<button data-u="${k}" class="${u === k ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="spNav"><button class="btn" data-a="sp-">◀</button><button class="btn spLab" data-a="spPick">${Rg.lab}</button><button class="btn" data-a="sp+">▶</button></div>

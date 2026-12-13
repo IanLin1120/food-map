@@ -53,3 +53,14 @@ function placeDupeSheet(onDone) { const G = placeDupes(); if (!G.length) { toast
   sh.body.onclick = e => { const b = e.target.closest('[data-id]'); if (!b) return; buzz(8); keep = DB.places.find(x => x.id === b.dataset.id); draw(); };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); if (b.dataset.a === 'skip') { gi++; keep = null; draw(); return; }
     const L = G[gi]; await placeMerge(keep, L.filter(p => p !== keep)); toast(`✅ 已合併成「${keep.name}」`); gi++; keep = null; draw(); }; }
+/* ---------- v3.99：坐唄早餐店的套餐（AI 把「A. 蘑菇麵/黑胡椒麵+雞塊/小菜+蛋+20元飲料」拆錯成好幾個品項）照菜單改正 ---------- */
+function fixZuoBei() { if (DB.scfg.fixZB) return; let n = 0;
+  (DB.places || []).forEach(p => { if (!/坐唄/.test(p.name || '') || !(p.menu || []).some(r => /套餐/.test(r.c || '') && /蘑菇麵|蘿蔔糕|肉燥飯/.test(r.n || ''))) return;
+    const R = [], it = (nm, pr) => R.push({t: 'item', c: '套餐', n: nm, p: String(pr)}), op = (c, nm, pr) => R.push({t: 'opt', c, n: nm, p: pr ? String(pr) : ''}), nt = t => R.push({t: 'note', c: '套餐', n: t, p: ''});
+    const drink = k => { ['紅茶', '奶茶', '豆漿', '檸檬紅茶'].forEach(d => op(k + '・飲料（選一）', d)); [['巧克力牛奶', 20], ['抹茶牛奶', 20], ['鮮奶茶', 20], ['美式咖啡', 30], ['原味拿鐵', 40], ['玉米濃湯', 15]].forEach(([d, x]) => op(k + '・飲料（選一）', d, x)); ['冰', '溫', '熱'].forEach(d => op(k + '・飲料溫度（選一）', d)); op(k + '・飲料大小（選一）', '中杯 M'); op(k + '・飲料大小（選一）', '大杯 L', 5); };
+    it('A 套餐', 100); ['蘑菇麵', '黑胡椒麵'].forEach(d => op('A 套餐・主餐（選一）', d)); [['義式肉醬麵', 5], ['奶油培根麵', 10], ['炸醬麵', 10], ['麻醬麵', 10]].forEach(([d, x]) => op('A 套餐・主餐（選一）', d, x)); ['雞塊', '小菜'].forEach(d => op('A 套餐・雞塊或小菜（選一）', d)); drink('A 套餐');
+    it('B 套餐', 90); drink('B 套餐');
+    it('C 套餐', 90); ['雞塊', '小菜'].forEach(d => op('C 套餐・雞塊或小菜（選一）', d)); drink('C 套餐');
+    nt('A 套餐：蘑菇麵或黑胡椒麵＋雞塊或小菜＋蛋＋20 元飲料'); nt('B 套餐：蘿蔔糕＋熱狗蛋＋20 元飲品'); nt('C 套餐：肉燥飯＋雞塊或小菜＋蛋＋20 元飲料'); nt('意麵和疙瘩不可搭套餐；補差價可換其他麵類和飲料');
+    const at = p.menu.findIndex(r => /套餐/.test(r.c || '')); p.menu = p.menu.filter(r => !/套餐/.test(r.c || '')); p.menu.splice(at < 0 ? p.menu.length : Math.min(at, p.menu.length), 0, ...R); savePlace(p); n++; });
+  DB.scfg.fixZB = 1; saveScfg(); if (n) setTimeout(() => toast('✅ 已修正坐唄早餐店的 A／B／C 套餐（可以選主餐、雞塊或小菜、飲料）', 4500), 2500); }

@@ -573,7 +573,7 @@ function pickBillFor(v) {
 }
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
-  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (b.items || []).reduce((s, x) => s + numP(x.amt), 0) - (b.disc || []).concat(b.odisc || []).reduce((s, d) => s + numP(d.amt), 0) + (b.fees || []).reduce((s, d) => s + numP(d.amt), 0)) : 0;
+  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
   if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, paper ? '帶入' : '取代')) return false;
   if (paper) { v.total = Math.round(ptot * 100) / 100; const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller) v.seller = st; }
   const r2 = n => Math.round(n * 100) / 100;

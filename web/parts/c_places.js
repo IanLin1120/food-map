@@ -204,7 +204,8 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 33. 「單價｜數量」兩欄的表格，數量欄是空白的勾選欄，不是價格。
 34. 某個品項正下方列出「+火腿 $10」「+起司 $15」這種加價配料，只屬於那個品項：寫成那個品項專屬的選項，分類「品名・加料（可複選）」，例如 選項|肉蛋吐司・加料（可複選）|火腿|10、選項|肉蛋吐司・加料（可複選）|炙燒起司|20。品項下面寫「口味可選（巧克力／花生／草莓／奶酥）」也是那個品項專屬的選項：選項|果醬厚片吐司・口味（選一）|巧克力|。
 35. 品名和價格之間的「……」「‥‥」點點是排版用的，不要寫進品名。「熱狗*4」「薯餅*2」這種數量照抄在品名裡。區塊標題旁邊的容量（例如 飲品 500cc）寫成說明（說明|飲品|500cc|），不要當成尺寸。
-36. 菜單上印著店家的電話（訂購專線）、Instagram、Facebook、LINE 帳號或網址時，另外各寫一行（看不到就不要寫，不要猜）：店資訊|電話|0989-889-711、店資訊|IG|@帳號、店資訊|FB|粉絲專頁名稱或網址、店資訊|LINE|@帳號。`;
+36. 菜單上印著店家的電話（訂購專線）、Instagram、Facebook、LINE 帳號或網址時，另外各寫一行（看不到就不要寫，不要猜）：店資訊|電話|0989-889-711、店資訊|IG|@帳號、店資訊|FB|粉絲專頁名稱或網址、店資訊|LINE|@帳號。
+37. 套餐寫成「A. 蘑菇麵/黑胡椒麵 +雞塊/小菜 +蛋 +20元飲料 $100」，下面一排 □紅茶 □奶茶 □豆漿、冰/溫/熱 時：這是「一個」套餐，品項只寫一行，品名寫「A 套餐」，價格 100；用斜線分開的是「要選一個」，各寫成這個套餐專屬的選項：選項|A 套餐・主餐（選一）|蘑菇麵|、選項|A 套餐・主餐（選一）|黑胡椒麵|、選項|A 套餐・雞塊或小菜（選一）|雞塊|、選項|A 套餐・雞塊或小菜（選一）|小菜|；固定附的（蛋）寫進說明；勾選的飲料寫成「A 套餐・飲料（選一）」，冰/溫/熱寫成「A 套餐・飲料溫度（選一）」。絕對不要把「黑胡椒麵+雞塊」「小菜+蛋+20元飲料」拆成好幾個品項。註明「補差價可換其他飲料／麵」時，菜單上其他飲料也放進同一組「A 套餐・飲料（選一）」，價格寫飲料價格減掉 20（例如 巧克力牛奶 40 → 20）；其他麵也放進「A 套餐・主餐（選一）」，價格寫差價。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -217,7 +218,9 @@ const isSizeWord = (z, multi) => !!z && (SZ_ORDER.includes(z.toUpperCase()) || /
 /* 選項群組：「經典系列・麵包（選一）」→ 屬於「經典系列」、名稱「麵包」、標籤「選一」 */
 /* 品名比對時忽略編號和尺寸：「5 雙人臻寶炸雞餐」「1號餐-清爽鳳梨 (套餐)」→「雙人臻寶炸雞餐」「清爽鳳梨」 */
 const itemKey = n => String(n || '').replace(/（/g, '(').replace(/）/g, ')').replace(/＋/g, '+').replace(SZ, '').replace(/^\s*(?:[A-Za-z]?\d+|[A-Z])\s*(?:號餐|號|[.、．\-－])?\s*[-－]?\s*/, '').replace(/\s+/g, '').replace(/\([^()]*\)$/, '').trim();
-const ownerIs = (name, owner) => !!owner && (owner === name || String(name).replace(SZ, '').trim() === owner || (itemKey(owner).length >= 2 && itemKey(name) === itemKey(owner)));
+/* 品名開頭的編號（A 套餐、5 號餐）：兩邊都有編號但不一樣（A 套餐／B 套餐）就不是同一個品項，不能只看拿掉編號後的名稱 */
+const itemCode = n => ((String(n || '').match(/^\s*([A-Za-z]?\d+|[A-Za-z])(?=\s|號|[.、．\-－]|[^\x00-\x7F])/) || [])[1] || '').toUpperCase();
+const ownerIs = (name, owner) => !!owner && (owner === name || String(name).replace(SZ, '').trim() === owner || (itemKey(owner).length >= 2 && itemKey(name) === itemKey(owner) && !(itemCode(name) && itemCode(owner) && itemCode(name) !== itemCode(owner))));
 function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.find(x => x.c === r.c); if (!g) gs.push(g = {c: r.c, L: []}); g.L.push(r); });
   gs.forEach(g => { const m = String(g.c || '').match(/^(.*?)[（(]([^()（）]+)[)）]$/), nm = (m ? m[1] : g.c || '').trim(), parts = nm.split(/\s*[・·‧．\-－:：]\s*/).filter(Boolean);
     g.tag = m ? m[2] : ''; g.owner = parts.length > 1 ? parts[0] : ''; g.label = parts.length > 1 ? parts.slice(1).join('・') : nm; g.multi = /多選|可複選|複選|任選\s*[2-9二三四五]|選\s*[2-9二三四五六七八九十兩]/.test(g.tag); { const mm = g.tag.match(/選\s*([2-9]|[二兩三四五六七八九十])/); g.max = mm ? (+mm[1] || '_一二三四五六七八九十'.indexOf(mm[1]) || (mm[1] === '兩' ? 2 : 0)) : 0; }
@@ -962,16 +965,16 @@ function openPlace(id, toMenu) {
       return out; };
     const temps = {}, ogs = optGroups(opts, all), used = new Set(), notes = all.filter(r => TY(r) === 'note' && inReg(r)), choice = {};
     /* 卡片上方：這個系列可以選的東西（麵包、口味、醬料、冰／熱） */
-    const gRow = g => `<div class="mcOR"><b>${g.ownerCat ? esc(itemKey(g.owner)) + '・' : ''}${esc(g.label)}</b>${g.tag ? `<span class="tag">${esc(g.tag)}</span>` : ''}<span class="mcOL">${g.L.map(r => `<span>${esc(r.n)}${r.p ? `<em>+$${esc(r.p)}</em>` : ''}</span>`).join('')}</span></div>`;
+    const gRow = g => `<div class="mcOR"><b>${g.ownerCat ? esc((g.owners || [g.owner]).map(o => /^[A-Z]$/.test(itemCode(o)) ? String(o).replace(SZ, '').trim() : itemKey(o)).join('、')) + '・' : ''}${esc(g.label)}</b>${g.tag ? `<span class="tag">${esc(g.tag)}</span>` : ''}<span class="mcOL">${g.L.map(r => `<span>${esc(r.n)}${r.p ? `<em>+$${esc(r.p)}</em>` : ''}</span>`).join('')}</span></div>`;
     const gSig = g => g.label + '|' + g.L.map(r => r.n + r.p).join(',');
     /* 卡片上方：整個系列共用的選擇；每個品項都有一模一樣的專屬選項（例如每杯咖啡都能選冰／熱）也合併到上方，其餘的放在各品項下面 */
     /* 所有選項都統一放在卡片上方：共用的寫選項名稱；專屬某個品項的寫出是哪個品項（例如「厚厚好食口味」「厚片抹醬」）；每個品項都一模一樣的（例如每杯都能選冰／熱）合併成一行 */
     const optPlan = (c, rs, skip) => { const names = rs.map(r => r.n), per = rs.map(r => groupsFor(c, r.n, names, ogs).filter(g => !(skip && skip.has(g.c)))); rs.forEach(r => groupsFor(c, r.n, names, ogs).forEach(g => used.add(g.c)));
-      const same = (per[0] || []).filter(g => per.length > 1 && per.every(L => L.some(x => gSig(x) === gSig(g)))), sig = new Set(same.map(gSig)), top = same.slice(), seen = new Set();
+      const same = (per[0] || []).filter(g => per.length > 1 && per.every(L => L.some(x => gSig(x) === gSig(g)))), sig = new Set(same.map(gSig)), top = same.map(g => Object.assign({}, g, {ownerCat: ''})), seen = new Set();
       per.forEach((L, i) => L.forEach(g => { if (sig.has(gSig(g)) || seen.has(g.c)) return; seen.add(g.c); const orig = ogs.find(x => x.c === g.c), gi = groupItem(orig, names);
         top.push(Object.assign({}, g, {label: gi ? (orig.label.includes(gi) || lcsStr(orig.label, gi).length >= 2 ? orig.label : gi + '・' + orig.label) : g.label})); }));
       const tp = temps[c] ? [...temps[c]] : []; if (tp.length > 1 && !top.some(g => /溫度/.test(g.label))) top.push({label: '溫度', tag: '', L: tp.map(n => ({n, p: ''}))});
-      const seenS = new Set(), uniq = top.filter(g => { const k = g.L.map(r => r.n + r.p).join(',') + '|' + (/溫度/.test(g.label) ? '溫度' : g.label); if (seenS.has(k)) return false; seenS.add(k); return true; });
+      const seenS = new Map(), uniq = top.filter(g => { const k = g.L.map(r => r.n + r.p).join(',') + '|' + (/溫度/.test(g.label) ? '溫度' : g.label), o = seenS.get(k); if (o) { if (o.ownerCat && g.ownerCat && g.owner !== o.owner) (o.owners = o.owners || [o.owner]).push(g.owner); return false; } seenS.set(k, g); return true; });   /* 兩個品項有一模一樣的專屬選項（A 套餐、C 套餐都能選雞塊或小菜）：合併成一行，標出是哪幾個品項 */
       return {strip: uniq.length ? `<div class="mcO">${uniq.map(gRow).join('')}</div>` : '', under: []}; };
     /* 每個分類一張卡片：分類名稱 → 「品名｜S｜M｜L｜瓶」標題列（只列這個分類有的尺寸，由小到大）→ 品項，沒有的尺寸寫「-」 */
     const cards = (L0, pre, cls) => { const L = merge(L0), cs = [], by = {}; L.forEach(r => { if (!by[r.c]) { by[r.c] = []; cs.push(r.c); } by[r.c].push(r); });
@@ -979,7 +982,7 @@ function openPlace(id, toMenu) {
       /* 勾選框式的選項（原味｜辣味、一般量｜麵量加大 +10）：像菜單一樣變成欄位，價格直接算好；註明除外的品項那一欄空白 */
       const isColG = g => !g.multi && g.L.length >= 2 && g.L.length <= 3 && g.L.every(o => String(o.n).length <= 6) && !/溫度|冰|熱|甜|糖/.test(g.label);
       const colPlan = (c, rs) => { const names = rs.map(r => r.n);
-        return rs.map(r => { if (r.multi) return null; const g = groupsFor(c, r.n, names, ogs).find(isColG); if (g) return {g, ex: false};
+        return rs.map(r => { if (r.multi || /套餐/.test(r.n)) return null;   /* 套餐（A 套餐：主餐、小菜、飲料都要選）的選項不變成欄位，統一列在上方 */ const g = groupsFor(c, r.n, names, ogs).find(isColG); if (g) return {g, ex: false};
           const ex = ogs.find(o => isColG(o) && ownsGroup(c, o) && (o.excl || []).some(x => r.n === x || r.n.includes(x) || String(r.n).replace(SZ, '').trim() === x)); return ex ? {g: ex, ex: true} : null; }); };
       return cs.map(c => { const rs = by[c], szs = [], cp = pre ? rs.map(() => null) : colPlan(c, rs), skip = new Set(cp.filter(Boolean).map(x => x.g.c)), plan = pre ? {strip: '', under: []} : optPlan(c, rs, skip), nm = (r, i) => `<td class="n">${esc(r.n)}${(plan.under[i] || []).length ? `<div class="mcIO">${plan.under[i].map(g => `<span><b>${esc(g.label)}</b>${g.L.map(o => esc(o.n) + (o.p ? `<em>+$${esc(o.p)}</em>` : '')).join('／')}</span>`).join('')}</div>` : ''}</td>`;
         /* 有欄位整欄都沒有價格（例如可頌那欄只是勾選框）：代表同價、只是可以選 → 收成一個價格，欄位名稱變成選項 */
