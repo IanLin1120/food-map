@@ -64,3 +64,48 @@ function fixZuoBei() { if (DB.scfg.fixZB) return; let n = 0;
     nt('A 套餐：蘑菇麵或黑胡椒麵＋雞塊或小菜＋蛋＋20 元飲料'); nt('B 套餐：蘿蔔糕＋熱狗蛋＋20 元飲品'); nt('C 套餐：肉燥飯＋雞塊或小菜＋蛋＋20 元飲料'); nt('意麵和疙瘩不可搭套餐；補差價可換其他麵類和飲料');
     const at = p.menu.findIndex(r => /套餐/.test(r.c || '')); p.menu = p.menu.filter(r => !/套餐/.test(r.c || '')); p.menu.splice(at < 0 ? p.menu.length : Math.min(at, p.menu.length), 0, ...R); savePlace(p); n++; });
   DB.scfg.fixZB = 1; saveScfg(); if (n) setTimeout(() => toast('✅ 已修正坐唄早餐店的 A／B／C 套餐（可以選主餐、雞塊或小菜、飲料）', 4500), 2500); }
+
+/* ---------- 從備份找回收藏（v4.0.4） ----------
+   選一份備份（Google 雲端、pCloud、手機檔案），跟現在的收藏比對：
+   ① 備份裡有、現在沒有的店家 → 勾選後補回來（連菜單、菜單圖片、分類）
+   ② 兩邊都有、但分類不一樣的店家 → 勾選後把分類改回備份的
+   不會取代、刪除任何現有資料 */
+const RESCUE = {t: 0};
+const rescueOn = () => { const on = Date.now() - RESCUE.t < 15 * 60e3; RESCUE.t = 0; return on; };
+function rescueStart() {
+  const sh = sheet({title: '🔎 從備份找回收藏', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">選一份以前的備份，會列出「備份裡有、現在不見的收藏」和「分類被改掉的店家」，你勾選要補回來的。<b>不會取代或刪除現在的任何資料</b>。</div>
+    <div class="actList"><button data-k="gw">🌐 Google 雲端硬碟（網頁版）</button><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
+  sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); sh.close(); RESCUE.t = Date.now(); const k = b.dataset.k;
+    if (k === 'gw') gDriveWeb('down'); else if (k === 'g') cloudDown('g'); else if (k === 'p') cloudDown('p'); else importBackup(); };
+}
+function placeRescue(j) {
+  const Bp = (j && j.places) || [], Bc = j.cats || [], bcat = id => Bc.find(c => c.id === id);
+  /* 備份的分類 id → 現在的分類 id（同 id 或同名） */
+  const mapCat = id => { if (!id) return ''; if (DB.cats.some(c => c.id === id)) return id; const b = bcat(id); if (!b) return ''; const s = DB.cats.find(c => c.name === b.name); return s ? s.id : '+' + id; };
+  const catName = id => { const m = mapCat(id); if (!m) return '未分類'; if (m[0] === '+') { const b = bcat(id); return b ? b.icon + ' ' + b.name + '（新分類）' : '未分類'; } const c = DB.cats.find(x => x.id === m); return c ? c.icon + ' ' + c.name : '未分類'; };
+  const cur = id => DB.places.find(p => p.id === id);
+  const miss = Bp.filter(p => !cur(p.id) && !DB.places.some(x => plNorm(x.name) === plNorm(p.name) && (!x.lat || !p.lat || plNear(x, p, 2e-3))));
+  const diff = Bp.filter(p => { const c = cur(p.id); return c && mapCat(p.cat) && mapCat(p.cat) !== c.cat; });
+  const selM = new Set(miss.map(p => p.id)), selD = new Set(diff.map(p => p.id));
+  const sh = sheet({title: '🔎 比對結果', full: true, foot: '<button class="btn pri" data-a="ok">補回勾選的</button>'});
+  const draw = () => { const n = selM.size + selD.size;
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">備份時間：${j.t ? new Date(j.t).toLocaleString('zh-TW') : '不明'}<br>備份裡有 <b>${Bp.length}</b> 間收藏，現在有 <b>${DB.places.length}</b> 間</div>
+      <div class="lbl">① 現在不見的收藏（${miss.length} 間）</div>${miss.length ? `<div class="lhL">${miss.map(p => `<button class="lhR ${selM.has(p.id) ? 'on' : ''}" data-m="${p.id}"><span class="lhCk"></span><span class="grow"><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${esc(catName(p.cat))}${p.addr ? '・' + esc(p.addr) : ''}${(p.menu || []).length ? '・📋 ' + p.menu.length + ' 個品項' : ''}</small></span></button>`).join('')}</div>` : '<div class="small muted" style="margin-bottom:.8rem">✅ 沒有不見的收藏</div>'}
+      <div class="lbl" style="margin-top:.8rem">② 分類不一樣的店家（${diff.length} 間）</div>${diff.length ? `<div class="lhL">${diff.map(p => `<button class="lhR ${selD.has(p.id) ? 'on' : ''}" data-d="${p.id}"><span class="lhCk"></span><span class="grow"><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">現在：${esc(catName(cur(p.id).cat))} → 備份：${esc(catName(p.cat))}</small></span></button>`).join('')}</div>` : '<div class="small muted">✅ 分類都一樣</div>'}`;
+    sh.foot.querySelector('[data-a=ok]').textContent = n ? `補回勾選的 ${n} 間` : '沒有要補回的'; };
+  draw();
+  sh.body.onclick = e => { const t = e.target.closest('[data-m],[data-d]'); if (!t) return; buzz(8); const S0 = t.dataset.m ? selM : selD, id = t.dataset.m || t.dataset.d; if (S0.has(id)) S0.delete(id); else S0.add(id); draw(); };
+  sh.foot.onclick = async () => { if (!selM.size && !selD.size) { sh.close(); return; } buzz(15); busy('補回收藏…');
+    try { const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+      const fix = id => { const m = mapCat(id); if (m[0] !== '+') return m; const b = bcat(id); if (!DB.cats.some(c => c.id === b.id)) { DB.cats.push(Object.assign({}, b)); saveCats(); } return b.id; };
+      let a = 0, c = 0;
+      for (const p0 of miss.filter(p => selM.has(p.id))) { const p = JSON.parse(JSON.stringify(p0)); p.cat = fix(p.cat); if (p.cats2) p.cats2 = p.cats2.map(fix).filter(Boolean);
+        for (const al of p.albums || []) for (const im of al.imgs || []) { const r = (j.imgs || {})[im]; if (r && !await IDB.get('imgs', im).catch(() => null)) await IDB.put('imgs', im, {buf: b64buf(r.d), type: r.type || 'image/jpeg', w: r.w, h: r.h}); }
+        p.ord = DB.places.length; DB.places.push(p); await savePlace(p); a++; }
+      for (const p0 of diff.filter(p => selD.has(p.id))) { const p = cur(p0.id); if (!p) continue; p.cat = fix(p0.cat); if (p0.cats2) p.cats2 = p0.cats2.map(fix).filter(x => x && x !== p.cat); await savePlace(p); c++; }
+      busy(false); sh.close(); try { refreshAll(); } catch (e) { try { renderFav(); } catch (e2) {} } buzz(40);
+      await alertBox(`✅ 已補回 ${a} 間收藏${c ? `、改回 ${c} 間店家的分類` : ''}。`);
+    } catch (e) { busy(false); toast('❌ 補回失敗：' + e.message, 5000); } };
+}
+/* v4.0.4：「也放在這些分類」改用收藏原本就有的 cats2（收藏頁也會一起顯示），舊的 xcat 搬過去 */
+function xcatMig() { (DB.places || []).forEach(p => { if (!p.xcat) return; p.cats2 = [...new Set((p.cats2 || []).concat(p.xcat))].filter(c => c && c !== p.cat); if (!p.cats2.length) delete p.cats2; delete p.xcat; savePlace(p); }); }

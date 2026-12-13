@@ -13,7 +13,7 @@ const prDiff = (x, y) => x.acct !== y.acct || (x.fund || '') !== (y.fund || '');
 const prBad = x => !accAcct(x.acct) || prClash(x).some(y => prDiff(x, y));
 /* 店家在哪些收藏／記帳分類（主分類＋也放在的分類） */
 function prStoreGroups(n) { const G = payGroups(), out = [];
-  (DB.places || []).filter(p => p.name === n).forEach(p => [p.cat].concat(p.xcat || []).forEach(id => { const g = G.find(z => z.id === id); if (g && !out.includes(g)) out.push(g); }));
+  (DB.places || []).filter(p => p.name === n).forEach(p => [p.cat].concat(p.cats2 || []).forEach(id => { const g = G.find(z => z.id === id); if (g && !out.includes(g)) out.push(g); }));
   DB.acc.payees.filter(y => y.n === n).forEach(y => [y.g].concat(y.g2 || []).forEach(id => { const g = G.find(z => z.id === id); if (g && !out.includes(g)) out.push(g); }));
   return out; }
 /* 記帳的類別（早餐）→ 同名的商家分類（早餐）；找不到同名就找名稱互相包含的（飲料 ↔ 飲料店） */
@@ -112,7 +112,7 @@ function prMigrate() { const L = DB.acc && DB.acc.prules; if (!L || !L.some(x =>
 /* ---------- 商家／對象管理：收藏店家可以設定放在哪些分類 ----------
    主分類：地圖、收藏頁用的那一個（只能一個）；也出現在：記帳選商家時多放在其他分類（可多選，例如午餐、晚餐都放） */
 function placeCatEdit(pl) {
-  return new Promise(res => { let main = pl.cat || '', xs = (pl.xcat || []).slice(), done = false;
+  return new Promise(res => { let main = pl.cat || '', xs = (pl.cats2 || []).slice(), done = false;
     const sh = sheet({title: `🏪 ${pl.name}`, full: true, foot: '<button class="btn" data-a="map" style="flex:0 0 auto">📍 地圖</button><button class="btn pri" data-a="ok">儲存</button>', onClose() { if (!done) res(false); }});
     const draw = () => { const G = payGroups(), shopG = G.filter(g => g.shop);
       sh.body.innerHTML = `<div class="lbl">主分類<small class="muted">（地圖、收藏頁顯示在這個分類）</small></div><div class="pgPick">${shopG.map(g => `<button data-main="${g.id}" class="${g.id === main ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}</button>`).join('')}</div>
@@ -125,7 +125,7 @@ function placeCatEdit(pl) {
       else if (t.dataset.a === 'newG') { const id = await newPayGroup(); if (id) { if (isShopG(id) && !main) main = id; else xs.push(id); } draw(); } });
     sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10);
       if (b.dataset.a === 'map') { done = true; sh.close(); res(false); accMapFocus(pl.name); return; }
-      const ch = pl.cat !== main; pl.cat = main; xs = xs.filter(id => id !== main && payGroups().some(g => g.id === id)); if (xs.length) pl.xcat = xs; else delete pl.xcat; await savePlace(pl);
+      const ch = true; pl.cat = main; xs = xs.filter(id => id !== main && payGroups().some(g => g.id === id)); if (xs.length) pl.cats2 = xs; else delete pl.cats2; delete pl.xcat; await savePlace(pl);
       done = true; sh.close(); if (ch) { try { renderFav(); } catch (er) {} } toast('✅ 已更新分類'); res(true); };
   });
 }

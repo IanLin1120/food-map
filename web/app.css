@@ -2109,3 +2109,17 @@ body.amFullOn #accMList{display:none}
 .prPick button{display:grid;grid-template-columns:1fr;gap:.25rem;text-align:left;padding:.7rem .8rem;color:var(--text)}
 .prPick b{grid-column:1/-1;font-size:.95rem}
 .pgPick button small{margin-left:.25rem;font-size:.68rem;opacity:.7}
+/* v4.0.4 購物清單 數量、單價 */
+.slMeta{display:block;font-style:normal;font-size:.78rem;font-weight:600;color:var(--muted);margin-top:.15rem}
+.slRi .slP{margin-left:.4rem}
+.slTot{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.6rem;padding:.7rem .8rem;border-radius:8px;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.slTot span{display:flex;flex-direction:column;font-weight:800}.slTot small{font-weight:600;font-size:.78rem;color:var(--muted);margin-top:.15rem}
+.slTot b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.liG{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.3rem}
+.liQ{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow:hidden}
+.liQ button{flex:none;width:2.8rem;font-size:1.2rem;font-weight:800;color:var(--text);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.liQ input{flex:1;min-width:0;text-align:center;border:0;background:none;font-size:1.05rem;font-weight:800;padding:.6rem 0;color:var(--text)}
+.liSubR{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-top:.9rem;padding-top:.8rem;border-top:1px dashed var(--border)}
+.liSubR>span{display:flex;flex-direction:column;font-weight:800}.liSubR small{font-weight:500;font-size:.74rem;color:var(--muted)}
+.liSubR .prIn{flex:0 0 52%}
+.liG .liQ,.liG .prIn{height:3.3rem;box-sizing:border-box}.liG .prIn input{min-width:0}
