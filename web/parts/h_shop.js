@@ -39,7 +39,12 @@ function billCalc(b) {
   const computed = sumItems - sumDisc - sumOd + sumFee, total = b.total === '' || b.total == null ? null : numP(b.total);
   /* 每個人的小數點處理（分帳設定裡每人各自選）：無條件進位／無條件捨去／四捨五入／保留小數 */
   const per0 = Object.assign({}, per), RD = (DB.scfg && DB.scfg.round) || {}; let rdiff = 0;
-  Object.keys(per).forEach(id => { const v = Math.round(per[id] * 100) / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
+  /* 先四捨五入到分，再把差的幾分錢補給小數部分最大的人，讓每個人加起來剛好等於總額（100 元三人分：33.34／33.33／33.33） */
+  const K = Object.keys(per), cent = {}; K.forEach(id => { cent[id] = Math.round(per[id] * 100); });
+  let dc = Math.round(K.reduce((s, id) => s + per[id], 0) * 100) - K.reduce((s, id) => s + cent[id], 0);
+  const me0 = typeof accMe === 'function' ? accMe() : '', rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
+  K.slice().sort((x, y) => (dc > 0 ? 1 : -1) * (rem(y) - rem(x)) || (x === me0 ? -1 : y === me0 ? 1 : 0)).forEach(id => { if (dc > 0) { cent[id]++; dc--; } else if (dc < 0) { cent[id]--; dc++; } });
+  Object.keys(per).forEach(id => { const v = cent[id] / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
   rdiff = Math.round(rdiff * 100) / 100;
   return {per, per0, rdiff, itemDisc, unassigned, computed, sumItems, sumDisc, sumOd, sumFee, total, diff: total == null ? 0 : Math.round((computed - total) * 100) / 100,
     noWho: items.filter(x => !(x.ppl || []).length).length, unlinked: (b.disc || []).filter(d => !(d.items || []).length).length,

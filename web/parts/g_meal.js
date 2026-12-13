@@ -194,7 +194,7 @@ function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return
     const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">取消勾選的人不會記進這筆帳（他自己點的不算，一起吃的也只算有勾選的人那幾份）。</div>
       <div class="mwL">${ids.map(id => `<button class="mwR ${sel.has(id) ? 'on' : ''}" data-id="${id}"><span class="ihCk ${sel.has(id) ? 'on' : ''}"></span><span class="mwI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span class="mwA">${money(per[id] || 0)}</span></button>`).join('')}</div>
       <div class="row" style="gap:.45rem;margin-top:.6rem"><button class="btn sm" data-a="all">全選</button></div>`;
-      const t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
+      let t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); try { const b0 = mealBillObj(m), b1 = b0 && billOnly(b0, sel.size < ids.length ? ids.filter(id => sel.has(id)) : null); if (b1) t = billCalc(b1).computed; } catch (e) {}   /* 和記進帳的金額一樣（不會差 1 分錢） */ $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
     draw();
     sh.body.onclick = e => { const b = e.target.closest('[data-id],[data-a]'); if (!b) return; buzz(8); if (b.dataset.a === 'all') ids.forEach(id => sel.add(id)); else { const id = b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); } draw(); };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size) { toast('至少選 1 個人'); return; } buzz(12); done = true; sh.close(); res(ids.filter(id => sel.has(id))); }; }); }

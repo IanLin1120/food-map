@@ -196,7 +196,7 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 25. 套餐後面用□勾選的選擇（例如「4 鐵板麵 □蘑菇 □黑胡椒 □魯肉 +蛋+里肌肉」「2 小雞球+千層 □火腿 □鮪魚 □培根」），一律寫成選項，不要寫成尺寸或分開的品項；選項分類寫「套餐編號和名稱・選擇的名稱（選一）」，中間一定要用「・」隔開，例如：選項|4 鐵板麵+蛋+里肌肉・麵的口味（選一）|蘑菇|。
 26. 品名後面括號列出可以擇一的口味或內餡（例如「水餃（高麗菜・韭菜）70」「酸辣湯餃（高麗菜・韭菜）90」），品名只寫「水餃」，括號裡的每一種寫成這個品項專屬的選項，價格留空：選項|水餃・內餡（選一）|高麗菜|、選項|水餃・內餡（選一）|韭菜|。
 27. 飲料店的加料（珍珠、椰果、Q凍、粉粿、仙草…）一律寫成加購，分類照菜單上的名稱（例如 加購|珍珠免費加料|白珍珠|10、加購|手作口感|蜜桃粉粿|10）；「第一份免費、第二份起加價」寫成說明（例如 說明|加料|第一份免費，第二份起照價格加|），每杯最多加幾份也寫成說明（例如 說明|加料|每杯最多加3份|）。
-28. 同一行用斜線「/」「／」並列好幾個品名、共用一個價格（例如「玉露奶青/桂花奶青 60」「懷舊經典奶茶/翡翠奶綠/鐵觀音奶茶 55」），是好幾個不同的品項，每個品名各寫一行、價格一樣，例如：品項|香醇濃郁|玉露奶青 (L)|60、品項|香醇濃郁|桂花奶青 (L)|60。括號裡面的斜線（例如「熟成酪麥奶茶(含咖啡因/無咖啡因)」）是口味選擇，照第 26 條寫成選項。
+28. 斜線後面是數量（例如「嫩仙草凍禮盒/12入 360」＝一盒 12 入）不是兩個品項，品名寫成「嫩仙草凍禮盒 12入」一行；除此之外，同一行用斜線「/」「／」並列好幾個品名、共用一個價格（例如「玉露奶青/桂花奶青 60」「懷舊經典奶茶/翡翠奶綠/鐵觀音奶茶 55」），是好幾個不同的品項，每個品名各寫一行、價格一樣，例如：品項|香醇濃郁|玉露奶青 (L)|60、品項|香醇濃郁|桂花奶青 (L)|60。括號裡面的斜線（例如「熟成酪麥奶茶(含咖啡因/無咖啡因)」）是口味選擇，照第 26 條寫成選項。
 29. 整張菜單共用的冰塊、甜度、溫度選擇（例如最下面寫「冰塊：正常冰｜半冰｜微冰｜去冰｜溫｜熱」「甜度：正常糖｜半糖｜微糖｜一分糖｜無糖」），寫成選項，分類用「飲料・冰塊（選一）」「飲料・甜度（選一）」，例如：選項|飲料・冰塊（選一）|正常冰|、選項|飲料・甜度（選一）|半糖|。
 30. 主餐可以加價升級成套餐（例如「A套餐 +10元 周得紅茶／四季青茶」「C套餐 +59元 紅茶或青茶＋炸豬排／炸蝦／炸牡蠣／黃金脆薯」），每一種套餐寫成一行選項，名稱寫「A套餐（周得紅茶/四季青茶）」，加價寫在價格欄，分類用「套餐升級（選一）」，例如：選項|套餐升級（選一）|A套餐（周得紅茶/四季青茶）|10、選項|套餐升級（選一）|C套餐（紅茶/青茶＋炸豬排/炸蝦/炸牡蠣/黃金脆薯）|59。只適用某一區（例如麵類才能選麵）的選擇，分類開頭寫那一區的名稱，例如：選項|丼飯/麵類・麵（選一，丼飯除外）|鍋燒意麵|。
 31. 品名有中文也有英文翻譯時（例如「豚五花咖哩飯 PORK BELLY CURRY RICE」），品名只寫中文。品名下面的小字括號（例如「海陸雙拼咖哩飯（肉+蝦）」）照抄在品名裡。
@@ -322,12 +322,26 @@ function parseMenu(t) {
 }
 /* 「玉露奶青/桂花奶青」同一行兩個品名：拆成兩個品項（括號裡的斜線是口味，不拆） */
 const SL_TAIL = /(便當|飯|麵|湯|堡|餅|捲|鍋|丼|吐司|三明治|奶茶|綠茶|紅茶|青茶|拿鐵)$/;
-function slashParts(n) { const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
+/* 「嫩仙草凍禮盒/12入」斜線後面是數量：不是兩個品項，是「一盒 12 入」→ 改成「嫩仙草凍禮盒 12入」（不顯示斜線） */
+const SL_QTY = /^\d+\s*(入|顆|個|片|盒|包|份|杯|罐|瓶|支|隻|條|塊|粒|捲|串|人份|斤|兩|g|克|公克|ml|cc|oz)(?![A-Za-z])/i;
+function slashQty(n) { const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
+  const P = base.split(/\s*[\/／]\s*/); if (P.length < 2 || !P.slice(1).every(x => SL_QTY.test(x)) || !P[0]) return null; return P.join(' ') + tail; }
+function slashParts(n) { if (slashQty(n)) return null; const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
   let depth = 0, cur = '', P = []; for (const ch of base) { if ('(（['.includes(ch)) depth++; else if (')）]'.includes(ch)) depth = Math.max(0, depth - 1); if (!depth && (ch === '/' || ch === '／')) { P.push(cur.trim()); cur = ''; } else cur += ch; } P.push(cur.trim());
   if (P.length < 2 || P.some(x => x.length < 2 || /^[\d.+$＄]+$/.test(x) || /^[A-Za-z]{1,3}$/.test(x))) return null;
   const lt = P[P.length - 1].match(SL_TAIL); if (lt && P.slice(0, -1).every(x => !SL_TAIL.test(x) && x.length <= P[P.length - 1].length - 2)) P = P.map((x, i) => i < P.length - 1 ? x + lt[1] : x);
   return P.map(x => x + tail); }
-function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
+function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const q = (r.t || 'item') === 'item' ? slashQty(r.n) : null; if (q) { out.push(Object.assign({}, r, {n: q})); return; } const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
+/* v4.02：以前把「嫩仙草凍禮盒/12入」拆成「嫩仙草凍禮盒」和「12入」兩個品項 → 併回「嫩仙草凍禮盒 12入」 */
+function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
+  (DB.places || []).forEach(p => { const M = p.menu || []; let ch = 0;
+    for (let i = M.length - 1; i > 0; i--) { const b = M[i], a = M[i - 1]; if ((b.t || 'item') !== 'item' || (a.t || 'item') !== 'item' || a.c !== b.c || String(a.p) !== String(b.p)) continue;
+      const bm = b.n.match(SZ), bb = bm ? b.n.slice(0, b.n.length - bm[0].length).trim() : b.n.trim(); if (!SL_QTY.test(bb) || bb.replace(SL_QTY, '').trim()) continue;
+      const am = a.n.match(SZ), ab = am ? a.n.slice(0, a.n.length - am[0].length).trim() : a.n.trim(), tail = am ? am[0] : bm ? bm[0] : '';
+      a.n = ab + ' ' + bb + tail; M.splice(i, 1); ch++; }
+    const Q = M.map(r => (r.t || 'item') === 'item' ? slashQty(r.n) : null); Q.forEach((q, i) => { if (q) { M[i].n = q; ch++; } });
+    if (ch) { savePlace(p); n++; } });
+  DB.scfg.qtyFix402 = 1; saveScfg(); return n; }
 /* 舊的菜單表格也拆一次 */
 function menuSlashFix() { if (DB.scfg.slash54) return; let n = 0; (DB.places || []).forEach(p => { if (!(p.menu || []).length) return; const L = menuSlash(p.menu); if (L.length !== p.menu.length) { p.menu = groupMenu(L); savePlace(p); n++; } }); DB.scfg.slash54 = 1; saveScfg(); return n; }
 /* 把同一個分類的品項排在一起（照第一次出現的順序），品項 → 選項 → 加購 */

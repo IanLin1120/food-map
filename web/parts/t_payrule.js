@@ -37,7 +37,7 @@ function prOnChange(r) { if (r.type !== 'out' || !r.payee) return; const x = prR
 
 /* ---------- 清單：依店家分類（早餐、午餐…）收合；每間店一個方塊，上面店名、下面每一種消費方式和付款方式 ---------- */
 function prList() {
-  const sh = sheet({title: '💳 付款方式設定', full: true, foot: '<button class="btn pri" data-a="new">＋ 新增付款方式設定</button>'});
+  const sh = sheet({title: '💳 付款方式設定', full: true, foot: '<button class="btn pri" data-a="new">＋ 新增付款方式設定</button>', onClose() { try { renderAcc(); } catch (e) {} }});   /* 關掉後首頁的「N 間店・N 種」跟著更新 */
   const stores = () => [...new Set(prRules().map(x => x.payee))];
   const sections = () => { const S0 = stores(), G = payGroups().concat([{id: '_', name: '未分類', icon: '📍', color: '#7d6c57'}]);
     return G.map(g => ({g, L: S0.filter(n => { const gs = prStoreGroups(n); return g.id === '_' ? !gs.length : gs.some(z => z.id === g.id); })})).filter(s => s.L.length); };
