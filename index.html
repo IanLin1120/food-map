@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.0.2'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.0.3'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4613,7 +4613,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.0.2';
+const APP_VERSION = '4.0.3';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -4715,7 +4715,9 @@ async function loadAll() {
   const allP = ((await IDB.all('places').catch(() => [])) || []).sort((a, b) => (a.ord || 0) - (b.ord || 0)); DB.recipes.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   const rc = await IDB.get('kv', 'rcats').catch(() => null);
   if (rc) DB.rcats = rc; else { DB.rcats = DEF_RCATS.map(([name, icon, color], i) => ({id: 'r' + i + uid(), name, icon, color})); saveRcats(); }
-  await loadMeal(); await loadShop();
+  /* 每一段各自保護：其中一段出錯也要繼續讀收藏地點、發票（v4.0.2 曾因分帳計算出錯，收藏全部讀不到） */
+  try { await loadMeal(); } catch (e) { console.error(e); } try { await loadShop(); } catch (e) { console.error(e); }
+  if (!DB.bills) DB.bills = {}; if (!DB.scfg) DB.scfg = {fees: SHOP_FEES.slice(), odisc: SHOP_OD.slice(), ways: SHOP_WAYS.slice()}; if (!DB.invs) { try { await loadInv(); } catch (e) { console.error(e); } }
   /* 美食點餐和購物分帳共用同一份收藏地點和分類（v3.4 起）。舊版購物分帳自己的店家：
      同名（或很近又名字相似）的店合併成一家、明細改指向美食那家；「外送」分類拿掉，那些店先放「未分類」讓你自己選 */
   let allPl = allP;
@@ -5825,7 +5827,7 @@ function slashParts(n) { if (slashQty(n)) return null; const m = String(n || '')
   return P.map(x => x + tail); }
 function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const q = (r.t || 'item') === 'item' ? slashQty(r.n) : null; if (q) { out.push(Object.assign({}, r, {n: q})); return; } const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
 /* v4.02：以前把「嫩仙草凍禮盒/12入」拆成「嫩仙草凍禮盒」和「12入」兩個品項 → 併回「嫩仙草凍禮盒 12入」 */
-function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
+function menuQtyFix() { if (DB.scfg.qtyFix403 || !(DB.places || []).length) return 0; let n = 0;
   (DB.places || []).forEach(p => { const M = p.menu || []; let ch = 0;
     for (let i = M.length - 1; i > 0; i--) { const b = M[i], a = M[i - 1]; if ((b.t || 'item') !== 'item' || (a.t || 'item') !== 'item' || a.c !== b.c || String(a.p) !== String(b.p)) continue;
       const bm = b.n.match(SZ), bb = bm ? b.n.slice(0, b.n.length - bm[0].length).trim() : b.n.trim(); if (!SL_QTY.test(bb) || bb.replace(SL_QTY, '').trim()) continue;
@@ -5833,7 +5835,7 @@ function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
       a.n = ab + ' ' + bb + tail; M.splice(i, 1); ch++; }
     const Q = M.map(r => (r.t || 'item') === 'item' ? slashQty(r.n) : null); Q.forEach((q, i) => { if (q) { M[i].n = q; ch++; } });
     if (ch) { savePlace(p); n++; } });
-  DB.scfg.qtyFix402 = 1; saveScfg(); return n; }
+  DB.scfg.qtyFix403 = 1; saveScfg(); return n; }
 /* 舊的菜單表格也拆一次 */
 function menuSlashFix() { if (DB.scfg.slash54) return; let n = 0; (DB.places || []).forEach(p => { if (!(p.menu || []).length) return; const L = menuSlash(p.menu); if (L.length !== p.menu.length) { p.menu = groupMenu(L); savePlace(p); n++; } }); DB.scfg.slash54 = 1; saveScfg(); return n; }
 /* 把同一個分類的品項排在一起（照第一次出現的順序），品項 → 選項 → 加購 */
@@ -7376,8 +7378,8 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const ymdDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const money = v => { const n = Math.round((+v || 0) * 100) / 100; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); };
 const numP = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isNaN(n) ? 0 : n; };
-const saveMcfg = debounce(() => IDB.put('kv', 'mcfg', DB.mcfg).catch(saveErr), 200);
-const saveDays = debounce(() => IDB.put('kv', 'days', DB.days).catch(saveErr), 200);
+const saveMcfg = debounce(() => { if (DB.mcfg) IDB.put('kv', 'mcfg', DB.mcfg).catch(saveErr); }, 200);
+const saveDays = debounce(() => { if (DB.days) IDB.put('kv', 'days', DB.days).catch(saveErr); }, 200);
 async function loadMeal() {
   DB.mcfg = await IDB.get('kv', 'mcfg').catch(() => null) || {types: MEAL_DEF_TYPES.map(([name, icon], i) => ({id: 't' + i + uid(), name, icon})), people: [{id: 'u' + uid(), name: '我', icon: '🙂'}], custom: []};
   DB.mcfg.custom = DB.mcfg.custom || []; DB.days = await IDB.get('kv', 'days').catch(() => null) || {}; DB.lists = await IDB.get('kv', 'lists').catch(() => null) || {};
@@ -8044,12 +8046,12 @@ const billInvNo = b => { const v = Object.values(DB.invs || {}).find(x => x.bill
    DB.scfg = {fees:['平台費',…], odisc:['優惠券',…]}
    ============================================================ */
 const SHOP_WAYS = ['現場消費', 'Foodpanda', 'Uber Eats', '店家外送'], SHOP_FEES = ['平台費', '外送服務費', '包材費', '小費', '運費'], SHOP_OD = ['福利扣點', '優惠券', '整單折扣', '滿額折抵'];
-const saveBills = debounce(() => IDB.put('kv', 'bills', DB.bills).catch(saveErr), 200);
-const saveScfg = debounce(() => IDB.put('kv', 'scfg', DB.scfg).catch(saveErr), 200);
+const saveBills = debounce(() => { if (DB.bills) IDB.put('kv', 'bills', DB.bills).catch(saveErr); }, 200);
+const saveScfg = debounce(() => { if (DB.scfg) IDB.put('kv', 'scfg', DB.scfg).catch(saveErr); }, 200);
 async function loadShop() {
   DB.bills = await IDB.get('kv', 'bills').catch(() => null) || {}; Object.values(DB.bills).forEach(L => L.forEach(b => { delete b.aiBusy; delete b.aiMsg; if (b.src === 'ai') (b.items || []).forEach(x => { x.n = rcName(x.n); }); }));
   DB.scfg = await IDB.get('kv', 'scfg').catch(() => null) || {fees: SHOP_FEES.slice(), odisc: SHOP_OD.slice()};
-  let fx = 0; Object.values(DB.bills).forEach(L => L.forEach(b => { if ((b.odisc || []).some(d => /福利|點數|扣點/.test(d.n)) && ptFix(b, 0, true)) fx++; })); if (fx) IDB.put('kv', 'bills', DB.bills).catch(() => {});
+  try { let fx = 0; Object.values(DB.bills).forEach(L => L.forEach(b => { if ((b.odisc || []).some(d => /福利|點數|扣點/.test(d.n)) && ptFix(b, 0, true)) fx++; })); if (fx) IDB.put('kv', 'bills', DB.bills).catch(() => {}); } catch (e) { console.error(e); }
   if (!DB.scfg.ways) DB.scfg.ways = SHOP_WAYS.slice();
   if (!DB.scfg.v2) { if (!DB.scfg.odisc.includes('福利扣點')) DB.scfg.odisc.unshift('福利扣點'); DB.scfg.v2 = 1; IDB.put('kv', 'scfg', DB.scfg).catch(() => {}); }
   await loadInv();
@@ -8075,7 +8077,7 @@ function billCalc(b) {
   /* 先四捨五入到分，再把差的幾分錢補給小數部分最大的人，讓每個人加起來剛好等於總額（100 元三人分：33.34／33.33／33.33） */
   const K = Object.keys(per), cent = {}; K.forEach(id => { cent[id] = Math.round(per[id] * 100); });
   let dc = Math.round(K.reduce((s, id) => s + per[id], 0) * 100) - K.reduce((s, id) => s + cent[id], 0);
-  const me0 = typeof accMe === 'function' ? accMe() : '', rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
+  let me0 = ''; try { me0 = accMe(); } catch (e) {} const rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
   K.slice().sort((x, y) => (dc > 0 ? 1 : -1) * (rem(y) - rem(x)) || (x === me0 ? -1 : y === me0 ? 1 : 0)).forEach(id => { if (dc > 0) { cent[id]++; dc--; } else if (dc < 0) { cent[id]--; dc++; } });
   Object.keys(per).forEach(id => { const v = cent[id] / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
   rdiff = Math.round(rdiff * 100) / 100;
@@ -8938,7 +8940,7 @@ function openGuide(kind) {
    DB.invs = {'AB12345678': inv}
    inv = {no, date:'YYYY-MM-DD', time, sellerId, seller, total, items:[{n, q, p, amt}], src:'qr'|'csv'|'web', bill:{k,id}, add}
    ============================================================ */
-const saveInvs = debounce(() => IDB.put('kv', 'invs', DB.invs).catch(saveErr), 200);
+const saveInvs = debounce(() => { if (DB.invs) IDB.put('kv', 'invs', DB.invs).catch(saveErr); }, 200);   /* 還沒讀到發票就不存，避免蓋掉 */
 async function loadInv() { DB.invs = await IDB.get('kv', 'invs').catch(() => null) || {}; }
 const Inv = {ym: null, q: '', day: ''};
 const invList = () => Object.values(DB.invs || {});
@@ -9694,7 +9696,7 @@ function invParseLines(lines) {
    DB.lists = {'2026-11-21': [list]}
    list = {id, place, pname, items:[{id, n, note}], bought:[{id, n, note, at}], t}
    ============================================================ */
-const saveLists = debounce(() => IDB.put('kv', 'lists', DB.lists).catch(saveErr), 200);
+const saveLists = debounce(() => { if (DB.lists) IDB.put('kv', 'lists', DB.lists).catch(saveErr); }, 200);
 const dayLists = k => (DB.lists || {})[k] || [];
 const listStore = l => { const P = (DB.places || []).find(x => x.id === l.place); return P ? P.name : storeAlias(l.pname || ''); };
 const listKey = l => Object.keys(DB.lists).find(k => DB.lists[k].includes(l)) || '';
@@ -10025,7 +10027,7 @@ async function accLinkAskMeal() {
   if (!await ask(`「${A.name}」（日常）和「${M.name}」（記帳）是同一個人？\n日常還是顯示「${A.name}」，從分帳匯入記帳時會自動變成「${M.name}」${accPeople().some(u => u.id === al) ? `；記帳裡原本「${A.name}」的紀錄也會併到「${M.name}」` : ''}。`, '是同一個人')) return false;
   accLink(al, main); buzz(30); toast(`🔗 ${A.name} ＝ ${M.name}`); return true; }
 const aWho = id => (id = accPid(id), accPeople().find(u => u.id === id)) || ((DB.mcfg && DB.mcfg.people) || []).find(u => u.id === id) || {id, name: '（已刪除）', icon: '👤'};
-const accMe = () => { const P = accPeople(); if (DB.acc.me && P.some(u => u.id === DB.acc.me)) return DB.acc.me; const u = P.find(x => x.name === '我') || P[0]; return u ? u.id : 'me'; };
+const accMe = () => { if (!DB.acc) return '';   /* 開 App 讀資料時記帳還沒載入：不能出錯，不然會中斷整個讀取 */ const P = accPeople(); if (DB.acc.me && P.some(u => u.id === DB.acc.me)) return DB.acc.me; const u = P.find(x => x.name === '我') || P[0]; return u ? u.id : 'me'; };
 /* 找類別：回傳 {p: 母分類, s: 子分類} */
 function catFind(type, id) { const L = DB.acc.cats[type === 'in' ? 'in' : 'out'] || []; for (const p of L) { if (p.id === id) return {p, s: null}; const s = (p.subs || []).find(x => x.id === id); if (s) return {p, s}; } return {p: null, s: null}; }
 /* 提款、存款的圖示（大地色系）：提款＝提款機吐出鈔票；存款＝存錢筒投入硬幣 */
