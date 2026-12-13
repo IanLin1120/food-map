@@ -10,8 +10,8 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const ymdDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const money = v => { const n = Math.round((+v || 0) * 100) / 100; return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US'); };
 const numP = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return isNaN(n) ? 0 : n; };
-const saveMcfg = debounce(() => IDB.put('kv', 'mcfg', DB.mcfg).catch(saveErr), 200);
-const saveDays = debounce(() => IDB.put('kv', 'days', DB.days).catch(saveErr), 200);
+const saveMcfg = debounce(() => { if (DB.mcfg) IDB.put('kv', 'mcfg', DB.mcfg).catch(saveErr); }, 200);
+const saveDays = debounce(() => { if (DB.days) IDB.put('kv', 'days', DB.days).catch(saveErr); }, 200);
 async function loadMeal() {
   DB.mcfg = await IDB.get('kv', 'mcfg').catch(() => null) || {types: MEAL_DEF_TYPES.map(([name, icon], i) => ({id: 't' + i + uid(), name, icon})), people: [{id: 'u' + uid(), name: '我', icon: '🙂'}], custom: []};
   DB.mcfg.custom = DB.mcfg.custom || []; DB.days = await IDB.get('kv', 'days').catch(() => null) || {}; DB.lists = await IDB.get('kv', 'lists').catch(() => null) || {};

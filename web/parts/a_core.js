@@ -104,7 +104,9 @@ async function loadAll() {
   const allP = ((await IDB.all('places').catch(() => [])) || []).sort((a, b) => (a.ord || 0) - (b.ord || 0)); DB.recipes.sort((a, b) => (a.ord || 0) - (b.ord || 0));
   const rc = await IDB.get('kv', 'rcats').catch(() => null);
   if (rc) DB.rcats = rc; else { DB.rcats = DEF_RCATS.map(([name, icon, color], i) => ({id: 'r' + i + uid(), name, icon, color})); saveRcats(); }
-  await loadMeal(); await loadShop();
+  /* 每一段各自保護：其中一段出錯也要繼續讀收藏地點、發票（v4.0.2 曾因分帳計算出錯，收藏全部讀不到） */
+  try { await loadMeal(); } catch (e) { console.error(e); } try { await loadShop(); } catch (e) { console.error(e); }
+  if (!DB.bills) DB.bills = {}; if (!DB.scfg) DB.scfg = {fees: SHOP_FEES.slice(), odisc: SHOP_OD.slice(), ways: SHOP_WAYS.slice()}; if (!DB.invs) { try { await loadInv(); } catch (e) { console.error(e); } }
   /* 美食點餐和購物分帳共用同一份收藏地點和分類（v3.4 起）。舊版購物分帳自己的店家：
      同名（或很近又名字相似）的店合併成一家、明細改指向美食那家；「外送」分類拿掉，那些店先放「未分類」讓你自己選 */
   let allPl = allP;

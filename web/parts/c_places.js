@@ -333,7 +333,7 @@ function slashParts(n) { if (slashQty(n)) return null; const m = String(n || '')
   return P.map(x => x + tail); }
 function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const q = (r.t || 'item') === 'item' ? slashQty(r.n) : null; if (q) { out.push(Object.assign({}, r, {n: q})); return; } const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
 /* v4.02：以前把「嫩仙草凍禮盒/12入」拆成「嫩仙草凍禮盒」和「12入」兩個品項 → 併回「嫩仙草凍禮盒 12入」 */
-function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
+function menuQtyFix() { if (DB.scfg.qtyFix403 || !(DB.places || []).length) return 0; let n = 0;
   (DB.places || []).forEach(p => { const M = p.menu || []; let ch = 0;
     for (let i = M.length - 1; i > 0; i--) { const b = M[i], a = M[i - 1]; if ((b.t || 'item') !== 'item' || (a.t || 'item') !== 'item' || a.c !== b.c || String(a.p) !== String(b.p)) continue;
       const bm = b.n.match(SZ), bb = bm ? b.n.slice(0, b.n.length - bm[0].length).trim() : b.n.trim(); if (!SL_QTY.test(bb) || bb.replace(SL_QTY, '').trim()) continue;
@@ -341,7 +341,7 @@ function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
       a.n = ab + ' ' + bb + tail; M.splice(i, 1); ch++; }
     const Q = M.map(r => (r.t || 'item') === 'item' ? slashQty(r.n) : null); Q.forEach((q, i) => { if (q) { M[i].n = q; ch++; } });
     if (ch) { savePlace(p); n++; } });
-  DB.scfg.qtyFix402 = 1; saveScfg(); return n; }
+  DB.scfg.qtyFix403 = 1; saveScfg(); return n; }
 /* 舊的菜單表格也拆一次 */
 function menuSlashFix() { if (DB.scfg.slash54) return; let n = 0; (DB.places || []).forEach(p => { if (!(p.menu || []).length) return; const L = menuSlash(p.menu); if (L.length !== p.menu.length) { p.menu = groupMenu(L); savePlace(p); n++; } }); DB.scfg.slash54 = 1; saveScfg(); return n; }
 /* 把同一個分類的品項排在一起（照第一次出現的順序），品項 → 選項 → 加購 */

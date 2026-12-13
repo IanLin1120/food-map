@@ -11,12 +11,12 @@ const billInvNo = b => { const v = Object.values(DB.invs || {}).find(x => x.bill
    DB.scfg = {fees:['平台費',…], odisc:['優惠券',…]}
    ============================================================ */
 const SHOP_WAYS = ['現場消費', 'Foodpanda', 'Uber Eats', '店家外送'], SHOP_FEES = ['平台費', '外送服務費', '包材費', '小費', '運費'], SHOP_OD = ['福利扣點', '優惠券', '整單折扣', '滿額折抵'];
-const saveBills = debounce(() => IDB.put('kv', 'bills', DB.bills).catch(saveErr), 200);
-const saveScfg = debounce(() => IDB.put('kv', 'scfg', DB.scfg).catch(saveErr), 200);
+const saveBills = debounce(() => { if (DB.bills) IDB.put('kv', 'bills', DB.bills).catch(saveErr); }, 200);
+const saveScfg = debounce(() => { if (DB.scfg) IDB.put('kv', 'scfg', DB.scfg).catch(saveErr); }, 200);
 async function loadShop() {
   DB.bills = await IDB.get('kv', 'bills').catch(() => null) || {}; Object.values(DB.bills).forEach(L => L.forEach(b => { delete b.aiBusy; delete b.aiMsg; if (b.src === 'ai') (b.items || []).forEach(x => { x.n = rcName(x.n); }); }));
   DB.scfg = await IDB.get('kv', 'scfg').catch(() => null) || {fees: SHOP_FEES.slice(), odisc: SHOP_OD.slice()};
-  let fx = 0; Object.values(DB.bills).forEach(L => L.forEach(b => { if ((b.odisc || []).some(d => /福利|點數|扣點/.test(d.n)) && ptFix(b, 0, true)) fx++; })); if (fx) IDB.put('kv', 'bills', DB.bills).catch(() => {});
+  try { let fx = 0; Object.values(DB.bills).forEach(L => L.forEach(b => { if ((b.odisc || []).some(d => /福利|點數|扣點/.test(d.n)) && ptFix(b, 0, true)) fx++; })); if (fx) IDB.put('kv', 'bills', DB.bills).catch(() => {}); } catch (e) { console.error(e); }
   if (!DB.scfg.ways) DB.scfg.ways = SHOP_WAYS.slice();
   if (!DB.scfg.v2) { if (!DB.scfg.odisc.includes('福利扣點')) DB.scfg.odisc.unshift('福利扣點'); DB.scfg.v2 = 1; IDB.put('kv', 'scfg', DB.scfg).catch(() => {}); }
   await loadInv();
@@ -42,7 +42,7 @@ function billCalc(b) {
   /* 先四捨五入到分，再把差的幾分錢補給小數部分最大的人，讓每個人加起來剛好等於總額（100 元三人分：33.34／33.33／33.33） */
   const K = Object.keys(per), cent = {}; K.forEach(id => { cent[id] = Math.round(per[id] * 100); });
   let dc = Math.round(K.reduce((s, id) => s + per[id], 0) * 100) - K.reduce((s, id) => s + cent[id], 0);
-  const me0 = typeof accMe === 'function' ? accMe() : '', rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
+  let me0 = ''; try { me0 = accMe(); } catch (e) {} const rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
   K.slice().sort((x, y) => (dc > 0 ? 1 : -1) * (rem(y) - rem(x)) || (x === me0 ? -1 : y === me0 ? 1 : 0)).forEach(id => { if (dc > 0) { cent[id]++; dc--; } else if (dc < 0) { cent[id]--; dc++; } });
   Object.keys(per).forEach(id => { const v = cent[id] / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
   rdiff = Math.round(rdiff * 100) / 100;

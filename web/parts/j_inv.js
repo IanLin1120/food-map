@@ -7,7 +7,7 @@
    DB.invs = {'AB12345678': inv}
    inv = {no, date:'YYYY-MM-DD', time, sellerId, seller, total, items:[{n, q, p, amt}], src:'qr'|'csv'|'web', bill:{k,id}, add}
    ============================================================ */
-const saveInvs = debounce(() => IDB.put('kv', 'invs', DB.invs).catch(saveErr), 200);
+const saveInvs = debounce(() => { if (DB.invs) IDB.put('kv', 'invs', DB.invs).catch(saveErr); }, 200);   /* 還沒讀到發票就不存，避免蓋掉 */
 async function loadInv() { DB.invs = await IDB.get('kv', 'invs').catch(() => null) || {}; }
 const Inv = {ym: null, q: '', day: ''};
 const invList = () => Object.values(DB.invs || {});

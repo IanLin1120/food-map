@@ -3,7 +3,7 @@
    DB.lists = {'2026-11-21': [list]}
    list = {id, place, pname, items:[{id, n, note}], bought:[{id, n, note, at}], t}
    ============================================================ */
-const saveLists = debounce(() => IDB.put('kv', 'lists', DB.lists).catch(saveErr), 200);
+const saveLists = debounce(() => { if (DB.lists) IDB.put('kv', 'lists', DB.lists).catch(saveErr); }, 200);
 const dayLists = k => (DB.lists || {})[k] || [];
 const listStore = l => { const P = (DB.places || []).find(x => x.id === l.place); return P ? P.name : storeAlias(l.pname || ''); };
 const listKey = l => Object.keys(DB.lists).find(k => DB.lists[k].includes(l)) || '';
