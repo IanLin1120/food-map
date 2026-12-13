@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.0.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.0.2'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4613,7 +4613,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.0.1';
+const APP_VERSION = '4.0.2';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5688,7 +5688,7 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
 25. 套餐後面用□勾選的選擇（例如「4 鐵板麵 □蘑菇 □黑胡椒 □魯肉 +蛋+里肌肉」「2 小雞球+千層 □火腿 □鮪魚 □培根」），一律寫成選項，不要寫成尺寸或分開的品項；選項分類寫「套餐編號和名稱・選擇的名稱（選一）」，中間一定要用「・」隔開，例如：選項|4 鐵板麵+蛋+里肌肉・麵的口味（選一）|蘑菇|。
 26. 品名後面括號列出可以擇一的口味或內餡（例如「水餃（高麗菜・韭菜）70」「酸辣湯餃（高麗菜・韭菜）90」），品名只寫「水餃」，括號裡的每一種寫成這個品項專屬的選項，價格留空：選項|水餃・內餡（選一）|高麗菜|、選項|水餃・內餡（選一）|韭菜|。
 27. 飲料店的加料（珍珠、椰果、Q凍、粉粿、仙草…）一律寫成加購，分類照菜單上的名稱（例如 加購|珍珠免費加料|白珍珠|10、加購|手作口感|蜜桃粉粿|10）；「第一份免費、第二份起加價」寫成說明（例如 說明|加料|第一份免費，第二份起照價格加|），每杯最多加幾份也寫成說明（例如 說明|加料|每杯最多加3份|）。
-28. 同一行用斜線「/」「／」並列好幾個品名、共用一個價格（例如「玉露奶青/桂花奶青 60」「懷舊經典奶茶/翡翠奶綠/鐵觀音奶茶 55」），是好幾個不同的品項，每個品名各寫一行、價格一樣，例如：品項|香醇濃郁|玉露奶青 (L)|60、品項|香醇濃郁|桂花奶青 (L)|60。括號裡面的斜線（例如「熟成酪麥奶茶(含咖啡因/無咖啡因)」）是口味選擇，照第 26 條寫成選項。
+28. 斜線後面是數量（例如「嫩仙草凍禮盒/12入 360」＝一盒 12 入）不是兩個品項，品名寫成「嫩仙草凍禮盒 12入」一行；除此之外，同一行用斜線「/」「／」並列好幾個品名、共用一個價格（例如「玉露奶青/桂花奶青 60」「懷舊經典奶茶/翡翠奶綠/鐵觀音奶茶 55」），是好幾個不同的品項，每個品名各寫一行、價格一樣，例如：品項|香醇濃郁|玉露奶青 (L)|60、品項|香醇濃郁|桂花奶青 (L)|60。括號裡面的斜線（例如「熟成酪麥奶茶(含咖啡因/無咖啡因)」）是口味選擇，照第 26 條寫成選項。
 29. 整張菜單共用的冰塊、甜度、溫度選擇（例如最下面寫「冰塊：正常冰｜半冰｜微冰｜去冰｜溫｜熱」「甜度：正常糖｜半糖｜微糖｜一分糖｜無糖」），寫成選項，分類用「飲料・冰塊（選一）」「飲料・甜度（選一）」，例如：選項|飲料・冰塊（選一）|正常冰|、選項|飲料・甜度（選一）|半糖|。
 30. 主餐可以加價升級成套餐（例如「A套餐 +10元 周得紅茶／四季青茶」「C套餐 +59元 紅茶或青茶＋炸豬排／炸蝦／炸牡蠣／黃金脆薯」），每一種套餐寫成一行選項，名稱寫「A套餐（周得紅茶/四季青茶）」，加價寫在價格欄，分類用「套餐升級（選一）」，例如：選項|套餐升級（選一）|A套餐（周得紅茶/四季青茶）|10、選項|套餐升級（選一）|C套餐（紅茶/青茶＋炸豬排/炸蝦/炸牡蠣/黃金脆薯）|59。只適用某一區（例如麵類才能選麵）的選擇，分類開頭寫那一區的名稱，例如：選項|丼飯/麵類・麵（選一，丼飯除外）|鍋燒意麵|。
 31. 品名有中文也有英文翻譯時（例如「豚五花咖哩飯 PORK BELLY CURRY RICE」），品名只寫中文。品名下面的小字括號（例如「海陸雙拼咖哩飯（肉+蝦）」）照抄在品名裡。
@@ -5814,12 +5814,26 @@ function parseMenu(t) {
 }
 /* 「玉露奶青/桂花奶青」同一行兩個品名：拆成兩個品項（括號裡的斜線是口味，不拆） */
 const SL_TAIL = /(便當|飯|麵|湯|堡|餅|捲|鍋|丼|吐司|三明治|奶茶|綠茶|紅茶|青茶|拿鐵)$/;
-function slashParts(n) { const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
+/* 「嫩仙草凍禮盒/12入」斜線後面是數量：不是兩個品項，是「一盒 12 入」→ 改成「嫩仙草凍禮盒 12入」（不顯示斜線） */
+const SL_QTY = /^\d+\s*(入|顆|個|片|盒|包|份|杯|罐|瓶|支|隻|條|塊|粒|捲|串|人份|斤|兩|g|克|公克|ml|cc|oz)(?![A-Za-z])/i;
+function slashQty(n) { const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
+  const P = base.split(/\s*[\/／]\s*/); if (P.length < 2 || !P.slice(1).every(x => SL_QTY.test(x)) || !P[0]) return null; return P.join(' ') + tail; }
+function slashParts(n) { if (slashQty(n)) return null; const m = String(n || '').match(SZ), base = m ? n.slice(0, n.length - m[0].length).trim() : String(n || '').trim(), tail = m ? m[0] : '';
   let depth = 0, cur = '', P = []; for (const ch of base) { if ('(（['.includes(ch)) depth++; else if (')）]'.includes(ch)) depth = Math.max(0, depth - 1); if (!depth && (ch === '/' || ch === '／')) { P.push(cur.trim()); cur = ''; } else cur += ch; } P.push(cur.trim());
   if (P.length < 2 || P.some(x => x.length < 2 || /^[\d.+$＄]+$/.test(x) || /^[A-Za-z]{1,3}$/.test(x))) return null;
   const lt = P[P.length - 1].match(SL_TAIL); if (lt && P.slice(0, -1).every(x => !SL_TAIL.test(x) && x.length <= P[P.length - 1].length - 2)) P = P.map((x, i) => i < P.length - 1 ? x + lt[1] : x);
   return P.map(x => x + tail); }
-function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
+function menuSlash(rows) { const out = []; (rows || []).forEach(r => { const q = (r.t || 'item') === 'item' ? slashQty(r.n) : null; if (q) { out.push(Object.assign({}, r, {n: q})); return; } const P = (r.t || 'item') === 'item' ? slashParts(r.n) : null; if (P) P.forEach(n => out.push(Object.assign({}, r, {n}))); else out.push(r); }); return out; }
+/* v4.02：以前把「嫩仙草凍禮盒/12入」拆成「嫩仙草凍禮盒」和「12入」兩個品項 → 併回「嫩仙草凍禮盒 12入」 */
+function menuQtyFix() { if (DB.scfg.qtyFix402) return 0; let n = 0;
+  (DB.places || []).forEach(p => { const M = p.menu || []; let ch = 0;
+    for (let i = M.length - 1; i > 0; i--) { const b = M[i], a = M[i - 1]; if ((b.t || 'item') !== 'item' || (a.t || 'item') !== 'item' || a.c !== b.c || String(a.p) !== String(b.p)) continue;
+      const bm = b.n.match(SZ), bb = bm ? b.n.slice(0, b.n.length - bm[0].length).trim() : b.n.trim(); if (!SL_QTY.test(bb) || bb.replace(SL_QTY, '').trim()) continue;
+      const am = a.n.match(SZ), ab = am ? a.n.slice(0, a.n.length - am[0].length).trim() : a.n.trim(), tail = am ? am[0] : bm ? bm[0] : '';
+      a.n = ab + ' ' + bb + tail; M.splice(i, 1); ch++; }
+    const Q = M.map(r => (r.t || 'item') === 'item' ? slashQty(r.n) : null); Q.forEach((q, i) => { if (q) { M[i].n = q; ch++; } });
+    if (ch) { savePlace(p); n++; } });
+  DB.scfg.qtyFix402 = 1; saveScfg(); return n; }
 /* 舊的菜單表格也拆一次 */
 function menuSlashFix() { if (DB.scfg.slash54) return; let n = 0; (DB.places || []).forEach(p => { if (!(p.menu || []).length) return; const L = menuSlash(p.menu); if (L.length !== p.menu.length) { p.menu = groupMenu(L); savePlace(p); n++; } }); DB.scfg.slash54 = 1; saveScfg(); return n; }
 /* 把同一個分類的品項排在一起（照第一次出現的順序），品項 → 選項 → 加購 */
@@ -7546,7 +7560,7 @@ function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return
     const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">取消勾選的人不會記進這筆帳（他自己點的不算，一起吃的也只算有勾選的人那幾份）。</div>
       <div class="mwL">${ids.map(id => `<button class="mwR ${sel.has(id) ? 'on' : ''}" data-id="${id}"><span class="ihCk ${sel.has(id) ? 'on' : ''}"></span><span class="mwI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span class="mwA">${money(per[id] || 0)}</span></button>`).join('')}</div>
       <div class="row" style="gap:.45rem;margin-top:.6rem"><button class="btn sm" data-a="all">全選</button></div>`;
-      const t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
+      let t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); try { const b0 = mealBillObj(m), b1 = b0 && billOnly(b0, sel.size < ids.length ? ids.filter(id => sel.has(id)) : null); if (b1) t = billCalc(b1).computed; } catch (e) {}   /* 和記進帳的金額一樣（不會差 1 分錢） */ $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
     draw();
     sh.body.onclick = e => { const b = e.target.closest('[data-id],[data-a]'); if (!b) return; buzz(8); if (b.dataset.a === 'all') ids.forEach(id => sel.add(id)); else { const id = b.dataset.id; sel.has(id) ? sel.delete(id) : sel.add(id); } draw(); };
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; if (!sel.size) { toast('至少選 1 個人'); return; } buzz(12); done = true; sh.close(); res(ids.filter(id => sel.has(id))); }; }); }
@@ -8058,7 +8072,12 @@ function billCalc(b) {
   const computed = sumItems - sumDisc - sumOd + sumFee, total = b.total === '' || b.total == null ? null : numP(b.total);
   /* 每個人的小數點處理（分帳設定裡每人各自選）：無條件進位／無條件捨去／四捨五入／保留小數 */
   const per0 = Object.assign({}, per), RD = (DB.scfg && DB.scfg.round) || {}; let rdiff = 0;
-  Object.keys(per).forEach(id => { const v = Math.round(per[id] * 100) / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
+  /* 先四捨五入到分，再把差的幾分錢補給小數部分最大的人，讓每個人加起來剛好等於總額（100 元三人分：33.34／33.33／33.33） */
+  const K = Object.keys(per), cent = {}; K.forEach(id => { cent[id] = Math.round(per[id] * 100); });
+  let dc = Math.round(K.reduce((s, id) => s + per[id], 0) * 100) - K.reduce((s, id) => s + cent[id], 0);
+  const me0 = typeof accMe === 'function' ? accMe() : '', rem = id => Math.round((per[id] * 100 - cent[id]) * 1e4) / 1e4;   /* 一樣多時先給自己 */
+  K.slice().sort((x, y) => (dc > 0 ? 1 : -1) * (rem(y) - rem(x)) || (x === me0 ? -1 : y === me0 ? 1 : 0)).forEach(id => { if (dc > 0) { cent[id]++; dc--; } else if (dc < 0) { cent[id]--; dc++; } });
+  Object.keys(per).forEach(id => { const v = cent[id] / 100, m = RD[id]; per[id] = m === 'up' ? Math.ceil(v) : m === 'down' ? Math.floor(v) : m === 'round' ? Math.round(v) : v; rdiff += per[id] - v; });
   rdiff = Math.round(rdiff * 100) / 100;
   return {per, per0, rdiff, itemDisc, unassigned, computed, sumItems, sumDisc, sumOd, sumFee, total, diff: total == null ? 0 : Math.round((computed - total) * 100) / 100,
     noWho: items.filter(x => !(x.ppl || []).length).length, unlinked: (b.disc || []).filter(d => !(d.items || []).length).length,
@@ -10207,7 +10226,7 @@ function renderAcc() { if (window.__rep && window.__rep.length) { const L0 = win
   const days = []; L.forEach(r => { let g = days.find(x => x.d === r.d); if (!g) days.push(g = {d: r.d, L: []}); g.L.push(r); });
   $('#accSub').textContent = `${Mo + 1}月・${mon.length} 筆`;
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
-    <button class="acTplBtn card" data-a="prules"><span class="acTplI">💳</span><span class="grow"><b>付款方式設定</b><small>${(DB.acc.prules || []).length ? `${new Set(DB.acc.prules.map(x => x.payee)).size} 間店・${DB.acc.prules.length} 種組合` : '選商家就自動帶入付款方式'}</small></span><span class="acDGo">打開 ›</span></button>
+    <button class="acTplBtn card" data-a="prules"><span class="acTplI">💳</span><span class="grow"><b>付款方式設定</b><small>${(DB.acc.prules || []).length ? `${new Set(DB.acc.prules.map(x => x.payee)).size} 間店・${DB.acc.prules.length} 種付款方式` : '選商家就自動帶入付款方式'}</small></span><span class="acDGo">打開 ›</span></button>
     <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in" data-a="inBk"><small>收入 ⓘ</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
     ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
@@ -13136,7 +13155,7 @@ function prOnChange(r) { if (r.type !== 'out' || !r.payee) return; const x = prR
 
 /* ---------- 清單：依店家分類（早餐、午餐…）收合；每間店一個方塊，上面店名、下面每一種消費方式和付款方式 ---------- */
 function prList() {
-  const sh = sheet({title: '💳 付款方式設定', full: true, foot: '<button class="btn pri" data-a="new">＋ 新增付款方式設定</button>'});
+  const sh = sheet({title: '💳 付款方式設定', full: true, foot: '<button class="btn pri" data-a="new">＋ 新增付款方式設定</button>', onClose() { try { renderAcc(); } catch (e) {} }});   /* 關掉後首頁的「N 間店・N 種」跟著更新 */
   const stores = () => [...new Set(prRules().map(x => x.payee))];
   const sections = () => { const S0 = stores(), G = payGroups().concat([{id: '_', name: '未分類', icon: '📍', color: '#7d6c57'}]);
     return G.map(g => ({g, L: S0.filter(n => { const gs = prStoreGroups(n); return g.id === '_' ? !gs.length : gs.some(z => z.id === g.id); })})).filter(s => s.L.length); };
@@ -13236,7 +13255,7 @@ function placeCatEdit(pl) {
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
-  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { fixZuoBei(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} try { akApply(); } catch (e) {} try { accSnap(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
+  applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { fixZuoBei(); } catch (e) {} try { menuQtyFix(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} try { akApply(); } catch (e) {} try { accSnap(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
   $('#fbZin').onclick = () => { buzz(10); if (M.map) M.map.zoomIn({duration: 250}); }; $('#fbZout').onclick = () => { buzz(10); if (M.map) M.map.zoomOut({duration: 250}); };
