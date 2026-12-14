@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.0.5'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.0.6'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -1780,7 +1780,7 @@ body.amFullOn #accMList{display:none}
 .mlAdj{padding:.55rem .95rem .3rem;border-top:1px dashed var(--border-soft);font-size:.86rem;display:flex;flex-direction:column;gap:.25rem}
 .mlAdj>div{display:flex;align-items:center}.mlAdjP{flex-wrap:wrap;gap:.3rem .8rem;padding-top:.25rem;color:var(--text-2);font-size:.8rem}
 .ebR.ro{cursor:default}
-.psBtns{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem;margin-bottom:.7rem}.psBtns .btn{padding:.55rem .15rem;white-space:nowrap;font-size:.84rem}
+.psBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin-bottom:.7rem}.psBtns .btn{padding:.55rem .15rem;white-space:nowrap;font-size:.84rem}
 .tpCat{margin-bottom:.7rem}.tpCH{display:flex;align-items:baseline;gap:.5rem;width:100%;border:0;background:none;padding:.3rem 0;color:var(--text);text-align:left}
 .tpCH small{color:var(--muted);font-weight:600}.tpCH.on b{color:var(--accent)}.tpCH.part b{color:var(--text-2)}
 .acStS{align-items:center;gap:.5rem}.acStS .stDet{flex:none;margin:0}
@@ -4627,7 +4627,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.0.5';
+const APP_VERSION = '4.0.6';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7501,7 +7501,7 @@ function initMeal() {
   $('#mealToday').onclick = () => { const d = new Date(); Meal.sel = ymd(d); Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); };
   $('#mealSet').onclick = () => openMealSettings(); $('#mealFind').onclick = () => openMealSearch();
   $('#mealRec').onclick = () => { buzz(12); webRecords(); }; setTimeout(() => { webBadge(); webSyncAll(); }, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) webSyncAll(); });
-  box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
+  box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore('', t); if (st === undefined) return;
     const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm, {dropEmpty: true}); });
   initLists();
   box.addEventListener('change', e => { if (e.target.id === 'calY') Meal.ym[0] = +e.target.value; else if (e.target.id === 'calM') Meal.ym[1] = +e.target.value; else return;
@@ -7511,7 +7511,7 @@ function initMeal() {
     const a = b.dataset.a, card = b.closest('.meal'), m = card && curMeal(card.dataset.m);
     if (a === 'ymY' || a === 'ymM') { const r = await ymPick(Meal.ym[0], Meal.ym[1], a === 'ymY' ? 'y' : 'm'); if (!r) return; Meal.ym = r; const nd = new Date(r[0], r[1] + 1, 0).getDate(); Meal.sel = ymd(new Date(r[0], r[1], Math.min(ymdDate(Meal.sel).getDate(), nd))); renderMeal(); return; }
     if (a === 'pm' || a === 'nm') { const d = new Date(Meal.ym[0], Meal.ym[1] + (a === 'pm' ? -1 : 1), 1); Meal.ym = [d.getFullYear(), d.getMonth()]; const nd = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); Meal.sel = ymd(new Date(d.getFullYear(), d.getMonth(), Math.min(ymdDate(Meal.sel).getDate(), nd))); renderMeal(); }
-    else if (a === 'addMeal') { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
+    else if (a === 'addMeal') { const t = await pickMealType(); if (!t) return; const st = await pickStore('', t); if (st === undefined) return;
       const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm); }
     else if (a === 'export') openExport(Meal.sel);
     else if (!m) return;
@@ -7672,21 +7672,28 @@ function pickMealType(cur) {
     sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'new') { listManage({title: '🍽️ 餐別・新增・編輯', items: () => DB.mcfg.types, icon: t => esc(t.icon), name: t => t.name, onEdit: t => new Promise(r => editMealCfg('types', t, () => r())), onAdd: () => new Promise(r => editMealCfg('types', null, () => r())), onSort: (f, t) => { moveItem(DB.mcfg.types, f, t); saveMcfg(); }, addLabel: '＋ 新增餐別'}).then(draw); return; } done = true; sh.close(); res(DB.mcfg.types.find(t => t.id === b.dataset.id)); }; });
 }
 /* 回傳 place 物件、{name} 自填店名、null 不指定；undefined = 取消 */
-function pickStore(cur) {
-  return new Promise(res => { let done = false, q = '', only = ''; const sh = sheet({title: '選擇店家', full: true, onClose() { if (!done) res(undefined); }});
+/* 餐別（早餐、飲料…）→ 同名的收藏分類；找不到同名就找名稱互相包含的（飲料 ↔ 飲料店） */
+function mealCatFor(t) { if (!t || !t.name) return null; const n = t.name; let c = DB.cats.find(x => x.name === n); if (c) return c;
+  if ([...n].length >= 2) c = DB.cats.find(x => [...x.name].length >= 2 && (x.name.includes(n) || n.includes(x.name))); return c || null; }
+function pickStore(cur, type) {
+  const TC = mealCatFor(type), tcOk = TC && placesIn(TC.id).length;
+  return new Promise(res => { let done = false, q = '', only = tcOk ? TC.id : ''; const sh = sheet({title: '選擇店家', full: true, onClose() { if (!done) res(undefined); }});
     const fin = v => { done = true; sh.close(); res(v); };
     const curP = FP().find(p => p.id === cur), open = new Set(); if (curP) open.add(curP.cat || '');
     const draw = () => { const hit = p => !q || (p.name + ' ' + (p.addr || '')).toLowerCase().includes(q), cats = DB.cats.concat([UNCAT]);
       const all = cats.map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length), secs = all.filter(x => !only || (x.c.id || '_') === only);
       const anyOpen = secs.some(x => open.has(x.c.id || ''));
       $('#psBar', sh.body).innerHTML = `<div class="psChips">${[['', '🗺️ 全部', FP().filter(hit).length]].concat(all.map(x => [x.c.id || '_', `${x.c.icon} ${x.c.name}`, x.ps.length, x.c.color])).map(([k, t, n, col]) => `<button class="chip ${only === k ? 'on' : ''}" data-only="${k}" ${col ? `style="--c:${col}"` : ''}>${esc(t)} <span class="n">${n}</span></button>`).join('')}</div>
-        ${(() => { const fa = $('#psFA', sh.body); if (fa) { fa.textContent = anyOpen ? '⊟ 全部收合' : '⊞ 全部展開'; fa.style.visibility = secs.length > 1 && !q ? '' : 'hidden'; } return ''; })()}`;
+        ${(() => { const fa = $('#psFA', sh.body); if (fa) { fa.textContent = anyOpen ? '全部收合' : '全部展開'; fa.disabled = !(secs.length > 1 && !q); fa.style.opacity = fa.disabled ? '.45' : '';   /* 不能用時變淡，按鈕位置不空掉 */ } return ''; })()}`;
+      const ob = $('#psOnly', sh.body); if (ob) ob.innerHTML = tcOk && !q ? `<div class="pyOnlyBar ${only === TC.id ? 'on' : ''}"><span class="grow">${only === TC.id ? `${esc(TC.icon)} 只顯示「<b>${esc(TC.name)}</b>」分類的店家` : only ? '' : '顯示全部分類的店家'}</span><button class="btn sm" data-a="onlyTog">${only === TC.id ? '顯示全部' : `只看${esc(TC.name)}`}</button></div>` : '';
       $('#psL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || only || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP ${p.id === cur ? 'on' : ''}" data-id="${p.id}"><b>${esc(p.name)}</b><small>${(p.menu || []).length ? '📋 ' + p.menu.length + ' 個品項' : '<span class="muted">沒有菜單表格</span>'}${p.addr ? '・' + esc(p.addr) : ''}</small></button>`).join('')}</div>` : ''}</div>`; }).join('')
         || `<div class="empty">${FP().length ? '找不到符合的收藏地點' : '還沒有收藏地點<br><span class="small">可以先在地圖頁收藏，或用上面的「自己輸入店名」</span>'}</div>`; };
-    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="psBtns"><button class="btn sm" data-a="free">自己輸入店名</button><button class="btn sm" data-a="none">先不選店家</button><button class="btn sm" data-a="foldAll" id="psFA">⊞ 全部展開</button></div><div id="psBar"></div><div id="psL"></div>`;
+    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="psBtns"><button class="btn sm" data-a="free">自填店名</button><button class="btn sm" data-a="none">不選店家</button><button class="btn sm" data-a="foldAll" id="psFA">全部展開</button><button class="btn sm" data-a="catMng">店家分類</button></div><div id="psOnly"></div><div id="psBar"></div><div id="psL"></div>`;
     draw(); $('#psQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8);
       if (b.dataset.only != null) { only = b.dataset.only; draw(); return; }
+      if (b.dataset.a === 'onlyTog') { only = only === TC.id ? '' : TC.id; draw(); $('#psL', sh.body).scrollIntoView({block: 'nearest'}); return; }
+      if (b.dataset.a === 'catMng') { await storeCatManage(); draw(); return; }
       if (b.dataset.a === 'foldAll') { const ks = [...$$('.psSH', sh.body)].map(x => x.dataset.cat), any = ks.some(k => open.has(k)); ks.forEach(k => any ? open.delete(k) : open.add(k)); draw(); return; }
       if (b.dataset.cat != null) { if (only || q) return; const k = b.dataset.cat; if (open.has(k)) open.delete(k); else open.add(k); draw(); if (open.has(k)) { const el = $(`.psSH[data-cat="${k}"]`, sh.body); if (el) el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); } return; }
       if (b.dataset.id) fin(FP().find(p => p.id === b.dataset.id));
@@ -8827,7 +8834,7 @@ const GUIDE = {
     {t: '④ 每一筆一眼看懂', h: () => GS('a_cards') + gCap('時間旁邊的小框＝實際收支的帳戶', '分帳兩行：誰墊款、我的消費、誰欠誰', '<b>未還款</b> 紅／橘，<b>已還款</b> 綠')},
     {t: '⑤ 常用紀錄', h: () => GS('a_tpl') + gCap('房租、停車費存成常用', '點一下帶好內容，金額可以先不填')},
     {t: '⑥ 欠款和對帳', h: () => GS('a_owe') + gCap('首頁列出<b>還沒結清的欠款</b>', '對帳時每筆可以按「明細」看內容', '勾選要結清的 → 選帳戶 → 結清')},
-    {t: '⑦ 日常：記一餐', h: () => GS('a_daily') + gCap('按 <b>🍱 記日常</b> → 記一餐或購物清單', '上方切到 <b>日常</b> 看每天吃了什麼')},
+    {t: '⑦ 日常：記一餐', h: () => GS('a_daily') + gCap('按 <b>🍱 記日常</b> → 記一餐或購物清單', '選了餐別（例如飲料），店家清單只顯示「飲料店」分類的店家，按 <b>顯示全部</b> 可以看全部', '選店家畫面按 <b>店家分類</b>，點店家可以設定它放在哪些分類（一間店可以同時放在午餐、晚餐）', '上方切到 <b>日常</b> 看每天吃了什麼')},
     {t: '⑧ 點餐：誰吃了什麼', h: () => GS('a_order') + gCap('先選誰，再點品項', '大小、口味直接按價格按鈕')},
     {t: '⑨ 一餐記成一筆帳', h: () => GS('a_macc') + gCap('點餐卡最下面按 <b>📒 記成一筆帳</b>', '每個人點的品項、要付的金額自動帶進分帳', '點餐改過，再按一次可以更新那筆記帳')},
     {t: '⑩ 購物清單', h: () => GS('a_list') + gCap('寫下要買的東西，勾一下＝買到了；輸入「雞蛋 ×2」會自動填數量 2', '點品項或右邊的金額，可以設定<b>數量</b>、<b>單價</b>，小計＝數量×單價（也可以直接輸入小計）', '買到時順手輸入數量、單價（可以略過）', '卡片最下面顯示<b>全部品項合計</b>（還要買的預估＋已買的），已買的可以<b>記成一筆帳</b>')},
@@ -13341,6 +13348,19 @@ function placeCatEdit(pl) {
       const ch = true; pl.cat = main; xs = xs.filter(id => id !== main && payGroups().some(g => g.id === id)); if (xs.length) pl.cats2 = xs; else delete pl.cats2; delete pl.xcat; await savePlace(pl);
       done = true; sh.close(); if (ch) { try { renderFav(); } catch (er) {} } toast('✅ 已更新分類'); res(true); };
   });
+}
+/* ---------- 店家分類設定（記一餐選店家時的「店家分類」） ----------
+   依收藏分類列出所有店家，點一間店設定主分類和「也放在這些分類」 */
+function storeCatManage() {
+  return new Promise(res => { let q = ''; const open = new Set(); const sh = sheet({title: '🏪 店家分類', full: true, onClose() { res(); }});
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點店家設定它放在哪些分類。一間店可以同時放在好幾個分類（例如午餐、晚餐都放），記一餐選餐別後就會在那些分類看到它。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="scQ" type="search" placeholder="搜尋店家…"></div><div id="scL"></div>`;
+    const tags = p => [p.cat].concat(p.cats2 || []).map((id, i) => { const c = DB.cats.find(x => x.id === id) || payGroups().find(g => g.id === id); return c ? `<i style="--c:${c.color}">${i ? '' : '★ '}${esc(c.icon)} ${esc(c.name)}</i>` : ''; }).join('');
+    const draw = () => { const hit = p => !q || (p.name + ' ' + (p.addr || '')).toLowerCase().includes(q), secs = DB.cats.concat([UNCAT]).map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length);
+      $('#scL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP" data-id="${p.id}"><b>${esc(p.name)}</b><span class="prTags" style="margin-top:.3rem">${tags(p)}</span></button>`).join('')}</div>` : ''}</div>`; }).join('') || '<div class="empty">找不到符合的店家</div>'; };
+    draw(); $('#scQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+    sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8);
+      if (b.dataset.cat != null) { if (q) return; const k = b.dataset.cat; if (open.has(k)) open.delete(k); else open.add(k); draw(); return; }
+      if (b.dataset.id) { const p = FP().find(x => x.id === b.dataset.id); if (p) { await placeCatEdit(p); [p.cat].concat(p.cats2 || []).forEach(id => open.add(id || '')); draw(); } } }); });
 }
 
 /* ---------- 啟動 ---------- */
