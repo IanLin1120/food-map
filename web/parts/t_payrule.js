@@ -129,3 +129,16 @@ function placeCatEdit(pl) {
       done = true; sh.close(); if (ch) { try { renderFav(); } catch (er) {} } toast('✅ 已更新分類'); res(true); };
   });
 }
+/* ---------- 店家分類設定（記一餐選店家時的「店家分類」） ----------
+   依收藏分類列出所有店家，點一間店設定主分類和「也放在這些分類」 */
+function storeCatManage() {
+  return new Promise(res => { let q = ''; const open = new Set(); const sh = sheet({title: '🏪 店家分類', full: true, onClose() { res(); }});
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點店家設定它放在哪些分類。一間店可以同時放在好幾個分類（例如午餐、晚餐都放），記一餐選餐別後就會在那些分類看到它。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="scQ" type="search" placeholder="搜尋店家…"></div><div id="scL"></div>`;
+    const tags = p => [p.cat].concat(p.cats2 || []).map((id, i) => { const c = DB.cats.find(x => x.id === id) || payGroups().find(g => g.id === id); return c ? `<i style="--c:${c.color}">${i ? '' : '★ '}${esc(c.icon)} ${esc(c.name)}</i>` : ''; }).join('');
+    const draw = () => { const hit = p => !q || (p.name + ' ' + (p.addr || '')).toLowerCase().includes(q), secs = DB.cats.concat([UNCAT]).map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length);
+      $('#scL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP" data-id="${p.id}"><b>${esc(p.name)}</b><span class="prTags" style="margin-top:.3rem">${tags(p)}</span></button>`).join('')}</div>` : ''}</div>`; }).join('') || '<div class="empty">找不到符合的店家</div>'; };
+    draw(); $('#scQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
+    sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8);
+      if (b.dataset.cat != null) { if (q) return; const k = b.dataset.cat; if (open.has(k)) open.delete(k); else open.add(k); draw(); return; }
+      if (b.dataset.id) { const p = FP().find(x => x.id === b.dataset.id); if (p) { await placeCatEdit(p); [p.cat].concat(p.cats2 || []).forEach(id => open.add(id || '')); draw(); } } }); });
+}

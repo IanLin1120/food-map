@@ -118,7 +118,7 @@ function initMeal() {
   $('#mealToday').onclick = () => { const d = new Date(); Meal.sel = ymd(d); Meal.ym = [d.getFullYear(), d.getMonth()]; renderMeal(); };
   $('#mealSet').onclick = () => openMealSettings(); $('#mealFind').onclick = () => openMealSearch();
   $('#mealRec').onclick = () => { buzz(12); webRecords(); }; setTimeout(() => { webBadge(); webSyncAll(); }, 2500); document.addEventListener('visibilitychange', () => { if (!document.hidden) webSyncAll(); });
-  box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
+  box.addEventListener('fm:addMeal', async () => { const t = await pickMealType(); if (!t) return; const st = await pickStore('', t); if (st === undefined) return;
     const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm, {dropEmpty: true}); });
   initLists();
   box.addEventListener('change', e => { if (e.target.id === 'calY') Meal.ym[0] = +e.target.value; else if (e.target.id === 'calM') Meal.ym[1] = +e.target.value; else return;
@@ -128,7 +128,7 @@ function initMeal() {
     const a = b.dataset.a, card = b.closest('.meal'), m = card && curMeal(card.dataset.m);
     if (a === 'ymY' || a === 'ymM') { const r = await ymPick(Meal.ym[0], Meal.ym[1], a === 'ymY' ? 'y' : 'm'); if (!r) return; Meal.ym = r; const nd = new Date(r[0], r[1] + 1, 0).getDate(); Meal.sel = ymd(new Date(r[0], r[1], Math.min(ymdDate(Meal.sel).getDate(), nd))); renderMeal(); return; }
     if (a === 'pm' || a === 'nm') { const d = new Date(Meal.ym[0], Meal.ym[1] + (a === 'pm' ? -1 : 1), 1); Meal.ym = [d.getFullYear(), d.getMonth()]; const nd = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); Meal.sel = ymd(new Date(d.getFullYear(), d.getMonth(), Math.min(ymdDate(Meal.sel).getDate(), nd))); renderMeal(); }
-    else if (a === 'addMeal') { const t = await pickMealType(); if (!t) return; const st = await pickStore(); if (st === undefined) return;
+    else if (a === 'addMeal') { const t = await pickMealType(); if (!t) return; const st = await pickStore('', t); if (st === undefined) return;
       const nm = {id: 'm' + uid(), type: t.id, place: st ? st.id || '' : '', pname: st ? st.name : '', items: []}; (DB.days[Meal.sel] = DB.days[Meal.sel] || []).push(nm); mealChanged(); openOrder(nm); }
     else if (a === 'export') openExport(Meal.sel);
     else if (!m) return;
@@ -289,21 +289,28 @@ function pickMealType(cur) {
     sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a === 'new') { listManage({title: '🍽️ 餐別・新增・編輯', items: () => DB.mcfg.types, icon: t => esc(t.icon), name: t => t.name, onEdit: t => new Promise(r => editMealCfg('types', t, () => r())), onAdd: () => new Promise(r => editMealCfg('types', null, () => r())), onSort: (f, t) => { moveItem(DB.mcfg.types, f, t); saveMcfg(); }, addLabel: '＋ 新增餐別'}).then(draw); return; } done = true; sh.close(); res(DB.mcfg.types.find(t => t.id === b.dataset.id)); }; });
 }
 /* 回傳 place 物件、{name} 自填店名、null 不指定；undefined = 取消 */
-function pickStore(cur) {
-  return new Promise(res => { let done = false, q = '', only = ''; const sh = sheet({title: '選擇店家', full: true, onClose() { if (!done) res(undefined); }});
+/* 餐別（早餐、飲料…）→ 同名的收藏分類；找不到同名就找名稱互相包含的（飲料 ↔ 飲料店） */
+function mealCatFor(t) { if (!t || !t.name) return null; const n = t.name; let c = DB.cats.find(x => x.name === n); if (c) return c;
+  if ([...n].length >= 2) c = DB.cats.find(x => [...x.name].length >= 2 && (x.name.includes(n) || n.includes(x.name))); return c || null; }
+function pickStore(cur, type) {
+  const TC = mealCatFor(type), tcOk = TC && placesIn(TC.id).length;
+  return new Promise(res => { let done = false, q = '', only = tcOk ? TC.id : ''; const sh = sheet({title: '選擇店家', full: true, onClose() { if (!done) res(undefined); }});
     const fin = v => { done = true; sh.close(); res(v); };
     const curP = FP().find(p => p.id === cur), open = new Set(); if (curP) open.add(curP.cat || '');
     const draw = () => { const hit = p => !q || (p.name + ' ' + (p.addr || '')).toLowerCase().includes(q), cats = DB.cats.concat([UNCAT]);
       const all = cats.map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length), secs = all.filter(x => !only || (x.c.id || '_') === only);
       const anyOpen = secs.some(x => open.has(x.c.id || ''));
       $('#psBar', sh.body).innerHTML = `<div class="psChips">${[['', '🗺️ 全部', FP().filter(hit).length]].concat(all.map(x => [x.c.id || '_', `${x.c.icon} ${x.c.name}`, x.ps.length, x.c.color])).map(([k, t, n, col]) => `<button class="chip ${only === k ? 'on' : ''}" data-only="${k}" ${col ? `style="--c:${col}"` : ''}>${esc(t)} <span class="n">${n}</span></button>`).join('')}</div>
-        ${(() => { const fa = $('#psFA', sh.body); if (fa) { fa.textContent = anyOpen ? '⊟ 全部收合' : '⊞ 全部展開'; fa.style.visibility = secs.length > 1 && !q ? '' : 'hidden'; } return ''; })()}`;
+        ${(() => { const fa = $('#psFA', sh.body); if (fa) { fa.textContent = anyOpen ? '全部收合' : '全部展開'; fa.disabled = !(secs.length > 1 && !q); fa.style.opacity = fa.disabled ? '.45' : '';   /* 不能用時變淡，按鈕位置不空掉 */ } return ''; })()}`;
+      const ob = $('#psOnly', sh.body); if (ob) ob.innerHTML = tcOk && !q ? `<div class="pyOnlyBar ${only === TC.id ? 'on' : ''}"><span class="grow">${only === TC.id ? `${esc(TC.icon)} 只顯示「<b>${esc(TC.name)}</b>」分類的店家` : only ? '' : '顯示全部分類的店家'}</span><button class="btn sm" data-a="onlyTog">${only === TC.id ? '顯示全部' : `只看${esc(TC.name)}`}</button></div>` : '';
       $('#psL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || only || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP ${p.id === cur ? 'on' : ''}" data-id="${p.id}"><b>${esc(p.name)}</b><small>${(p.menu || []).length ? '📋 ' + p.menu.length + ' 個品項' : '<span class="muted">沒有菜單表格</span>'}${p.addr ? '・' + esc(p.addr) : ''}</small></button>`).join('')}</div>` : ''}</div>`; }).join('')
         || `<div class="empty">${FP().length ? '找不到符合的收藏地點' : '還沒有收藏地點<br><span class="small">可以先在地圖頁收藏，或用上面的「自己輸入店名」</span>'}</div>`; };
-    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="psBtns"><button class="btn sm" data-a="free">自己輸入店名</button><button class="btn sm" data-a="none">先不選店家</button><button class="btn sm" data-a="foldAll" id="psFA">⊞ 全部展開</button></div><div id="psBar"></div><div id="psL"></div>`;
+    sh.body.innerHTML = `<div class="searchBox" style="margin-bottom:.7rem"><input id="psQ" type="search" placeholder="搜尋收藏的地點…"></div><div class="psBtns"><button class="btn sm" data-a="free">自填店名</button><button class="btn sm" data-a="none">不選店家</button><button class="btn sm" data-a="foldAll" id="psFA">全部展開</button><button class="btn sm" data-a="catMng">店家分類</button></div><div id="psOnly"></div><div id="psBar"></div><div id="psL"></div>`;
     draw(); $('#psQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
     sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8);
       if (b.dataset.only != null) { only = b.dataset.only; draw(); return; }
+      if (b.dataset.a === 'onlyTog') { only = only === TC.id ? '' : TC.id; draw(); $('#psL', sh.body).scrollIntoView({block: 'nearest'}); return; }
+      if (b.dataset.a === 'catMng') { await storeCatManage(); draw(); return; }
       if (b.dataset.a === 'foldAll') { const ks = [...$$('.psSH', sh.body)].map(x => x.dataset.cat), any = ks.some(k => open.has(k)); ks.forEach(k => any ? open.delete(k) : open.add(k)); draw(); return; }
       if (b.dataset.cat != null) { if (only || q) return; const k = b.dataset.cat; if (open.has(k)) open.delete(k); else open.add(k); draw(); if (open.has(k)) { const el = $(`.psSH[data-cat="${k}"]`, sh.body); if (el) el.scrollIntoView({behavior: 'smooth', block: 'nearest'}); } return; }
       if (b.dataset.id) fin(FP().find(p => p.id === b.dataset.id));
