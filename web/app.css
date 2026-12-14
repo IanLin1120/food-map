@@ -2123,3 +2123,9 @@ body.amFullOn #accMList{display:none}
 .liSubR>span{display:flex;flex-direction:column;font-weight:800}.liSubR small{font-weight:500;font-size:.74rem;color:var(--muted)}
 .liSubR .prIn{flex:0 0 52%}
 .liG .liQ,.liG .prIn{height:3.3rem;box-sizing:border-box}.liG .prIn input{min-width:0}
+/* v4.0.7 點餐時間 */
+.ordWhen{display:flex;align-items:center;gap:.7rem;width:100%;padding:.7rem .85rem;margin-bottom:.8rem;text-align:left;color:var(--text)}
+.ordWhen .owI{font-size:1.35rem}.ordWhen small{display:block;font-size:.74rem;color:var(--muted);font-weight:700}.ordWhen b{font-size:1rem}
+.ordWhen em{font-style:normal;font-size:.78rem;font-weight:800;color:var(--olive);white-space:nowrap}.ordWhen i{font-style:normal;color:var(--muted)}
+.mlW{margin-top:.2rem;font-size:.8rem;font-weight:800;color:var(--olive)}
+.prQ button.on{border-color:var(--olive);background:color-mix(in srgb,var(--olive) 12%,var(--surface))}

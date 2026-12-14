@@ -89,7 +89,7 @@ function webRecords() { let tab = webList().some(webOpen) || !webList().length ?
     return `<button class="woRec card" data-r="${r.id}"><div class="woRH"><span class="woRI">${esc(T.icon)}</span><div class="woRT"><b>${esc(webName(r))}</b><small>${esc(T.name)}・${webDay(r)}</small></div>${pill}</div>
       <div class="woRB"><div class="woRP"><span>已回傳 <b>${done}</b> / ${r.ppl.length} 人</span><b>${money(tot)}</b></div><div class="woBar"><i style="width:${r.ppl.length ? Math.round(done / r.ppl.length * 100) : 0}%"></i></div></div>
       <div class="woRW">${ppl.map(u => `<span class="${r.orders[u.id] ? 'ok' : ''}">${esc(u.icon || '🙂')} ${esc(u.name)}${r.orders[u.id] ? ' ✓' : ''}</span>`).join('')}</div>
-      <div class="woRF"><span>⏰ ${st === 'live' ? `${rmWhen(new Date(r.dl))} 截止・還有 ${webLeft(r)}` : `${rmWhen(new Date(r.dl))} 截止`}</span><i>›</i></div></button>`; };
+      <div class="woRF"><span>${r.at ? `🕒 ${esc(whenTxt(r.at))} 點餐・` : ''}⏰ ${st === 'live' ? `${rmWhen(new Date(r.dl))} 截止・還有 ${webLeft(r)}` : `${rmWhen(new Date(r.dl))} 截止`}</span><i>›</i></div></button>`; };
   const draw = () => { const A = webList().filter(webOpen), B = webList().filter(r => !webOpen(r)), L = tab === 'open' ? A : B;
     sh.body.innerHTML = `<div class="dkSeg woTabs"><button data-t="open" class="${tab === 'open' ? 'on' : ''}">⏳ 進行中<i>${A.length}</i></button><button data-t="old" class="${tab === 'old' ? 'on' : ''}">📜 過往紀錄<i>${B.length}</i></button></div>
       <div class="woSync small muted">${syncing ? '<span class="spin sm"></span> 正在抓最新回傳…' : '每次打開 App 會自動補抓 12 小時內的回傳，App 關掉也不會漏掉'}</div>
@@ -103,26 +103,30 @@ function webRecords() { let tab = webList().some(webOpen) || !webList().length ?
 function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P || !(P.menu || []).length) { toast('這一餐的店家還沒有菜單，先在地點加上菜單'); return; }
   const r0 = webOf(m); if (r0 && !r0.end) { webOrderPanel(r0); return; }
   const ppl = new Set((m.items || []).map(x => x.who).filter(id => DB.mcfg.people.some(u => u.id === id))); if (!ppl.size) DB.mcfg.people.forEach(u => ppl.add(u.id));
-  const now = new Date(); let dl = new Date(now.getTime() + 60 * 6e4); dl.setMinutes(Math.ceil(dl.getMinutes() / 5) * 5, 0, 0);
+  const now = new Date(); let at = m.at && m.at > Date.now() ? new Date(m.at) : null, dl = new Date(now.getTime() + 60 * 6e4); dl.setMinutes(Math.ceil(dl.getMinutes() / 5) * 5, 0, 0);
+  if (at && at - 30 * 6e4 > now.getTime() + 10 * 6e4) dl = new Date(at.getTime() - 30 * 6e4);   /* 有點餐時間：預設在點餐前 30 分鐘截止 */
   const sh = sheet({title: '📡 線上點餐・設定', full: true, foot: '<button class="btn pri block" data-a="ok">產生點餐連結</button>'});
   const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">把連結或 QR Code 傳給大家，每個人選自己的名字點餐、送出。送出後還能用同一個連結修改，截止時間一到就不能再改。</div>
       <div class="svHero card in"><span class="svAv">${esc(mType(m.type).icon)}</span><div class="grow"><small>${esc(mType(m.type).name)}</small><b style="font-size:1.25rem">${esc(P.name)}</b><em>${esc(P.addr || '')}</em></div></div>
       <div class="lbl">這次點餐的人（點選）</div><div class="whoRow pplGrid">${DB.mcfg.people.map(u => `<button data-p="${u.id}" class="${ppl.has(u.id) ? 'on' : ''}">${esc(u.icon || '🙂')} ${esc(u.name)}</button>`).join('')}</div>
+      <div class="lbl">點餐時間（什麼時候要點，大家會看到）</div><button class="ordWhen card" data-a="at"><span class="owI">🕒</span><div class="grow"><small>點餐時間</small><b>${at ? esc(whenTxt(at)) : '現在（沒有指定）'}</b></div><em>${at ? '改時間' : '設定'}</em><i>›</i></button>
       <div class="lbl">截止時間（超過就不能改）</div><div class="prQ n4">${[30, 60, 90, 120].map(min => { const d = new Date(Date.now() + min * 6e4); return `<button data-min="${min}"><b>${min % 60 ? min + ' 分鐘' : min / 60 + ' 小時'}後</b><small>${hm(d)}</small></button>`; }).join('')}</div>
       <div class="prC"><button class="btn" data-a="d">📅 ${ymd(dl).replace(/-/g, '/')}（${MWD[dl.getDay()]}）</button><button class="btn" data-a="t">🕒 ${hm(dl)}</button></div>
-      <div class="rmNext card"><div><small>截止時間</small><b>${rmWhen(dl)}</b></div></div>
+      <div class="rmNext card"><div><small>截止時間</small><b>${rmWhen(dl)}</b></div></div>${at && dl > at ? '<div class="blWarn">⚠️ 截止時間比點餐時間還晚，請把截止時間調到點餐之前</div>' : ''}
       <div class="small muted rmNote">點餐資料會加密後經過 ntfy.sh（免費的訊息轉送服務）傳給你，只有拿到連結的人看得到。回傳會存進「日常 → 🗂️ 記錄」，App 關掉也找得到。</div>`; };
   draw();
   sh.body.onclick = async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset;
     if (d.p) { ppl.has(d.p) ? ppl.delete(d.p) : ppl.add(d.p); } else if (d.min) { dl = new Date(Date.now() + d.min * 6e4); dl.setSeconds(0, 0); }
+    else if (d.a === 'at') { const v = await whenPick(at); if (v) { at = v === 'now' ? null : v; if (at && at - 30 * 6e4 > Date.now() + 10 * 6e4) dl = new Date(at.getTime() - 30 * 6e4); } }
     else if (d.a === 'd') { const v = await datePick(ymd(dl)); if (v) { const x = ymdDate(v); dl.setFullYear(x.getFullYear(), x.getMonth(), x.getDate()); } } else if (d.a === 't') { const v = await timePick(hm(dl)); if (v) { const [H, M] = v.split(':'); dl.setHours(+H, +M, 0, 0); } }
     draw(); };
-  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(12); if (!ppl.size) { toast('至少選一個人'); return; } if (dl <= new Date()) { toast('截止時間已經過了'); return; }
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(12); if (!ppl.size) { toast('至少選一個人'); return; } if (dl <= new Date()) { toast('截止時間已經過了'); return; } if (at && dl > at) { await alertBox('截止時間比點餐時間還晚。\n\n大家要在點餐之前送出，請把截止時間調到點餐時間之前。'); return; }
+    if (at || m.at) mealSetAt(m, at || 'now');
     busy('產生點餐連結…'); try { const t = 'ddo' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)), people = DB.mcfg.people.filter(u => ppl.has(u.id)).map(u => ({id: u.id, n: u.name, i: u.icon || '🙂'}));
-      const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m)};
+      const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), at: at ? at.getTime() : 0, title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m)};
       await shPublish(t, 'cfg', cfg, k);
-      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), ppl: [...ppl], orders: {}, at: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
+      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), at: at ? at.getTime() : 0, ppl: [...ppl], orders: {}, at: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
       webList().unshift(r); m.webId = r.id; saveMcfg(); saveDays(); webBadge(); busy(false); sh.close(); webOrderPanel(r); }
     catch (er) { busy(false); toast('❌ ' + er.message + '（需要網路）', 4000); } }; }
 const mealDateOf = m => { let d = ''; Object.keys(DB.days).forEach(k => { if ((DB.days[k] || []).includes(m)) d = k; }); return d; };
@@ -135,6 +139,7 @@ function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
     const tot = Object.values(r.orders).reduce((s, o) => s + webTot(o), 0), done = r.ppl.filter(id => r.orders[id]).length;
     sh.body.innerHTML = `<div class="woHd"><span class="woRI">${esc(T.icon)}</span><div class="woRT"><b>${esc(webName(r))}</b><small>${esc(T.name)}・${webDay(r)}${r.imp ? '・✓ 已匯入' : ''}</small></div></div>
       ${r.end ? `<div class="woEndB card">📜 這次線上點餐已結束，連結不能再送出；收到的點餐都留在這裡，還是可以匯入</div>` : `<div class="shQR card"><div class="shQRb">${qrSvgStr(link, 240)}</div><small>掃 QR Code 或分享連結，選自己的名字點餐</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="share">🔗 分享連結</button><button class="btn" data-a="copy">📋 複製連結</button></div></div>
+      ${r.at ? `<div class="woSt card"><div><small>點餐時間</small><b>${esc(whenTxt(r.at))}</b><em>告訴大家什麼時候要點</em></div><button class="btn sm" data-a="at">✎ 改時間</button></div>` : `<div class="woSt card"><div><small>點餐時間</small><b>現在（沒有指定）</b></div><button class="btn sm" data-a="at">✎ 設定</button></div>`}
       <div class="woSt card ${left <= 0 ? 'end' : ''}"><div><small>截止時間</small><b>${rmWhen(new Date(r.dl))}</b><em>${left > 0 ? `還有 ${webLeft(r)}` : '已截止，不能再修改'}</em></div><button class="btn sm" data-a="dl">✎ 改時間</button></div>`}
       <div class="svH"><b>大家點的${live && st === 'live' ? ' <span class="woLive">● 即時</span>' : ''}</b><small>${done}/${r.ppl.length} 人送出・合計 ${money(tot)}</small></div>
       ${err ? `<div class="svLock top">⚠️ ${esc(err)}，稍後再按重新整理</div>` : ''}
@@ -146,7 +151,9 @@ function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
   if (!r.end) try { es = new EventSource(SH_NTFY + r.t + '/sse'); es.onopen = () => { live = true; if (!sh.closed) draw(); }; es.onmessage = () => { clearTimeout(es._t); es._t = setTimeout(pull, 600); }; es.onerror = () => { live = false; }; } catch (e) {}
   const tick = setInterval(() => { if (sh.closed) { clearInterval(tick); return; } draw(); }, 30e3);
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(r);
-    if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
+    if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐${r.at ? `（${whenTxt(r.at)} 點餐）` : ''}（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
+    else if (a === 'at') { const v = await whenPick(r.at || null); if (!v) return; const nat = v === 'now' ? 0 : v.getTime(); if (nat && nat < r.dl && !r.end) { if (!await ask('點餐時間比截止時間還早，大家可能來不及送出。\n還是要改嗎？', '改')) return; }
+      busy('更新點餐時間…'); try { await shPublish(r.t, 'upd', {at: nat}, shB64u.dec(r.k)); r.at = nat; const mm = webMeal(r); if (mm) { mealSetAt(mm, nat ? new Date(nat) : 'now'); r.date = mealDateOf(mm) || r.date; renderMeal(); } saveMcfg(); busy(false); toast('🕒 點餐時間：' + (nat ? whenTxt(nat) : '現在')); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } }
     else if (a === 'copy') { copyText(link); toast('已複製連結'); } else if (a === 'pull') pull();
     else if (a === 'dl') { const d0 = new Date(Math.max(r.dl, Date.now() + 30 * 6e4)), v = await timePick(`${String(d0.getHours()).padStart(2, '0')}:${String(d0.getMinutes()).padStart(2, '0')}`); if (!v) return; const [H, M] = v.split(':'), nd = new Date(d0); nd.setHours(+H, +M, 0, 0); if (nd <= new Date()) nd.setDate(nd.getDate() + 1);
       busy('更新截止時間…'); try { await shPublish(r.t, 'upd', {dl: nd.getTime()}, shB64u.dec(r.k)); r.dl = nd.getTime(); saveMcfg(); busy(false); toast('✅ 截止時間改成 ' + rmWhen(nd)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } } };

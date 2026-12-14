@@ -81,7 +81,7 @@ function showMenu(S) { head(S, S.rg ? `<span class="dl">${esc(S.rg)}</span>` : '
   draw(); $('#main').onclick = e => { const b = e.target.closest('[data-c]'); if (b) { cat = b.dataset.c; draw(); } }; }
 
 /* ---------- 點餐 ---------- */
-let C = null, T = '', K = null, ORD = {}, me = '', cart = [], noteTxt = '', dl = 0, closed = false;
+let C = null, T = '', K = null, ORD = {}, me = '', cart = [], noteTxt = '', dl = 0, at = 0, closed = false;
 const ended = () => closed || Date.now() > dl;
 function pickOpts(o, v) { return new Promise(res => { const ch = o.og.map(g => g.m ? [] : [-1]); let q = 1;
   const m = document.createElement('div'); m.className = 'mask'; document.body.append(m);
@@ -97,7 +97,7 @@ function addCart(x) { const y = cart.find(c => c.n === x.n && c.s === x.s && (c.
 const cartTot = () => cart.reduce((s, x) => s + x.p * x.q, 0), cartN = () => cart.reduce((s, x) => s + x.q, 0);
 function orderPage() { const S = C.menu, {cats, by} = groups(S); let cat = '', q = '';
   const dlTxt = () => ended() ? `<span class="dl end">⛔ 已截止（${when(dl)}）</span>` : `<span class="dl">⏰ ${when(dl)} 截止</span>`;
-  const draw = () => { head(S, `<div class="sub">${esc(C.title || '')}</div>${dlTxt()}`); document.title = (C.title || S.name) + '・線上點餐';
+  const draw = () => { head(S, `<div class="sub">${esc(C.title || '')}</div>${at ? `<span class="dl at">🕒 ${when(at)} 點餐</span> ` : ''}${dlTxt()}`); document.title = (C.title || S.name) + '・線上點餐';
     const hit = o => (!q || (o.n + o.c).toLowerCase().includes(q)) && (!cat || o.c === cat), mine = ORD[me];
     $('#main').innerHTML = `<div class="lbl" style="margin-top:.2rem">你是誰？</div><div class="who">${C.people.map(u => `<button data-w="${u.id}" class="${me === u.id ? 'on' : ''}">${esc(u.i)} ${esc(u.n)}${ORD[u.id] ? '<i>已送出</i>' : ''}</button>`).join('')}</div>
       ${!me ? '<div class="note">先選你的名字，再開始點餐。</div>' : ended() ? `<div class="ok end"><b>⛔ 已經截止了</b>，不能再修改。${mine ? '你送出的內容如下。' : '你這次沒有送出。'}</div>${mine ? cartHtml(mine.items, true) + (mine.note ? `<div class="note">📝 ${esc(mine.note)}</div>` : '') : ''}`
@@ -123,7 +123,7 @@ function cartSheet() { const m = document.createElement('div'); m.className = 'm
       try { const o = {who: me, items: cart, note: noteTxt.trim(), ts: Date.now()}; await pub(T, 'ord', o, K); ORD[me] = o; m.remove(); buzz([30, 60, 30]); toast('✅ 已送出，之後還能修改'); redraw(); window.scrollTo(0, 0); }
       catch (er) { b.disabled = false; b.textContent = '送出'; toast('❌ ' + er.message + '，請確認網路再試一次'); } } }; }
 async function refresh(first) { const L = await pull(T, K); const cfg = L.filter(x => x.kind === 'cfg').pop(); if (!cfg) throw new Error('找不到這次點餐（連結可能已經過期）');
-  C = cfg.d; dl = C.dl; L.filter(x => x.kind === 'upd').forEach(x => { if (x.d.dl) dl = x.d.dl; if (x.d.closed) closed = true; });
+  C = cfg.d; dl = C.dl; at = C.at || 0; L.filter(x => x.kind === 'upd').forEach(x => { if (x.d.dl) dl = x.d.dl; if ('at' in x.d) at = x.d.at || 0; if (x.d.closed) closed = true; });
   L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > dl + 90e3) return; const o = ORD[x.d.who]; if (!o || (x.d.ts || 0) >= (o.ts || 0)) ORD[x.d.who] = x.d; });
   if (first) { try { const w = localStorage.getItem('dd_who_' + T); if (w && C.people.some(u => u.id === w)) { me = w; cart = ORD[me] ? JSON.parse(JSON.stringify(ORD[me].items)) : []; noteTxt = ORD[me] ? ORD[me].note || '' : ''; } } catch (e) {} orderPage(); } else if (window.redraw) redraw(); }
 const fail = (t) => { $('#top').innerHTML = '<h1>日日帳本</h1>'; $('#main').innerHTML = `<div class="msg"><big>😥</big>${esc(t)}</div>`; };
