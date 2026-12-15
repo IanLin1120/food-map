@@ -14,5 +14,5 @@ jobs:
       - name: build
         run: |
           python3 web/build.py
-          gradle :app:assembleDebug --stacktrace 2>&1 | tail -80
+          gradle :app:assembleDebug 2>&1 | grep -v "^\s*at " | tail -80
           ls -la app/build/outputs/apk/debug/ || true
