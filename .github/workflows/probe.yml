@@ -5,13 +5,17 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        v: ['0.19.1', '0.13.1', '0.10.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - name: api
-        run: |
-          for a in litertlm-android litertlm-jvm; do (cd probe && gradle -q dump -Pa=$a > ../a.txt); cat a.txt; f=$(grep '^ART' a.txt | awk '{print $3}'); rm -rf x; mkdir x; case $f in *.aar) unzip -o -q "$f" -d x; J=x/classes.jar;; *) J=$f;; esac
-            echo "=====API $a====="; for c in Engine EngineConfig Conversation ConversationConfig 'Contents$Companion' 'Content$ImageBytes' 'Content$ImageFile' MessageCallback SamplerConfig 'Backend$CPU' 'Backend$GPU'; do javap -cp $J -public "com.google.ai.edge.litertlm.$c" 2>&1 | grep -v "component\|copy\|hashCode\|equals\|toJson\|access\\$"; done; echo "=====END====="; done
+      - name: model
+        run: curl -sL -o /tmp/m.litertlm https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm && ls -la /tmp/m.litertlm
+      - name: run
+        run: cd probe && timeout 1500 gradle -q run -Pv=${{ matrix.v }} --args="/tmp/m.litertlm cpu" 2>&1 | tail -40

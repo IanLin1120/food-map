@@ -1,7 +1,7 @@
-plugins { id 'java' }
+plugins { id 'java'; id 'application' }
 repositories { google(); mavenCentral() }
-configurations { aar }
 def v = project.findProperty('v') ?: '0.19.1'
-def art = project.findProperty('a') ?: 'litertlm-android'
-dependencies { aar("com.google.ai.edge.litertlm:${art}:${v}") { transitive = false } }
-task dump { doLast { configurations.aar.resolvedConfiguration.resolvedArtifacts.each { a -> println "ART ${a.moduleVersion.id} ${a.file}" } } }
+dependencies { implementation "com.google.ai.edge.litertlm:litertlm-jvm:${v}" }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+application { mainClass = 'T' }
+run { workingDir = projectDir; jvmArgs '-Xmx4g' }
