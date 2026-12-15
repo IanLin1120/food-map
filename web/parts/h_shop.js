@@ -207,12 +207,11 @@ async function newBillManual(p) {
 async function newBillImg(p) { const fs = await pickImages(true); if (!fs.length) return; shopFromBlobs(fs, p); }
 async function shopFromBlobs(fs, p) { return curTab === 'Shop' ? shopFromBlobsOld(fs, p) : accUpload(fs, p); }
 async function shopFromBlobsOld(fs, p) {
-  if (!S.aikey) { needAiKey(); return; }
   busy('存入圖片中…'); const imgs = []; try { for (const f of fs) imgs.push(await imgStore(f, 2600)); } catch (er) { busy(false); toast('❌ ' + er.message, 4000); return; } busy(false);
   const b = {id: 'b' + uid(), place: p && p.id || '', pname: p ? p.name : '', time: '', total: '', imgs, items: [], disc: [], odisc: [], fees: [], src: 'ai', aiBusy: true};
   (DB.bills[Shop.sel] = DB.bills[Shop.sel] || []).push(b); shopChanged();
   toast('🤖 AI 辨識中，通常 10～30 秒，完成後會自動帶入', 3000);
-  try { const j = await runReceipt(b); buzz(40); toast(`✅ 讀到 ${b.items.length} 項${j.store ? '・' + j.store : ''}，請確認每一項是誰付的`, 3500); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  try { const j = await runReceipt(b); buzz(40); toast(`✅ 讀到 ${b.items.length} 項${j.store ? '・' + j.store : ''}，請確認每一項是誰付的`, 3500); } catch (er) { if (!er.cancel) toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
   shopChanged();
   const k = Object.keys(DB.bills).find(d => DB.bills[d].includes(b)); if (k && k !== Shop.sel) { const d = ymdDate(k); Shop.sel = k; Shop.ym = [d.getFullYear(), d.getMonth()]; renderShop(); }
   if (curTab === 'Shop') editBill(b);
@@ -223,8 +222,59 @@ async function runReceipt(b) {
   b.aiBusy = true; const t0 = Date.now(); let base = '準備中…';
   const tick = () => { b.aiMsg = `${base}（${Math.round((Date.now() - t0) / 1000)} 秒）`; $$(`.rcMsg[data-b="${b.id}"]`).forEach(e => { e.textContent = b.aiMsg; }); };
   tick(); document.dispatchEvent(new Event('fm:shop')); const iv = setInterval(tick, 1000);
-  try { const j = await receiptAI(b, t => { base = t; tick(); }); applyReceipt(b, j); return j; }
+  try { let j;
+    /* v4.0.8：沒有 Gemini 金鑰、或設定成用 Claude → 直接用 Claude App 分享辨識；Gemini 失敗時可以改用 Claude */
+    if (!S.aikey || S.rcEng === 'claude') j = await rcClaude(b);
+    else { try { j = await receiptAI(b, t => { base = t; tick(); }); }
+      catch (e) { if (e.fatalImg) throw e; busy(false); clearInterval(iv);
+        if (!await ask(`Gemini 辨識失敗：${aiErrText(e)}\n\n要改用 Claude App 辨識嗎？（把明細傳給 Claude，複製回覆貼回來，不需要金鑰）`, '改用 Claude')) throw e;
+        j = await rcClaude(b); } }
+    applyReceipt(b, j); return j; }
   finally { clearInterval(iv); delete b.aiBusy; delete b.aiMsg; }
+}
+/* ---------- 明細：用 Claude App 分享辨識（v4.0.8） ----------
+   把明細圖片／PDF 和同一份辨識指令傳到 Claude App → 複製 Claude 的回覆 → 回來自動貼上 → 用同一套規則讀成品項 */
+const rcClaudePrompt = () => RC_PROMPT + '\n\n如果有好幾張圖片，它們是同一筆明細的不同片段：合併成一份，重疊的品項只寫一次。\n請把全部結果放在「同一個」程式碼區塊（```）裡，區塊外面不要寫任何其他文字，方便我整段複製。';
+function rcClaude(b) {
+  return new Promise(async (res, rej) => { busy(false); let sent = false, done = false, extra = '';
+    const blobs = []; for (const id of b.imgs || []) { const bl = await imgBlob(id); if (bl) blobs.push(bl); }
+    const files = []; for (const f of b.docs || []) { const bl = await imgBlob(f.id); if (!bl) continue; if (docKind(f) === 'pdf') files.push(new Blob([bl], {type: 'application/pdf'})); else { const tx = await docText(new Blob([bl], {type: f.type}), f.name); if (tx.trim()) extra += `\n\n檔案「${f.name}」的內容：\n${tx.slice(0, 30000)}`; } }
+    const all = blobs.concat(files), prompt = rcClaudePrompt() + extra;
+    if (!all.length && !extra) { rej(new Error('找不到明細圖片或檔案')); return; }
+    const cnt = t => { const j = rcParse(t); return {n: j.items.length, j}; };
+    const sh = sheet({title: '🤖 用 Claude 辨識明細', full: true, foot: '<button class="btn pri" data-a="put">帶入品項</button>', onClose() { document.removeEventListener('visibilitychange', onVis); if (!done) rej(Object.assign(new Error('已取消 Claude 辨識'), {cancel: true})); }});
+    const render = () => { const v = ($('#rcT', sh.body) || {}).value || '';
+      sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">在 <b>Claude 官方 App</b> 裡辨識，免費版或付費方案都可以，不需要金鑰。分兩步：</div>
+        <div class="clStep"><b>①</b><div class="grow"><b>傳給 Claude</b><small>會把 ${all.length ? all.length + ' 份明細' : '明細文字'}和辨識指令一起傳到 Claude App（指令也複製好了；輸入框是空的就長按貼上），在 Claude 按送出。</small>
+          <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
+        <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡會自動貼上，也可以按下面的按鈕。</small>
+          <textarea id="rcT" rows="7" placeholder="店|…&#10;品|品名|數量|金額">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="rcN" class="small muted" style="margin-top:.4rem"></div></div></div>
+        <label class="rcEng"><input type="checkbox" id="rcAlways" ${S.rcEng === 'claude' ? 'checked' : ''}> 以後明細辨識都直接用 Claude${S.aikey ? '（不勾＝先用 Gemini，失敗再問）' : ''}</label>`;
+      count(); };
+    const count = () => { const t = $('#rcT', sh.body).value, c = t.trim() ? cnt(t) : null, el = $('#rcN', sh.body);
+      el.textContent = c ? (c.n || c.j.sal || c.j.util ? `讀到 ${c.j.sal ? '薪資單' : c.j.util ? c.j.util.kind + '帳單' : c.n + ' 項'}${c.j.store ? '・' + c.j.store : ''}` : '看不出明細格式，請確認複製的是 Claude 回覆的程式碼區塊') : ''; $('[data-a="put"]', sh.foot).disabled = !(c && (c.n || c.j.sal || c.j.util)); };
+    const readClip = async () => { try { return String((IS_APP && NB.paste ? NB.paste() : await navigator.clipboard.readText()) || ''); } catch (e) { return ''; } };
+    const onVis = async () => { if (document.hidden || !sent || !document.body.contains(sh.body)) return; const ta = $('#rcT', sh.body); if (!ta || ta.value.trim()) return;
+      const t = await readClip(); if (t.trim() !== prompt.trim() && /^\s*(品|薪資|帳單)[|｜]/m.test(t)) { ta.value = t; count(); buzz(30); toast('已自動貼上 Claude 的結果，確認後按「帶入品項」'); } };
+    document.addEventListener('visibilitychange', onVis);
+    render();
+    sh.body.addEventListener('input', e => { if (e.target.id === 'rcT') count(); });
+    sh.body.addEventListener('change', e => { if (e.target.id === 'rcAlways') { S.rcEng = e.target.checked ? 'claude' : ''; saveS(); buzz(10); } });
+    sh.body.addEventListener('click', async e => { const bt = e.target.closest('[data-a]'); if (!bt) return; buzz(15); const a = bt.dataset.a;
+      if (a === 'cp') { copyText(prompt); toast('已複製辨識指令'); }
+      else if (a === 'paste') { $('#rcT', sh.body).value = await readClip(); count(); }
+      else if (a === 'send') { bt.disabled = true; bt.textContent = '準備檔案…';
+        try { if (IS_APP && NB.copy) NB.copy(prompt); else try { await navigator.clipboard.writeText(prompt); } catch (e2) {}
+          if (IS_APP && NB.shareFiles) { const list = await Promise.all(all.map(async x => ({mime: x.type || 'image/jpeg', b64: await blobB64(x)})));
+            const r = NB.shareFiles(JSON.stringify(list), prompt, CLAUDE_PKG); if (r === 'fail') throw new Error('無法開啟分享'); if (r === 'chooser') toast('找不到 Claude App，請在清單裡選 Claude（或先到 Play 商店安裝）', 4000); }
+          else { const fl = all.map((x, k) => new File([x], x.type === 'application/pdf' ? `明細${k + 1}.pdf` : `明細${k + 1}.jpg`, {type: x.type || 'image/jpeg'}));
+            if (fl.length && navigator.canShare && navigator.canShare({files: fl})) await navigator.share({files: fl, text: prompt});
+            else { toast('已複製辨識指令：請在 claude.ai 上傳明細後貼上指令', 5000); openUrl('https://claude.ai/new'); } }
+          sent = true; } catch (e2) { toast('❌ ' + e2.message, 3500); }
+        render(); } });
+    sh.foot.onclick = () => { const t = $('#rcT', sh.body).value, c = cnt(t); if (!(c.n || c.j.sal || c.j.util)) return; buzz(20);
+      AILOG.add({kind: '明細辨識', place: c.j.store || b.pname || '', model: 'Claude App', ms: 0, ok: true, n: c.n}); done = true; sh.close(); res(c.j); };
+  });
 }
 /* ============================================================
    明細辨識（獨立流程，不和菜單辨識共用；用精簡的文字行格式串流回傳，最快）
@@ -364,6 +414,7 @@ async function receiptAI(b, onMsg) {
     if (AIQ.blocked(m)) continue;
     let ti = S.rcTh[m] != null ? S.rcTh[m] : (/gemini-2\./.test(m) ? 1 : 0), tries = 0;
     while (ti < TH.length && tries < 3) {
+      if (Date.now() - t0 > 75000) throw Object.assign(new Error('Gemini 超過 1 分鐘還沒完成（可能服務不穩）'), {model: m});   /* 太久就停，讓你改用 Claude */
       say(`${aiShort(m)} 讀取 ${imgs.length} 份${dparts.length ? '檔案' : '圖'}中…`);
       try { const text = await rcStream(m, parts, TH[ti], t => { const n = (t.match(/^\s*品[|｜]/gm) || []).length; if (n) say(`${aiShort(m)} 已讀到 ${n} 項…`); });
         AIQ.inc(m); if (S.rcTh[m] !== ti) { S.rcTh[m] = ti; saveS(); }

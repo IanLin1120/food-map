@@ -939,8 +939,8 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       else if (a === 'addSub') { const P = DB.acc.cats[r.type].find(p => p.id === d.p), v = await nameIcon(`在「${P.n}」新增子分類`, {n: '', i: P.i}); if (!v) return; const c = {id: 'c' + uid(), n: v.n.slice(0, 10), i: v.i}; P.subs = P.subs || []; P.subs.push(c); r.cat = c.id; openP = P.id; saveAcc(); draw(); }
       else if (a === 'addP') { const n = ((await askText('新增人員名字', '')) || '').trim(); if (!n) return; const u = {id: 'u' + uid(), name: n.slice(0, 10), icon: PERSON_EMOJI[accPeople().length % PERSON_EMOJI.length]}; accPeople().push(u); saveAcc(); who.push(u.id); draw(); }
       else if (a === 'accExp') { r.note = ($('#acNote', sh.body) || {}).value ?? r.note; if (r.bill && (r.bill.items || []).length) accExport(r); else accNoteExport(r); }
-      else if (a === 'upBill') { if (!S.aikey) { needAiKey(); return; } if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickDocs(true); if (!fs.length) return; busy('存入檔案中…'); let im = [], fl = []; try { ({imgs: im, files: fl} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
-        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im, docs: fl}; r.files = (r.files || []).concat(fl); busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
+      else if (a === 'upBill') { if (r.bill && (r.bill.items || []).length && !await ask('這筆已經有品項明細，上傳照片會用 AI 讀到的品項取代，要繼續嗎？', '上傳')) return; const fs = await pickDocs(true); if (!fs.length) return; busy('存入檔案中…'); let im = [], fl = []; try { ({imgs: im, files: fl} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
+        const b = {id: 'x' + uid(), place: '', pname: r.payee || '', way: '', time: r.t || '', items: [], disc: [], odisc: [], fees: [], total: '', imgs: im, docs: fl}; r.files = (r.files || []).concat(fl); busy('🤖 AI 讀取明細中…'); let jj = null; try { jj = await runReceipt(b); } catch (er) { if (!er.cancel) toast('❌ 明細辨識失敗：' + aiErrText(er), 5000); } busy(false);
         if (jj && jj.sal) { r.imgs = (r.imgs || []).concat(im); r.type = 'in'; r.note = salNote(jj); if (jj.store) r.payee = jj.store; const c = salCat(); if (c) r.cat = c; expr = String(jj.sal.net || ''); draw(); toast('✅ 讀到薪資單，已用薪資模板整理'); return; }   /* 薪資單 */
         if (jj && jj.util) { r.imgs = (r.imgs || []).concat(im); r.note = utilNote(jj); r.util = jj.util; if (jj.store) r.payee = jj.store; expr = String(jj.total || ''); let c = ''; DB.acc.cats.out.forEach(p => (p.subs || []).forEach(s2 => { if (!c && (s2.n === jj.util.kind || (jj.util.kind === '電話費' && /電話|網路|手機|電信/.test(s2.n)))) c = s2.id; })); if (c) r.cat = c; draw(); toast(`✅ 讀到${jj.util.kind}帳單，已用帳單模板整理`); setTimeout(prAuto, 2100); return; }   /* 水費、電費、電話費帳單 */
         await nameFixAsk(b); r.imgs = (r.imgs || []).concat(im); r.bill = b; $('[data-a="billEd"]', sh.body) && $('[data-a="billEd"]', sh.body).click(); }
@@ -1968,12 +1968,12 @@ function accNewMenu() {
   sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); sh.close(); if (b.dataset.o === 'man') accEdit(null); else accUpload(); }; }
 /* 上傳明細 → AI 讀出品項 → 選每一項是誰的 → 變成一筆記帳（含分帳） */
 async function accUpload(fs0, p) {
-  if (!S.aikey) { needAiKey(); return; } if (!await AccLock.need()) return;
+  if (!await AccLock.need()) return;
   const fs = fs0 && fs0.length ? fs0 : await pickDocs(true); if (!fs.length) return;
   busy('存入檔案中…'); let imgs = [], docs = []; try { ({imgs, files: docs} = await storePicked(fs)); } catch (er) { busy(false); toast('❌ ' + er.message, 5000); return; }
   const b = {id: 'x' + uid(), place: p && p.id || '', pname: p && !p.id ? p.name || '' : '', time: '', total: '', imgs, docs, items: [], disc: [], odisc: [], fees: [], src: 'ai', way: ''};
   busy('🤖 AI 讀取明細中，通常 10～30 秒…'); let j = {};
-  try { j = await runReceipt(b) || {}; } catch (er) { busy(false); toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
+  try { j = await runReceipt(b) || {}; } catch (er) { busy(false); if (er.cancel) { for (const id of b.imgs || []) imgDel(id); return; } toast('❌ 明細辨識失敗：' + aiErrText(er), 6000); }
   if (j.sal) { busy(false); buzz(40); return salToAcc(b, j); }   /* 薪資單 → 薪資模板 */
   if (j.util) { busy(false); buzz(40); return utilToAcc(b, j); }   /* 水費、電費、電話費帳單 → 用帳單模板記帳 */
   busy(false); buzz(40); if (b.items.length) toast(`✅ 讀到 ${b.items.length} 項，請選每一項是誰的`, 3000); await nameFixAsk(b);
