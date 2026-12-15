@@ -11,11 +11,8 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - name: dump
+      - name: build
         run: |
-          cd probe && gradle -q dump > ../arts.txt
-          cd .. && f=$(grep '^ART com.google.ai.edge.litertlm' arts.txt | awk '{print $3}'); echo "AAR $f"
-          mkdir -p x && unzip -o -q "$f" -d x && unzip -l x/classes.jar | awk '{print $4}' | grep -E '^com/google/ai/edge/litertlm/[A-Za-z]+(\$[A-Za-z]+)?\.class$' > cls.txt
-          for c in $(sed 's/\.class$//' cls.txt | tr / .); do javap -cp x/classes.jar -public "$c" 2>&1; done > api.txt
-          echo "=====API====="; cat api.txt; echo "=====END====="
-          grep -h "compileSdk\|minCompileSdk" -r x 2>/dev/null | head; cat x/META-INF/com/android/build/gradle/aar-metadata.properties 2>/dev/null
+          python3 web/build.py
+          gradle :app:assembleDebug --stacktrace 2>&1 | tail -80
+          ls -la app/build/outputs/apk/debug/ || true

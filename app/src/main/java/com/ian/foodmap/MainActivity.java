@@ -637,7 +637,7 @@ public class MainActivity extends Activity {
     static void emit(String type, final String json) {
         final MainActivity a = cur;
         if (a == null) return;
-        final String fn = "apk".equals(type) ? "window.Upd&&Upd.onApk(" : "off".equals(type) ? "window.Off&&Off.onNative(" : "loc".equals(type) ? "window.Loc&&Loc.onNative(" : "share".equals(type) ? "window.Share&&Share.onNative(" : "lock".equals(type) ? "typeof AccLock!=='undefined'&&AccLock.onNative(" : "guard".equals(type) ? "window.Guard&&Guard.onNative(" : null;
+        final String fn = "apk".equals(type) ? "window.Upd&&Upd.onApk(" : "off".equals(type) ? "window.Off&&Off.onNative(" : "loc".equals(type) ? "window.Loc&&Loc.onNative(" : "share".equals(type) ? "window.Share&&Share.onNative(" : "lock".equals(type) ? "typeof AccLock!=='undefined'&&AccLock.onNative(" : "guard".equals(type) ? "window.Guard&&Guard.onNative(" : "llm".equals(type) ? "window.__nbLlm&&__nbLlm(" : null;
         if (fn == null) return;
         a.runOnUiThread(new Runnable() {
             public void run() {
@@ -902,6 +902,15 @@ public class MainActivity extends Activity {
 
     class Bridge {
         /* ---------- 記帳的鎖 ---------- */
+        /* 離線 AI（Gemma 4 E2B，手機本機執行） */
+        @JavascriptInterface public String llmInfo() { return Llm.info(MainActivity.this); }
+        @JavascriptInterface public String llmDownload(String url) { return Llm.download(MainActivity.this, url); }
+        @JavascriptInterface public void llmCancel() { Llm.cancel(MainActivity.this); }
+        @JavascriptInterface public void llmDelete() { Llm.delete(MainActivity.this); }
+        @JavascriptInterface public void llmUnload() { Llm.unload(); }
+        @JavascriptInterface public void llmRun(String id, String prompt, String imgs, String backend) {
+            Llm.run(getApplicationContext(), id, prompt, imgs, backend, new Llm.Out() { public void send(String i, String k, String s) {
+                try { org.json.JSONObject o = new org.json.JSONObject(); o.put("id", i); o.put("k", k); o.put("s", s); emit("llm", o.toString()); } catch (Throwable ignored) { } } }); }
         @JavascriptInterface public boolean guardOn() { return Guard.on(MainActivity.this); }
         @JavascriptInterface public void guardEnable() { runOnUiThread(() -> { try { startActivityForResult(Guard.ask(MainActivity.this), REQ_GUARD); } catch (Exception e) { emit("guard", "{\"on\":false,\"err\":true}"); } }); }
         @JavascriptInterface public void guardDisable() { Guard.off(MainActivity.this); }
