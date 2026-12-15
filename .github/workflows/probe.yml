@@ -11,6 +11,11 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
+      - name: api
+        run: |
+          cd probe && gradle -q dump > ../arts.txt; cd ..
+          f=$(grep '^ART com.google.ai.edge.litertlm' arts.txt | awk '{print $3}'); mkdir -p x && unzip -o -q "$f" -d x
+          echo "=====API====="; for c in Engine EngineConfig Conversation ConversationConfig Contents 'Contents$Companion' Content 'Content$ImageBytes' 'Content$Text' MessageCallback Message SamplerConfig 'Backend$CPU' 'Backend$GPU'; do javap -cp x/classes.jar -public "com.google.ai.edge.litertlm.$c" 2>&1 | grep -v "component\|copy\|hashCode\|equals"; done; echo "=====END====="
       - name: build
         run: |
           python3 web/build.py
