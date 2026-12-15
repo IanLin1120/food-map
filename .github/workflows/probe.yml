@@ -13,11 +13,9 @@ jobs:
         with: { gradle-version: '8.9' }
       - name: dump
         run: |
-          cd probe && gradle -q dump > ../arts.txt; cat ../arts.txt
-          mkdir -p ../x && cd ../x
-          for f in $(grep '^ART' ../arts.txt | awk '{print $3}'); do echo "== $f"; case $f in *.aar) mkdir -p a && unzip -o -q $f -d a && cp a/classes.jar litertlm.jar && unzip -l $f | grep -E '\.so|AndroidManifest' ; cat a/AndroidManifest.xml;; esac; done
-          unzip -l litertlm.jar | grep -E 'litertlm/[A-Za-z]+\.class' | awk '{print $4}' > cls.txt; cat cls.txt
-          for c in $(cat cls.txt | sed 's/\.class$//' | tr / .); do javap -cp litertlm.jar -public $c; done > ../api.txt 2>&1
-          cd .. && mkdir -p out && cp arts.txt api.txt out/
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: out }
+          cd probe && gradle -q dump > ../arts.txt
+          cd .. && f=$(grep '^ART com.google.ai.edge.litertlm' arts.txt | awk '{print $3}'); echo "AAR $f"
+          mkdir -p x && unzip -o -q "$f" -d x && unzip -l x/classes.jar | awk '{print $4}' | grep -E '^com/google/ai/edge/litertlm/[A-Za-z]+(\$[A-Za-z]+)?\.class$' > cls.txt
+          for c in $(sed 's/\.class$//' cls.txt | tr / .); do javap -cp x/classes.jar -public "$c" 2>&1; done > api.txt
+          echo "=====API====="; cat api.txt; echo "=====END====="
+          grep -h "compileSdk\|minCompileSdk" -r x 2>/dev/null | head; cat x/META-INF/com/android/build/gradle/aar-metadata.properties 2>/dev/null
