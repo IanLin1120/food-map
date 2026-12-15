@@ -47,7 +47,7 @@ final class Llm {
             android.app.ActivityManager.MemoryInfo mi = new android.app.ActivityManager.MemoryInfo();
             ((android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(mi);
             o.put("ram", mi.totalMem); o.put("free", f.getParentFile() != null ? f.getParentFile().getUsableSpace() : 0);
-            o.put("loaded", engine != null); o.put("busy", busy); o.put("backend", engineKey);
+            o.put("loaded", engine != null); o.put("busy", busy); o.put("backend", engineKey); o.put("gpuFail", gpuFail);
             if (dl >= 0) {
                 DownloadManager dm = (DownloadManager) c.getSystemService(Context.DOWNLOAD_SERVICE);
                 Cursor q = dm.query(new DownloadManager.Query().setFilterById(dl));
@@ -87,16 +87,27 @@ final class Llm {
     static synchronized void unload() { try { if (engine != null) engine.close(); } catch (Throwable ignored) { } engine = null; engineKey = ""; }
     static void delete(Context c) { unload(); cancel(c); }
 
+    static Engine make(Context c, File f, String key) throws Exception {
+        int th = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        Backend b = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th, null);
+        Backend vb = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th, null);
+        EngineConfig cfg = new EngineConfig(f.getAbsolutePath(), b, vb, null, 4096, null, c.getCacheDir().getAbsolutePath());
+        Engine e = new Engine(cfg);
+        try { e.initialize(); } catch (Throwable t) { try { e.close(); } catch (Throwable ignored) { } throw t instanceof Exception ? (Exception) t : new Exception(t); }
+        return e;
+    }
+    /** 要 GPU 但這支手機載入失敗 → 自動改用 CPU（gpuFail 記錄原因給畫面顯示） */
+    static String gpuFail = "";
     static synchronized Engine ensure(Context c, String backend) throws Exception {
         String key = "gpu".equals(backend) ? "gpu" : "cpu";
-        if (engine != null && key.equals(engineKey)) return engine;
+        if (engine != null && (key.equals(engineKey) || ("gpu".equals(key) && !gpuFail.isEmpty()))) return engine;
         unload();
         File f = modelFile(c); if (!f.exists()) throw new Exception("還沒有下載離線 AI 模型");
-        int th = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
-        Backend b = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th);
-        Backend vb = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th);
-        EngineConfig cfg = new EngineConfig(f.getAbsolutePath(), b, vb, null, 4096, c.getCacheDir().getAbsolutePath());
-        Engine e = new Engine(cfg); e.initialize(); engine = e; engineKey = key; return e;
+        if ("gpu".equals(key)) {
+            try { engine = make(c, f, "gpu"); engineKey = "gpu"; gpuFail = ""; return engine; }
+            catch (Throwable t) { gpuFail = String.valueOf(t.getMessage() != null ? t.getMessage() : t); }
+        }
+        engine = make(c, f, "cpu"); engineKey = "cpu"; return engine;
     }
 
     /** 圖片縮到長邊 1024px，轉成 PNG（LiteRT-LM 的圖片輸入） */
@@ -121,6 +132,7 @@ final class Llm {
             try {
                 out.send(id, "stage", "load");
                 Engine e = ensure(c, backend);
+                if ("gpu".equals(backend) && "cpu".equals(engineKey)) out.send(id, "stage", "gpuOff");
                 out.send(id, "stage", "read");
                 List<Content> parts = new ArrayList<>();
                 JSONArray a = new JSONArray(imgsJson == null || imgsJson.isEmpty() ? "[]" : imgsJson);
@@ -132,7 +144,7 @@ final class Llm {
                     @Override public void onMessage(Message m) { String s = m.toString(); sb.append(s); out.send(id, "tok", s); }
                     @Override public void onDone() { synchronized (lock) { fin[0] = true; lock.notifyAll(); } }
                     @Override public void onError(Throwable t) { err[0] = String.valueOf(t.getMessage()); synchronized (lock) { fin[0] = true; lock.notifyAll(); } }
-                }, new java.util.HashMap<String, Object>());
+                });
                 synchronized (lock) { long t0 = System.currentTimeMillis(); while (!fin[0] && System.currentTimeMillis() - t0 < 10 * 60000) lock.wait(1000); }
                 if (err[0] != null) out.send(id, "err", err[0]); else out.send(id, "done", sb.toString());
             } catch (Throwable t) { out.send(id, "err", String.valueOf(t.getMessage() != null ? t.getMessage() : t)); }
