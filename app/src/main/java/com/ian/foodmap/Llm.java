@@ -92,9 +92,10 @@ final class Llm {
         if (engine != null && key.equals(engineKey)) return engine;
         unload();
         File f = modelFile(c); if (!f.exists()) throw new Exception("還沒有下載離線 AI 模型");
-        Backend b = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU();
-        Backend vb = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU();
-        EngineConfig cfg = new EngineConfig(f.getAbsolutePath(), b, vb, new Backend.CPU(), 4096, 4, c.getCacheDir().getAbsolutePath());
+        int th = Math.max(2, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
+        Backend b = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th);
+        Backend vb = "gpu".equals(key) ? new Backend.GPU() : new Backend.CPU(th);
+        EngineConfig cfg = new EngineConfig(f.getAbsolutePath(), b, vb, null, 4096, c.getCacheDir().getAbsolutePath());
         Engine e = new Engine(cfg); e.initialize(); engine = e; engineKey = key; return e;
     }
 
@@ -131,7 +132,7 @@ final class Llm {
                     @Override public void onMessage(Message m) { String s = m.toString(); sb.append(s); out.send(id, "tok", s); }
                     @Override public void onDone() { synchronized (lock) { fin[0] = true; lock.notifyAll(); } }
                     @Override public void onError(Throwable t) { err[0] = String.valueOf(t.getMessage()); synchronized (lock) { fin[0] = true; lock.notifyAll(); } }
-                });
+                }, new java.util.HashMap<String, Object>());
                 synchronized (lock) { long t0 = System.currentTimeMillis(); while (!fin[0] && System.currentTimeMillis() - t0 < 10 * 60000) lock.wait(1000); }
                 if (err[0] != null) out.send(id, "err", err[0]); else out.send(id, "done", sb.toString());
             } catch (Throwable t) { out.send(id, "err", String.valueOf(t.getMessage() != null ? t.getMessage() : t)); }
