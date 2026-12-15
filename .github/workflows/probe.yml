@@ -1,0 +1,17 @@
+name: Probe LiteRT-LM
+on:
+  push:
+    branches: [ai-probe2]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: versions
+        run: |
+          curl -s https://dl.google.com/android/maven2/com/google/ai/edge/litertlm/litertlm-android/maven-metadata.xml | grep -o '<version>[^<]*' | sed 's/<version>//' > vers.txt; cat vers.txt | tr '\n' ' '; echo
+          for v in $(cat vers.txt); do (cd probe && gradle -q dump -Pv=$v > ../a.txt 2>/dev/null) || { echo "$v FAIL"; continue; }; f=$(grep '^ART' a.txt | awk '{print $3}'); rm -rf x; mkdir x; unzip -o -q "$f" -d x; unzip -o -q x/classes.jar 'com/google/ai/edge/litertlm/Engine.class' -d y; maj=$(od -An -j6 -N2 -tu1 y/com/google/ai/edge/litertlm/Engine.class | awk '{print $1*256+$2}'); rm -rf y; echo "VER $v major=$maj gpu=$(unzip -l "$f" | grep -c Accelerator)"; done
