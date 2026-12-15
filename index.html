@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.0.8'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.1.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2172,6 +2172,9 @@ body.amFullOn #accMList{display:none}
 .mlW{margin-top:.2rem;font-size:.8rem;font-weight:800;color:var(--olive)}
 .prQ button.on{border-color:var(--olive);background:color-mix(in srgb,var(--olive) 12%,var(--surface))}
 .rcEng{display:flex;align-items:center;gap:.5rem;margin-top:.9rem;font-size:.84rem;font-weight:700;color:var(--muted)}.rcEng input{width:1.2rem;height:1.2rem;flex:none}
+/* v4.1.0 離線 AI */
+.llmSt{margin-top:.5rem;font-size:.86rem;font-weight:700;color:var(--muted)}.llmSt.ok{color:var(--olive)}.llmSt.bad{color:#b5523b}
+.llmBar{height:.55rem;border-radius:6px;background:var(--border-soft);overflow:hidden;margin-bottom:.35rem}.llmBar i{display:block;height:100%;background:var(--olive);transition:width .4s}
 </style>
 </head>
 <body>
@@ -4634,7 +4637,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.0.8';
+const APP_VERSION = '4.1.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -6095,7 +6098,8 @@ async function claudeMenu(p) {
       <div class="clStep"><b>①</b><div class="grow"><b>傳給 Claude</b><small>會把 ${al.imgs.length} 張菜單照片和辨識指令一起傳到 Claude App（指令也會複製好；如果輸入框是空的，長按貼上），在 Claude 按送出。</small>
         <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
       <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>等 Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡。回到 App 時會自動貼上，也可以按下面的按鈕。</small>
-        <textarea id="clT" rows="7" placeholder="品項|分類|品名|價格…">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="clN" class="small muted" style="margin-top:.4rem"></div></div></div>`;
+        <textarea id="clT" rows="7" placeholder="品項|分類|品名|價格…">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="clN" class="small muted" style="margin-top:.4rem"></div></div></div>
+      ${LLM.can() ? `<div class="clStep"><b>📱</b><div class="grow"><b>沒有網路？用離線 AI</b><small>${LLM.ready() ? '在手機上直接辨識（比較慢，菜單很長時可能不完整，請核對），結果會填進上面的框' : '要先到「設定 → 離線 AI」下載模型'}</small><button class="btn block" data-a="local" ${LLM.ready() ? '' : 'disabled'}>📱 用離線 AI 辨識</button></div></div>` : ''}`;
     count(); };
   const count = () => { const t = $('#clT', sh.body).value, n = t.trim() ? parseMenu(t).length : 0, el2 = $('#clN', sh.body); el2.textContent = t.trim() ? (n ? `讀到 ${n} 個品項` : '看不出品項格式，請確認複製的是 Claude 回覆的程式碼區塊') : ''; $('[data-a="put"]', sh.foot).disabled = !n; };
   const readClip = async () => { try { return String((IS_APP && NB.paste ? NB.paste() : await navigator.clipboard.readText()) || ''); } catch (e) { return ''; } };
@@ -6107,6 +6111,9 @@ async function claudeMenu(p) {
   sh.body.addEventListener('click', async e => { if (e.target.closest('[data-a="cqLim"]')) { buzz(10); cqSetLim(render); return; } const c = e.target.closest('[data-al]'); if (c) { buzz(10); al = L.find(a => a.id === c.dataset.al) || al; render(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; buzz(15); const a = b.dataset.a, prompt = claudePrompt(al.rg || '');
     if (a === 'cp') copyText(prompt);
+    else if (a === 'local') { b.disabled = true; const t0 = Date.now(); try { const blobs = (await Promise.all(al.imgs.slice(0, 4).map(id => imgBlob(id)))).filter(Boolean); const imgs = await llmImgs(blobs, false);
+        const t = await LLM.ask(prompt, imgs, s => { const ta = $('#clT', sh.body); if (ta) { ta.value = s; count(); } b.textContent = `📱 辨識中…（${Math.round((Date.now() - t0) / 1000)} 秒）`; }, st => { b.textContent = st === 'load' ? '📱 載入模型中…' : '📱 辨識中…'; });
+        $('#clT', sh.body).value = t; count(); buzz(30); toast(`📱 離線 AI 完成（${Math.round((Date.now() - t0) / 1000)} 秒），請核對後按「帶入表格」`, 3500); } catch (e2) { toast('❌ 離線 AI：' + e2.message, 4000); } b.disabled = false; b.textContent = '📱 用離線 AI 辨識'; }
     else if (a === 'paste') { const t = await readClip(); $('#clT', sh.body).value = t; count(); }
     else if (a === 'send') { b.disabled = true; b.textContent = '準備圖片…';
       try { const blobs = (await Promise.all(al.imgs.map(id => imgBlob(id)))).filter(Boolean); if (!blobs.length) throw new Error('讀不到菜單圖片');
@@ -6911,7 +6918,8 @@ function renderSet() {
       <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutA">📘 圖文教學</button><button class="btn sm" data-a="getA">申請金鑰 ↗</button><button class="btn sm olive" data-a="testA">測試金鑰</button></div><div class="testOut" id="outA"></div></div>
     <div class="setR"><div class="t"><b>辨識模型</b><small>自動：先 Flash-Lite，用完換 Flash</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
-    ${aiUsageCard()}
+    ${aiUsageCard()}</div></div>
+  <div class="setG"><h3>離線 AI（不用網路）</h3><div class="setC" id="llmBox">${llmCard()}
     <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>Claude 進度、Gemini 重新辨識</small></div><span class="muted">›</span></button>
     <button class="setR" data-a="ncheck" style="width:100%;text-align:left"><div class="t"><b>🌐 檢查所有店家網路資訊</b><small>電話、網站、Instagram、Facebook，只補沒有的</small></div><span class="muted">›</span></button></div></div>
   <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>共 ${DB.cats.length} 個</small></div><span class="muted">›</span></button>
@@ -6919,14 +6927,16 @@ function renderSet() {
   <div class="setG"><h3>版本與更新</h3><div class="setC" id="updCard">${Upd.card()}</div></div>
   <div class="setG"><h3>關於</h3><div class="setC">
     <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''}</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除所有資料，請先備份。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
-  renderAccCfg();
+  renderAccCfg(); setTimeout(() => { try { llmRefresh(); } catch (e) {} }, 0);
 }
 function initSet() {
   const box = $('#setBody');
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sNav') { S.navApp = t.value; saveS(); } else if (t.id === 'sM') { S.aimodel = t.value; saveS(); }
-    else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
+    else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } else if (t.id === 'sRcEng') { S.rcEng = t.value; saveS(); if (t.value === 'local' && !LLM.ready()) toast('還沒有下載離線 AI 模型，會先用 Gemini'); } });
   box.addEventListener('input', e => { const t = e.target; if (t.id === 'sG') { S.gkey = t.value.trim(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
   box.addEventListener('click', async e => { if (e.target.closest('#accCBody')) { accCfgClick(e); return; }
+    const lb = e.target.closest('#llmBox [data-a]'); if (lb) { buzz(10); llmClick(lb.dataset.a); return; }
+    const lg = e.target.closest('[data-seg="llmGpuS"] button'); if (lg) { S.llmGpu = lg.dataset.v === '1'; saveS(); try { NB.llmUnload(); } catch (er) {} buzz(10); llmRefresh(); return; }
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = k === 'scale' || k === 'hapLv' ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); mapResize(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
     const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw; S[k] = !S[k]; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]);
@@ -8289,14 +8299,19 @@ async function runReceipt(b) {
   const tick = () => { b.aiMsg = `${base}（${Math.round((Date.now() - t0) / 1000)} 秒）`; $$(`.rcMsg[data-b="${b.id}"]`).forEach(e => { e.textContent = b.aiMsg; }); };
   tick(); document.dispatchEvent(new Event('fm:shop')); const iv = setInterval(tick, 1000);
   try { let j;
-    /* v4.0.8：沒有 Gemini 金鑰、或設定成用 Claude → 直接用 Claude App 分享辨識；Gemini 失敗時可以改用 Claude */
-    if (!S.aikey || S.rcEng === 'claude') j = await rcClaude(b);
+    /* 明細辨識：Gemini（雲端）→ 失敗時選離線 AI 或 Claude App；也可以在設定固定用離線 AI 或 Claude */
+    const say = t => { busy(t); base = t; };
+    const local = async () => { try { return await rcLocal(b, say); } catch (e) { busy(false); const o = await rcFallback('離線 AI：' + e.message); if (o === 'claude') return rcClaude(b); if (o === 'local') return rcLocal(b, say); throw Object.assign(e, {cancel: !o}); } };
+    if (S.rcEng === 'claude') j = await rcClaude(b);
+    else if (S.rcEng === 'local' && LLM.ready()) j = await local();
+    else if (!S.aikey) j = LLM.ready() ? await local() : await rcClaude(b);
     else { try { j = await receiptAI(b, t => { base = t; tick(); }); }
       catch (e) { if (e.fatalImg) throw e; busy(false); clearInterval(iv);
-        if (!await ask(`Gemini 辨識失敗：${aiErrText(e)}\n\n要改用 Claude App 辨識嗎？（把明細傳給 Claude，複製回覆貼回來，不需要金鑰）`, '改用 Claude')) throw e;
-        j = await rcClaude(b); } }
+        const o = await rcFallback(`Gemini 辨識失敗：${aiErrText(e)}`); if (!o) throw Object.assign(e, {cancel: true});
+        j = o === 'local' ? await local() : await rcClaude(b); } }
+    busy(false);
     applyReceipt(b, j); return j; }
-  finally { clearInterval(iv); delete b.aiBusy; delete b.aiMsg; }
+  finally { clearInterval(iv); delete b.aiBusy; delete b.aiMsg; if (S.rcEng === 'local' || LLM.ready()) busy(false); }
 }
 /* ---------- 明細：用 Claude App 分享辨識（v4.0.8） ----------
    把明細圖片／PDF 和同一份辨識指令傳到 Claude App → 複製 Claude 的回覆 → 回來自動貼上 → 用同一套規則讀成品項 */
@@ -8315,6 +8330,7 @@ function rcClaude(b) {
           <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
         <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡會自動貼上，也可以按下面的按鈕。</small>
           <textarea id="rcT" rows="7" placeholder="店|…&#10;品|品名|數量|金額">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="rcN" class="small muted" style="margin-top:.4rem"></div></div></div>
+        ${LLM.can() ? `<div class="clStep"><b>📱</b><div class="grow"><b>沒有網路？用離線 AI</b><small>${LLM.ready() ? '在手機上直接辨識，結果會填進上面的框' : '要先到「設定 → 離線 AI」下載模型'}</small><button class="btn block" data-a="local" ${LLM.ready() ? '' : 'disabled'}>📱 用離線 AI 辨識</button></div></div>` : ''}
         <label class="rcEng"><input type="checkbox" id="rcAlways" ${S.rcEng === 'claude' ? 'checked' : ''}> 以後明細辨識都直接用 Claude${S.aikey ? '（不勾＝先用 Gemini，失敗再問）' : ''}</label>`;
       count(); };
     const count = () => { const t = $('#rcT', sh.body).value, c = t.trim() ? cnt(t) : null, el = $('#rcN', sh.body);
@@ -8328,6 +8344,8 @@ function rcClaude(b) {
     sh.body.addEventListener('change', e => { if (e.target.id === 'rcAlways') { S.rcEng = e.target.checked ? 'claude' : ''; saveS(); buzz(10); } });
     sh.body.addEventListener('click', async e => { const bt = e.target.closest('[data-a]'); if (!bt) return; buzz(15); const a = bt.dataset.a;
       if (a === 'cp') { copyText(prompt); toast('已複製辨識指令'); }
+      else if (a === 'local') { bt.disabled = true; try { const j = await rcLocal(b, t => { bt.textContent = t; }); $('#rcT', sh.body).value = j._raw || ''; count(); buzz(30); toast('📱 離線 AI 完成，請核對後按「帶入品項」', 3000); }
+        catch (e2) { toast('❌ ' + e2.message, 4000); } bt.disabled = false; bt.textContent = '📱 用離線 AI 辨識'; }
       else if (a === 'paste') { $('#rcT', sh.body).value = await readClip(); count(); }
       else if (a === 'send') { bt.disabled = true; bt.textContent = '準備檔案…';
         try { if (IS_APP && NB.copy) NB.copy(prompt); else try { await navigator.clipboard.writeText(prompt); } catch (e2) {}
@@ -8889,7 +8907,7 @@ const GUIDE = {
   acc: {title: '📒 記帳・日常・分析 使用說明', steps: [
     {t: '歡迎使用日日帳本', h: () => gHeroH('記帳・日常・地圖・發票，一本搞定', [['🗺️', '地圖', '收藏地點、菜單'], ['🏛️', '資產', '每個帳戶剩多少'], ['📒', '記帳', '記帳、日常、分析'], ['🎫', '發票', '條碼、掃描'], ['⚙️', '設定', '上鎖、備份'], ['🤝', '分帳', '誰欠誰、對帳']]) + gCap('下方五個分頁：地圖、資產、<b>記帳</b>、發票、設定', '記帳頁上方可以切換 <b>記帳／日常／分析</b>')},
     {t: '① 記一筆', h: () => GS('a_home', 'a_new') + gCap('按 <b>＋ 記一筆</b> → 選「記一筆」', '計算機輸入金額，可以 + − × ÷', '選類別、付款帳戶就能儲存')},
-    {t: '② 上傳明細，自動分帳', h: () => GS('a_up') + gCap('<b>＋ 記一筆 → 上傳明細</b>：拍收據或外送截圖', 'AI 讀出每個品項，點人名選是誰的', '沒有 Gemini 金鑰、或 Gemini 失敗時，可以改用 <b>🤖 Claude App</b> 辨識：按「傳到 Claude App」→ 在 Claude 送出 → 複製回覆 → 回來自動貼上', '按「完成」就變成一筆記帳，欠款自動算好')},
+    {t: '② 上傳明細，自動分帳', h: () => GS('a_up') + gCap('<b>＋ 記一筆 → 上傳明細</b>：拍收據或外送截圖', 'AI 讀出每個品項，點人名選是誰的', '沒有 Gemini 金鑰、或 Gemini 失敗時，可以改用 <b>🤖 Claude App</b> 辨識：按「傳到 Claude App」→ 在 Claude 送出 → 複製回覆 → 回來自動貼上', '<b>📱 離線 AI</b>：到「設定 → 離線 AI」下載模型（約 2.6 GB）後，沒有網路也能在手機上辨識（比較慢、準確度較低）；Gemini 失敗時可以選離線 AI 或 Claude', '按「完成」就變成一筆記帳，欠款自動算好')},
     {t: '③ 誰付的錢、誰要分', h: () => GS('a_split') + gCap('<b>誰付的錢</b>選一個人', '<b>誰要分</b>點選，平均分或自己填金額', '別人先付的不會扣你的帳戶')},
     {t: '④ 每一筆一眼看懂', h: () => GS('a_cards') + gCap('時間旁邊的小框＝實際收支的帳戶', '分帳兩行：誰墊款、我的消費、誰欠誰', '<b>未還款</b> 紅／橘，<b>已還款</b> 綠')},
     {t: '⑤ 常用紀錄', h: () => GS('a_tpl') + gCap('房租、停車費存成常用', '點一下帶好內容，金額可以先不填')},
@@ -13470,6 +13488,69 @@ async function mealWhenEdit(m) { const v = await whenPick(m.at); if (!v) return 
   if (k && from && k !== from) { Meal.sel = k; const d = ymdDate(k); Meal.ym = [d.getFullYear(), d.getMonth()]; toast(`🕒 已移到 ${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）`); }
   else toast(m.at ? '🕒 點餐時間：' + whenTxt(m.at) : '🕒 點餐時間：現在');
   mealChanged(); return true; }
+
+/* ---------- 離線 AI（v4.1.0）：手機本機執行 Gemma 4 E2B（Google 開源、約 2.6 GB） ----------
+   下載一次模型，之後沒有網路也能辨識明細、菜單；速度和準確度比雲端的 Gemini、Claude 差，適合當備案。
+   原生：NB.llmInfo / llmDownload / llmCancel / llmDelete / llmRun(id, prompt, imgsJSON, backend) → window.__nbLlm({id, k, s}) */
+const LLM_URL = 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm';
+const LLM = {
+  can: () => IS_APP && typeof NB !== 'undefined' && !!NB.llmInfo,
+  info() { if (!this.can()) return {}; try { return JSON.parse(NB.llmInfo()) || {}; } catch (e) { return {}; } },
+  ready() { return !!this.info().have; },
+  cb: {},
+  /* 回傳完整文字；onTok(累積的文字) 用來顯示進度 */
+  ask(prompt, imgsB64, onTok, onStage) { return new Promise((res, rej) => { if (!this.can()) { rej(new Error('離線 AI 需要 Android App')); return; }
+    const id = 'L' + uid(); let acc = '';
+    this.cb[id] = m => { if (m.k === 'tok') { acc += m.s; if (onTok) onTok(acc); } else if (m.k === 'stage') { if (onStage) onStage(m.s); } else { delete this.cb[id]; if (m.k === 'done') res(m.s || acc); else rej(new Error(m.s || '離線 AI 失敗')); } };
+    try { NB.llmRun(id, prompt, JSON.stringify((imgsB64 || []).slice(0, 4)), S.llmGpu ? 'gpu' : 'cpu'); } catch (e) { delete this.cb[id]; rej(e); } }); }
+};
+window.__nbLlm = j => { try { const m = typeof j === 'string' ? JSON.parse(j) : j; const f = LLM.cb[m.id]; if (f) f(m); } catch (e) {} };
+const gb = n => (n / 1073741824).toFixed(n >= 1073741824 * 10 ? 0 : 1) + ' GB';
+/* 設定頁的卡片 */
+function llmCard() {
+  if (!LLM.can()) return `<div class="setR col"><div class="t"><small>離線 AI 只能在 Android App 裡使用（網頁版不支援）。</small></div></div>`;
+  const I = LLM.info(), run = I.dlSt === 'run' || I.dlSt === 'paused', pct = I.total > 0 ? Math.floor(I.got / I.total * 100) : 0, lowRam = I.ram && I.ram < 7.5e9;
+  return `<div class="setR col"><div class="t"><b>📱 Gemma 4（Google 開源模型，約 2.6 GB）</b><small>下載一次，之後沒有網路也能辨識收據、帳單、菜單。速度比雲端慢（一張收據約 20 秒～1 分鐘），準確度也比 Gemini、Claude 差，適合當備案。${lowRam ? '<br>⚠️ 這支手機記憶體不到 8 GB，可能跑不動。' : ''}</small></div>
+      ${I.have ? `<div class="llmSt ok">✅ 已下載（${gb(I.size)}）${I.loaded ? '・已載入' : ''}</div>`
+        : run ? `<div class="llmSt"><div class="llmBar"><i style="width:${pct}%"></i></div><span>${I.dlSt === 'paused' ? '⏸ 暫停（等待網路）' : '下載中'} ${pct}%・${gb(I.got || 0)} / ${I.total > 0 ? gb(I.total) : '約 2.6 GB'}</span></div>`
+        : I.dlSt === 'fail' ? '<div class="llmSt bad">❌ 下載失敗，請再試一次</div>' : '<div class="llmSt">還沒有下載</div>'}
+      <div class="crTwo" style="margin-top:.5rem">${I.have ? '<button class="btn sm" data-a="llmTest">🧪 測試</button><button class="btn sm danger" data-a="llmDel">🗑 刪除模型</button>' : run ? '<button class="btn sm" data-a="llmCancel">取消下載</button><button class="btn sm" data-a="llmRef">↻ 更新進度</button>' : '<button class="btn sm pri" data-a="llmGet">⬇️ 下載模型</button><button class="btn sm" data-a="llmRef">↻ 重新檢查</button>'}</div></div>
+    <div class="setR"><div class="t"><b>執行方式</b><small>GPU 較快；如果 App 閃退就改回 CPU</small></div><div class="seg" data-seg="llmGpuS"><button data-v="0" class="${S.llmGpu ? '' : 'on'}">CPU</button><button data-v="1" class="${S.llmGpu ? 'on' : ''}">GPU</button></div></div>
+    <div class="setR"><div class="t"><b>明細辨識用</b><small>上傳收據、帳單時先用哪一個</small></div><select id="sRcEng"><option value="" ${!S.rcEng ? 'selected' : ''}>Gemini（失敗再問）</option><option value="local" ${S.rcEng === 'local' ? 'selected' : ''}>離線 AI</option><option value="claude" ${S.rcEng === 'claude' ? 'selected' : ''}>Claude App</option></select></div>`;
+}
+let llmTick = 0;
+function llmRefresh() { const box = $('#llmBox'); if (!box) { clearInterval(llmTick); llmTick = 0; return; } box.innerHTML = llmCard(); const I = LLM.info();
+  if (I.dlSt === 'run' || I.dlSt === 'paused') { if (!llmTick) llmTick = setInterval(llmRefresh, 1500); } else if (llmTick) { clearInterval(llmTick); llmTick = 0; } }
+async function llmClick(a) {
+  if (a === 'llmRef') { llmRefresh(); return; }
+  if (a === 'llmGet') { const I = LLM.info(); if (I.free && I.free < 3.2e9) { await alertBox(`手機剩餘空間 ${gb(I.free)}，不夠放模型（需要約 3 GB），請先清出空間。`); return; }
+    if (!await ask('下載離線 AI 模型（約 2.6 GB）？\n建議連 Wi-Fi。下載會在背景進行，通知列看得到進度，可以先做別的事。', '下載')) return;
+    const r = NB.llmDownload(LLM_URL); if (r !== 'ok') { toast('❌ 無法開始下載：' + r, 5000); return; } toast('⬇️ 開始下載，通知列可以看進度'); llmRefresh(); return; }
+  if (a === 'llmCancel') { if (!await ask('取消下載？已下載的部分會刪除。', '取消下載', true)) return; NB.llmCancel(); llmRefresh(); return; }
+  if (a === 'llmDel') { if (!await ask('刪除離線 AI 模型？（可以再下載，約 2.6 GB）', '刪除', true)) return; NB.llmDelete(); if (S.rcEng === 'local') { S.rcEng = ''; saveS(); } llmRefresh(); toast('已刪除'); return; }
+  if (a === 'llmTest') { const t0 = Date.now(); busy('📱 離線 AI 載入中（第一次約 10～30 秒）…');
+    try { const t = await LLM.ask('用繁體中文、一句話介紹你自己。', [], s => busy('📱 回答中：' + s.slice(-40)), st => busy(st === 'load' ? '📱 載入模型中（第一次約 10～30 秒）…' : '📱 思考中…')); busy(false);
+      await alertBox(`✅ 離線 AI 可以用（${Math.round((Date.now() - t0) / 1000)} 秒）\n\n${t.trim().slice(0, 300)}`); } catch (e) { busy(false); await alertBox('❌ 離線 AI 失敗：' + e.message + (S.llmGpu ? '\n\n可以把「執行方式」改成 CPU 再試。' : '')); } llmRefresh(); }
+}
+/* 圖片 → base64（JPEG）；長截圖用明細辨識的前處理切段 */
+async function llmImgs(blobs, prep) { if (prep) { const P = await rcPrep(blobs); return P.map(p => p.inlineData || p.inline_data).filter(d => d && /^image\//.test(d.mimeType || d.mime_type || '')).map(d => d.data); }
+  const out = []; for (const b of blobs) out.push(await blobB64(b)); return out; }
+/* 明細：離線 AI 辨識（同一套文字行格式） */
+async function rcLocal(b, say) {
+  const blobs = []; for (const id of b.imgs || []) { const bl = await imgBlob(id); if (bl) blobs.push(bl); }
+  let extra = ''; for (const f of b.docs || []) { const bl = await imgBlob(f.id); if (!bl) continue; if (docKind(f) === 'pdf') throw new Error('離線 AI 不能讀 PDF，請改用 Gemini 或 Claude'); const tx = await docText(new Blob([bl], {type: f.type}), f.name); if (tx.trim()) extra += `\n\n檔案「${f.name}」的內容：\n${tx.slice(0, 8000)}`; }
+  const imgs = (await llmImgs(blobs, true)).slice(0, 4); if (!imgs.length && !extra) throw new Error('找不到明細圖片或檔案');
+  const t0 = Date.now(), prompt = RC_PROMPT + '\n\n只輸出上面格式的文字行，每一行用「|」分隔，不要寫其他說明。' + extra;
+  const txt = await LLM.ask(prompt, imgs, s => { const n = (s.match(/^\s*品[|｜]/gm) || []).length; say(`📱 離線 AI 讀取中…${n ? '已讀到 ' + n + ' 項' : ''}（${Math.round((Date.now() - t0) / 1000)} 秒）`); },
+    st => say(st === 'load' ? '📱 載入離線 AI（第一次約 10～30 秒）…' : '📱 離線 AI 讀取明細中…'));
+  const j = rcParse(txt); j._raw = txt; AILOG.add({kind: '明細辨識', place: j.store || b.pname || '', model: '離線 Gemma 4', ms: Date.now() - t0, ok: !!(j.items.length || j.sal), n: j.items.length});
+  if (!j.items.length && !j.sal && !j.util) throw new Error('離線 AI 沒有讀到品項（可以改用 Gemini 或 Claude）'); return j; }
+/* Gemini 失敗時要改用哪一個 */
+function rcFallback(msg) { return new Promise(res => { let done = false; const ok = LLM.ready();
+  const sh = sheet({title: '⚠️ 雲端 AI 辨識失敗', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">${esc(msg)}</div><div class="optCards">
+    ${ok ? '<button class="optCard" data-o="local"><span class="ocI">📱</span><span class="ocT"><b>用離線 AI</b><small>手機本機辨識，不用網路，比較慢</small></span><span class="chev">›</span></button>' : ''}
+    <button class="optCard" data-o="claude"><span class="ocI">🤖</span><span class="ocT"><b>用 Claude App</b><small>傳給 Claude，複製回覆貼回來</small></span><span class="chev">›</span></button></div>`, onClose() { if (!done) res(null); }});
+  sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); done = true; sh.close(); res(b.dataset.o); }; }); }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
