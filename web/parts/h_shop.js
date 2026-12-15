@@ -223,14 +223,19 @@ async function runReceipt(b) {
   const tick = () => { b.aiMsg = `${base}（${Math.round((Date.now() - t0) / 1000)} 秒）`; $$(`.rcMsg[data-b="${b.id}"]`).forEach(e => { e.textContent = b.aiMsg; }); };
   tick(); document.dispatchEvent(new Event('fm:shop')); const iv = setInterval(tick, 1000);
   try { let j;
-    /* v4.0.8：沒有 Gemini 金鑰、或設定成用 Claude → 直接用 Claude App 分享辨識；Gemini 失敗時可以改用 Claude */
-    if (!S.aikey || S.rcEng === 'claude') j = await rcClaude(b);
+    /* 明細辨識：Gemini（雲端）→ 失敗時選離線 AI 或 Claude App；也可以在設定固定用離線 AI 或 Claude */
+    const say = t => { busy(t); base = t; };
+    const local = async () => { try { return await rcLocal(b, say); } catch (e) { busy(false); const o = await rcFallback('離線 AI：' + e.message); if (o === 'claude') return rcClaude(b); if (o === 'local') return rcLocal(b, say); throw Object.assign(e, {cancel: !o}); } };
+    if (S.rcEng === 'claude') j = await rcClaude(b);
+    else if (S.rcEng === 'local' && LLM.ready()) j = await local();
+    else if (!S.aikey) j = LLM.ready() ? await local() : await rcClaude(b);
     else { try { j = await receiptAI(b, t => { base = t; tick(); }); }
       catch (e) { if (e.fatalImg) throw e; busy(false); clearInterval(iv);
-        if (!await ask(`Gemini 辨識失敗：${aiErrText(e)}\n\n要改用 Claude App 辨識嗎？（把明細傳給 Claude，複製回覆貼回來，不需要金鑰）`, '改用 Claude')) throw e;
-        j = await rcClaude(b); } }
+        const o = await rcFallback(`Gemini 辨識失敗：${aiErrText(e)}`); if (!o) throw Object.assign(e, {cancel: true});
+        j = o === 'local' ? await local() : await rcClaude(b); } }
+    busy(false);
     applyReceipt(b, j); return j; }
-  finally { clearInterval(iv); delete b.aiBusy; delete b.aiMsg; }
+  finally { clearInterval(iv); delete b.aiBusy; delete b.aiMsg; if (S.rcEng === 'local' || LLM.ready()) busy(false); }
 }
 /* ---------- 明細：用 Claude App 分享辨識（v4.0.8） ----------
    把明細圖片／PDF 和同一份辨識指令傳到 Claude App → 複製 Claude 的回覆 → 回來自動貼上 → 用同一套規則讀成品項 */
@@ -249,6 +254,7 @@ function rcClaude(b) {
           <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
         <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡會自動貼上，也可以按下面的按鈕。</small>
           <textarea id="rcT" rows="7" placeholder="店|…&#10;品|品名|數量|金額">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="rcN" class="small muted" style="margin-top:.4rem"></div></div></div>
+        ${LLM.can() ? `<div class="clStep"><b>📱</b><div class="grow"><b>沒有網路？用離線 AI</b><small>${LLM.ready() ? '在手機上直接辨識，結果會填進上面的框' : '要先到「設定 → 離線 AI」下載模型'}</small><button class="btn block" data-a="local" ${LLM.ready() ? '' : 'disabled'}>📱 用離線 AI 辨識</button></div></div>` : ''}
         <label class="rcEng"><input type="checkbox" id="rcAlways" ${S.rcEng === 'claude' ? 'checked' : ''}> 以後明細辨識都直接用 Claude${S.aikey ? '（不勾＝先用 Gemini，失敗再問）' : ''}</label>`;
       count(); };
     const count = () => { const t = $('#rcT', sh.body).value, c = t.trim() ? cnt(t) : null, el = $('#rcN', sh.body);
@@ -262,6 +268,8 @@ function rcClaude(b) {
     sh.body.addEventListener('change', e => { if (e.target.id === 'rcAlways') { S.rcEng = e.target.checked ? 'claude' : ''; saveS(); buzz(10); } });
     sh.body.addEventListener('click', async e => { const bt = e.target.closest('[data-a]'); if (!bt) return; buzz(15); const a = bt.dataset.a;
       if (a === 'cp') { copyText(prompt); toast('已複製辨識指令'); }
+      else if (a === 'local') { bt.disabled = true; try { const j = await rcLocal(b, t => { bt.textContent = t; }); $('#rcT', sh.body).value = j._raw || ''; count(); buzz(30); toast('📱 離線 AI 完成，請核對後按「帶入品項」', 3000); }
+        catch (e2) { toast('❌ ' + e2.message, 4000); } bt.disabled = false; bt.textContent = '📱 用離線 AI 辨識'; }
       else if (a === 'paste') { $('#rcT', sh.body).value = await readClip(); count(); }
       else if (a === 'send') { bt.disabled = true; bt.textContent = '準備檔案…';
         try { if (IS_APP && NB.copy) NB.copy(prompt); else try { await navigator.clipboard.writeText(prompt); } catch (e2) {}

@@ -6,7 +6,7 @@ def verCode = (verParts[0] as int) * 10000 + (verParts[1] as int) * 100 + (verPa
 
 android {
     namespace 'com.ian.foodmap'
-    compileSdk 34
+    compileSdk 35
     defaultConfig {
         applicationId 'com.ian.foodmap'
         minSdk 26
@@ -35,6 +35,7 @@ android {
         checkReleaseBuilds false
         abortOnError false
     }
+    packagingOptions { jniLibs { useLegacyPackaging = true } }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -43,4 +44,5 @@ android {
 
 dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.ai.edge.litertlm:litertlm-android:0.10.0'
 }

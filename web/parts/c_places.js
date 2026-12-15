@@ -580,7 +580,8 @@ async function claudeMenu(p) {
       <div class="clStep"><b>①</b><div class="grow"><b>傳給 Claude</b><small>會把 ${al.imgs.length} 張菜單照片和辨識指令一起傳到 Claude App（指令也會複製好；如果輸入框是空的，長按貼上），在 Claude 按送出。</small>
         <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
       <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>等 Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡。回到 App 時會自動貼上，也可以按下面的按鈕。</small>
-        <textarea id="clT" rows="7" placeholder="品項|分類|品名|價格…">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="clN" class="small muted" style="margin-top:.4rem"></div></div></div>`;
+        <textarea id="clT" rows="7" placeholder="品項|分類|品名|價格…">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="clN" class="small muted" style="margin-top:.4rem"></div></div></div>
+      ${LLM.can() ? `<div class="clStep"><b>📱</b><div class="grow"><b>沒有網路？用離線 AI</b><small>${LLM.ready() ? '在手機上直接辨識（比較慢，菜單很長時可能不完整，請核對），結果會填進上面的框' : '要先到「設定 → 離線 AI」下載模型'}</small><button class="btn block" data-a="local" ${LLM.ready() ? '' : 'disabled'}>📱 用離線 AI 辨識</button></div></div>` : ''}`;
     count(); };
   const count = () => { const t = $('#clT', sh.body).value, n = t.trim() ? parseMenu(t).length : 0, el2 = $('#clN', sh.body); el2.textContent = t.trim() ? (n ? `讀到 ${n} 個品項` : '看不出品項格式，請確認複製的是 Claude 回覆的程式碼區塊') : ''; $('[data-a="put"]', sh.foot).disabled = !n; };
   const readClip = async () => { try { return String((IS_APP && NB.paste ? NB.paste() : await navigator.clipboard.readText()) || ''); } catch (e) { return ''; } };
@@ -592,6 +593,9 @@ async function claudeMenu(p) {
   sh.body.addEventListener('click', async e => { if (e.target.closest('[data-a="cqLim"]')) { buzz(10); cqSetLim(render); return; } const c = e.target.closest('[data-al]'); if (c) { buzz(10); al = L.find(a => a.id === c.dataset.al) || al; render(); return; }
     const b = e.target.closest('[data-a]'); if (!b) return; buzz(15); const a = b.dataset.a, prompt = claudePrompt(al.rg || '');
     if (a === 'cp') copyText(prompt);
+    else if (a === 'local') { b.disabled = true; const t0 = Date.now(); try { const blobs = (await Promise.all(al.imgs.slice(0, 4).map(id => imgBlob(id)))).filter(Boolean); const imgs = await llmImgs(blobs, false);
+        const t = await LLM.ask(prompt, imgs, s => { const ta = $('#clT', sh.body); if (ta) { ta.value = s; count(); } b.textContent = `📱 辨識中…（${Math.round((Date.now() - t0) / 1000)} 秒）`; }, st => { b.textContent = st === 'load' ? '📱 載入模型中…' : '📱 辨識中…'; });
+        $('#clT', sh.body).value = t; count(); buzz(30); toast(`📱 離線 AI 完成（${Math.round((Date.now() - t0) / 1000)} 秒），請核對後按「帶入表格」`, 3500); } catch (e2) { toast('❌ 離線 AI：' + e2.message, 4000); } b.disabled = false; b.textContent = '📱 用離線 AI 辨識'; }
     else if (a === 'paste') { const t = await readClip(); $('#clT', sh.body).value = t; count(); }
     else if (a === 'send') { b.disabled = true; b.textContent = '準備圖片…';
       try { const blobs = (await Promise.all(al.imgs.map(id => imgBlob(id)))).filter(Boolean); if (!blobs.length) throw new Error('讀不到菜單圖片');

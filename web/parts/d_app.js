@@ -195,7 +195,8 @@ function renderSet() {
       <div class="keyBox"><input id="sA" type="password" value="${esc(S.aikey)}" placeholder="貼上 API 金鑰" autocomplete="off"><button class="btn sm" data-a="eyeA">顯示</button></div>
       <div class="row wrap"><button class="btn sm pri" data-a="tutA">📘 圖文教學</button><button class="btn sm" data-a="getA">申請金鑰 ↗</button><button class="btn sm olive" data-a="testA">測試金鑰</button></div><div class="testOut" id="outA"></div></div>
     <div class="setR"><div class="t"><b>辨識模型</b><small>自動：先 Flash-Lite，用完換 Flash</small></div><select id="sM"><option value="auto" ${!S.aimodel || S.aimodel === 'auto' ? 'selected' : ''}>自動</option><option value="lite" ${S.aimodel === 'lite' ? 'selected' : ''}>Flash-Lite（快）</option><option value="flash" ${S.aimodel === 'flash' ? 'selected' : ''}>Flash（較準）</option>${S.aimodel && !['auto', 'lite', 'flash'].includes(S.aimodel) ? `<option selected>${esc(S.aimodel)}</option>` : ''}</select></div>
-    ${aiUsageCard()}
+    ${aiUsageCard()}</div></div>
+  <div class="setG"><h3>離線 AI（不用網路）</h3><div class="setC" id="llmBox">${llmCard()}
     <button class="setR" data-a="mcheck" style="width:100%;text-align:left"><div class="t"><b>🩺 檢查所有菜單表格</b><small>Claude 進度、Gemini 重新辨識</small></div><span class="muted">›</span></button>
     <button class="setR" data-a="ncheck" style="width:100%;text-align:left"><div class="t"><b>🌐 檢查所有店家網路資訊</b><small>電話、網站、Instagram、Facebook，只補沒有的</small></div><span class="muted">›</span></button></div></div>
   <div class="setG"><h3>收藏與食譜分類</h3><div class="setC"><button class="setR" data-a="cats" style="width:100%;text-align:left"><div class="t"><b>管理收藏分類</b><small>共 ${DB.cats.length} 個</small></div><span class="muted">›</span></button>
@@ -203,14 +204,16 @@ function renderSet() {
   <div class="setG"><h3>版本與更新</h3><div class="setC" id="updCard">${Upd.card()}</div></div>
   <div class="setG"><h3>關於</h3><div class="setC">
     <div class="setR"><div class="t"><b>日日帳本 v${APP_VER}</b><small>${IS_APP ? 'Android App' + (NB.version ? ' · APK v' + NB.version() : '') : '網頁版'}${window.__OTA ? '（已線上更新）' : ''}</small></div></div></div></div>  <div class="setG"><h3>清除資料</h3><div class="setC"><div class="setR col"><div class="t"><small>清除所有資料，請先備份。</small></div><button class="btn sm danger" data-a="wipe">清除所有資料</button></div></div></div>`;
-  renderAccCfg();
+  renderAccCfg(); setTimeout(() => { try { llmRefresh(); } catch (e) {} }, 0);
 }
 function initSet() {
   const box = $('#setBody');
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sNav') { S.navApp = t.value; saveS(); } else if (t.id === 'sM') { S.aimodel = t.value; saveS(); }
-    else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
+    else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } else if (t.id === 'sRcEng') { S.rcEng = t.value; saveS(); if (t.value === 'local' && !LLM.ready()) toast('還沒有下載離線 AI 模型，會先用 Gemini'); } });
   box.addEventListener('input', e => { const t = e.target; if (t.id === 'sG') { S.gkey = t.value.trim(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
   box.addEventListener('click', async e => { if (e.target.closest('#accCBody')) { accCfgClick(e); return; }
+    const lb = e.target.closest('#llmBox [data-a]'); if (lb) { buzz(10); llmClick(lb.dataset.a); return; }
+    const lg = e.target.closest('[data-seg="llmGpuS"] button'); if (lg) { S.llmGpu = lg.dataset.v === '1'; saveS(); try { NB.llmUnload(); } catch (er) {} buzz(10); llmRefresh(); return; }
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = k === 'scale' || k === 'hapLv' ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); mapResize(); return; }
     const pal = e.target.closest('[data-pal]'); if (pal) { S.palette = pal.dataset.pal; saveS(); applyTheme(); renderSet(); return; }
     const sw = e.target.closest('[data-sw]'); if (sw) { const k = sw.dataset.sw; S[k] = !S[k]; saveS(); sw.classList.toggle('on', !!S[k]); sw.setAttribute('aria-checked', !!S[k]);

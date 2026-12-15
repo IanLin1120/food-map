@@ -2130,3 +2130,6 @@ body.amFullOn #accMList{display:none}
 .mlW{margin-top:.2rem;font-size:.8rem;font-weight:800;color:var(--olive)}
 .prQ button.on{border-color:var(--olive);background:color-mix(in srgb,var(--olive) 12%,var(--surface))}
 .rcEng{display:flex;align-items:center;gap:.5rem;margin-top:.9rem;font-size:.84rem;font-weight:700;color:var(--muted)}.rcEng input{width:1.2rem;height:1.2rem;flex:none}
+/* v4.1.0 離線 AI */
+.llmSt{margin-top:.5rem;font-size:.86rem;font-weight:700;color:var(--muted)}.llmSt.ok{color:var(--olive)}.llmSt.bad{color:#b5523b}
+.llmBar{height:.55rem;border-radius:6px;background:var(--border-soft);overflow:hidden;margin-bottom:.35rem}.llmBar i{display:block;height:100%;background:var(--olive);transition:width .4s}
