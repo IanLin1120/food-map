@@ -1,0 +1,23 @@
+name: Probe LiteRT-LM
+on:
+  push:
+    branches: [ai-probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: dump
+        run: |
+          cd probe && gradle -q dump > ../arts.txt; cat ../arts.txt
+          mkdir -p ../x && cd ../x
+          for f in $(grep '^ART' ../arts.txt | awk '{print $3}'); do echo "== $f"; case $f in *.aar) mkdir -p a && unzip -o -q $f -d a && cp a/classes.jar litertlm.jar && unzip -l $f | grep -E '\.so|AndroidManifest' ; cat a/AndroidManifest.xml;; esac; done
+          unzip -l litertlm.jar | grep -E 'litertlm/[A-Za-z]+\.class' | awk '{print $4}' > cls.txt; cat cls.txt
+          for c in $(cat cls.txt | sed 's/\.class$//' | tr / .); do javap -cp litertlm.jar -public $c; done > ../api.txt 2>&1
+          cd .. && mkdir -p out && cp arts.txt api.txt out/
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: out }
