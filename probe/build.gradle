@@ -1,7 +1,7 @@
 plugins { id 'java' }
 repositories { google(); mavenCentral() }
 configurations { aar }
-dependencies { aar 'com.google.ai.edge.litertlm:litertlm-android:latest.release' }
+dependencies { aar('com.google.ai.edge.litertlm:litertlm-android:0.20.1') { transitive = false } }
 task dump {
   doLast {
     configurations.aar.resolvedConfiguration.resolvedArtifacts.each { a -> println "ART ${a.moduleVersion.id} ${a.file}" }
