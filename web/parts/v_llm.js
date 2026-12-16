@@ -28,7 +28,7 @@ const gb = n => (n / 1073741824).toFixed(n >= 1073741824 * 10 ? 0 : 1) + ' GB';
 function llmCard() {
   if (!LLM.can()) return `<div class="setR col"><div class="t"><small>離線 AI 只能在 Android App 裡使用（網頁版不支援）。</small></div></div>`;
   const I = LLM.info(), run = I.dlSt === 'run' || I.dlSt === 'paused', pct = I.total > 0 ? Math.floor(I.got / I.total * 100) : 0, lowRam = I.ram && I.ram < 7.5e9;
-  return `<div class="setR col"><div class="t"><b>📱 Gemma 4（Google 開源模型，約 2.6 GB）</b><small>下載一次，之後沒有網路也能辨識收據、帳單、菜單。速度比雲端慢（一張收據約 20 秒～1 分鐘），準確度也比 Gemini、Claude 差，適合當備案。${lowRam ? '<br>⚠️ 這支手機記憶體不到 8 GB，可能跑不動。' : ''}</small></div>
+  return `<div class="setR col"><div class="t"><b>📱 Gemma 4（Google 開源模型，約 2.6 GB，不用訓練）</b><small>下載一次，之後沒有網路也能辨識收據、帳單、菜單。會先用手機內建的文字辨識把字讀出來，再交給 AI 整理。速度比雲端慢（一張收據約 20 秒～1 分鐘），準確度仍比 Gemini、Claude 差，適合當備案。${lowRam ? '<br>⚠️ 這支手機記憶體不到 8 GB，可能跑不動。' : ''}</small></div>
       ${I.have ? `<div class="llmSt ok">✅ 已下載（${gb(I.size)}）${I.loaded ? '・已載入' : ''}</div>`
         : run ? `<div class="llmSt"><div class="llmBar"><i style="width:${pct}%"></i></div><span>${I.dlSt === 'paused' ? '⏸ 暫停（等待網路）' : '下載中'} ${pct}%・${gb(I.got || 0)} / ${I.total > 0 ? gb(I.total) : '約 2.6 GB'}</span></div>`
         : I.dlSt === 'fail' ? '<div class="llmSt bad">❌ 下載失敗，請再試一次</div>' : '<div class="llmSt">還沒有下載</div>'}
@@ -54,14 +54,35 @@ async function llmClick(a) {
 async function llmImgs(blobs, prep) { if (prep) { const P = await rcPrep(blobs); return P.map(p => p.inlineData || p.inline_data).filter(d => d && /^image\//.test(d.mimeType || d.mime_type || '')).map(d => d.data); }
   const out = []; for (const b of blobs) out.push(await blobB64(b)); return out; }
 /* 明細：離線 AI 辨識（同一套文字行格式） */
+/* 離線小模型：指示越短越準；薪資單、水電帳單才用完整的明細指示 */
+const RC_LOCAL = `讀這張台灣購物明細（收據、發票、App 交易明細截圖）。只輸出下面格式的文字行，一行一筆，不要說明、不要 markdown：
+店|店名
+日期|YYYY-MM-DD
+時間|HH:MM
+總額|消費總金額（數字，還沒扣福利點數折抵）
+福利扣點|福利點數折抵的金額（正數，有才寫）
+品|品名|數量|這一行的金額|
+折|折扣名稱|折扣金額（正數）|
+規則：
+1. 品名一個字一個字照抄，不要改字、不要自己猜字；品名前面的兩位數商品代碼不要寫。
+2. 數量只看「* 1」「x2」「2x」「×3」「數量 2」；「100抽x12」「5入」「936ml」是規格，寫在品名裡，不是數量。沒寫數量就是 1。
+3. 金額前面有負號（例如 -$21、-30）、或名稱有「折扣」「折價」「優惠」「即期」的，是折扣，寫成「折」，不要寫成「品」。「福利點數折抵」「點數折抵」寫成「福利扣點」。
+4. 只能輸出上面這幾種開頭的行。不要寫總計、應付金額、找零、付款方式（信用卡、現金）、載具、發票號碼、條碼、分類標籤（例如「食品酒水」）。`;
+/* 手機內建中文文字辨識（ML Kit，離線）：同一列的字排在同一行 */
+const zhOcr = b64 => new Promise((res, rej) => { if (!(IS_APP && NB.ocrZh)) { rej(new Error('no ocrZh')); return; } const id = 'z' + uid(); OCRCB[id] = [res, rej]; setTimeout(() => { if (OCRCB[id]) { delete OCRCB[id]; rej(new Error('逾時')); } }, 20000); NB.ocrZh(id, b64); });
 async function rcLocal(b, say) {
   const blobs = []; for (const id of b.imgs || []) { const bl = await imgBlob(id); if (bl) blobs.push(bl); }
   let extra = ''; for (const f of b.docs || []) { const bl = await imgBlob(f.id); if (!bl) continue; if (docKind(f) === 'pdf') throw new Error('離線 AI 不能讀 PDF，請改用 Gemini 或 Claude'); const tx = await docText(new Blob([bl], {type: f.type}), f.name); if (tx.trim()) extra += `\n\n檔案「${f.name}」的內容：\n${tx.slice(0, 8000)}`; }
   const imgs = (await llmImgs(blobs, true)).slice(0, 4); if (!imgs.length && !extra) throw new Error('找不到明細圖片或檔案');
-  const t0 = Date.now(), prompt = RC_PROMPT + '\n\n只輸出上面格式的文字行，每一行用「|」分隔，不要寫其他說明。' + extra;
+  /* 先用手機內建的中文文字辨識把字讀出來，小模型照著字整理，比只看圖片準很多 */
+  let ocr = ''; if (imgs.length && IS_APP && NB.ocrZh) { say('📱 讀取圖片上的文字…'); for (let i = 0; i < imgs.length; i++) { try { const t = await zhOcr(imgs[i]); if (t.trim()) ocr += (imgs.length > 1 ? `\n【第 ${i + 1} 張】\n` : '\n') + t.trim(); } catch (er) {} } }
+  const isBill = /薪資|薪津|實發|應發|電費|水費|電信|台灣電力|自來水|帳單月|計費期間/.test(ocr + extra);
+  const t0 = Date.now(), prompt = (isBill ? RC_PROMPT + '\n\n只輸出上面格式的文字行，每一行用「|」分隔，不要寫其他說明。' : RC_LOCAL) + (ocr ? '\n\n手機文字辨識讀到的文字（字以這裡為準，圖片用來看排版）：' + ocr.slice(0, 6000) : '') + extra;
   const txt = await LLM.ask(prompt, imgs, s => { const n = (s.match(/^\s*品[|｜]/gm) || []).length; say(`📱 離線 AI 讀取中…${n ? '已讀到 ' + n + ' 項' : ''}（${Math.round((Date.now() - t0) / 1000)} 秒）`); },
     st => say(st === 'load' ? '📱 載入離線 AI（第一次約 10～30 秒）…' : '📱 離線 AI 讀取明細中…'));
-  const j = rcParse(txt); j._raw = txt; AILOG.add({kind: '明細辨識', place: j.store || b.pname || '', model: '離線 Gemma 4', ms: Date.now() - t0, ok: !!(j.items.length || j.sal), n: j.items.length});
+  const j = rcParse(txt); j._raw = txt;
+  /* 小模型有時把「-$21 折扣」寫成負數的品項：改成折扣 */
+  j.items = j.items.filter(it => { if (it.amount < 0) { j.discounts.push({name: it.name || '折扣', amount: Math.abs(it.amount), itemIndex: []}); return false; } return !!it.name || it.amount > 0; }); AILOG.add({kind: '明細辨識', place: j.store || b.pname || '', model: '離線 Gemma 4', ms: Date.now() - t0, ok: !!(j.items.length || j.sal), n: j.items.length});
   if (!j.items.length && !j.sal && !j.util) throw new Error('離線 AI 沒有讀到品項（可以改用 Gemini 或 Claude）'); return j; }
 /* Gemini 失敗時要改用哪一個 */
 function rcFallback(msg) { return new Promise(res => { let done = false; const ok = LLM.ready();

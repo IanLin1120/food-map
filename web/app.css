@@ -610,6 +610,7 @@ table.piv .s.pr.one{text-align:center;padding-right:.5rem}
 .mcOL em{font-style:normal;color:var(--danger,#c0392b);font-weight:700;margin-left:.15rem;font-size:.74rem}
 .opT{display:inline-block;font-size:.7rem;font-weight:700;padding:0 .3rem;border-radius:4px;background:var(--surface-2);border:1px solid var(--border-soft);color:var(--text-2);vertical-align:1px}
 .olO{display:block;font-size:.7rem;color:var(--muted);margin-top:.1rem}
+.olP{display:block;font-size:.72rem;color:var(--accent);margin-top:.15rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 .poG{margin-bottom:.9rem}
 .poG .whoRow button small{color:var(--danger,#c0392b);font-weight:800}
 .poG .whoRow button.on small{color:inherit}

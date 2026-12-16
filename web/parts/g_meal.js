@@ -461,7 +461,7 @@ function openOrder(m, opt = {}) {
       ${C.regs.length > 1 ? `<div class="regBar"><span>📍 區域</span><div class="seg">${C.regs.map(r => `<button data-rg="${esc(r)}" class="${r === rg ? 'on' : ''}">${esc(r)}</button>`).join('')}</div></div>` : ''}
       ${all.length ? `<div class="searchBox" style="margin:.2rem 0 .5rem"><input id="oQ" type="search" placeholder="搜尋品項…" value="${esc(q)}"></div>${cats.length > 1 ? `<div class="chipRow ordCats"><button class="chip ${cat ? '' : 'on'}" data-cat="">全部</button>${cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}` : ''}
       <div class="ordList">${L.length ? (() => { let lc = ''; return L.map(o => { const h = o.c !== lc ? `<div class="olC">${esc(o.c)}</div>` : ''; lc = o.c;
-          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
+          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}${(() => { const pr = o.t === 'cus' ? [] : promoOf(P, o); return pr.length ? `<small class="olP">🎟️ ${esc(pr.join('；'))}</small>` : ''; })()}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
         : `<div class="empty" style="padding:1.2rem">${!P ? (m.pname ? '這家店不在收藏裡，可以用下面的「自訂品項」輸入' : '還沒有選店家，可以用下面的「自訂品項」輸入') : !(P.menu || []).length ? '這家店還沒有菜單表格<br><span class="small">到收藏打開店家，用「✨ Gemini 辨識」或「🤖 Claude 辨識」建立菜單；或用下面的「自訂品項」</span>' : '找不到符合的品項'}</div>`}</div>
       <div class="ordCus"><div class="lbl">自訂品項（菜單沒有的，會記住下次可以直接點）</div><div class="row" style="gap:.4rem"><input id="cN" placeholder="品名" maxlength="30" class="grow"><input id="cP" placeholder="單價" inputmode="decimal" style="width:5.5rem"><button class="btn sm pri" data-a="cusAdd">加入</button></div></div>`;
     $('#oTot', sh.foot).innerHTML = `這餐 ${m.items.reduce((s, x) => s + x.q, 0)} 份 · <b>${money(tot)}</b>`;
@@ -474,6 +474,8 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.rg != null) { rg = b.dataset.rg; draw(); }
     else if (b.dataset.cat != null) { const ox = ($('.ordCats', sh.body) || {}).scrollLeft || 0; cat = b.dataset.cat; draw(); const oc = $('.ordCats', sh.body); if (oc) { oc.scrollLeft = ox; const on = $('.chip.on', oc); if (on && (on.offsetLeft < oc.scrollLeft || on.offsetLeft + on.offsetWidth > oc.scrollLeft + oc.clientWidth)) oc.scrollLeft = on.offsetLeft - oc.clientWidth / 2 + on.offsetWidth / 2; } }   /* 分類列保持原本捲動位置 */
     else if (b.dataset.oi != null) { const o = LIST[+b.dataset.oi], v = o && o.v[+b.dataset.vi]; if (!v) return;
+      { const pr = o.t === 'cus' ? [] : promoOf(P, o); if (promoOne(pr)) { const k = promoKey(o.full || o.n), had = m.items.filter(x => promoKey(x.n) === k).reduce((a, x) => a + x.q, 0);
+        if (had && !(await ask(`🎟️ 這個優惠限用一張券，這餐已經點了 ${had} 份。\n\n${pr.join('\n')}\n\n確定還要再點一份？（第二份通常要用原價）`, '還是要點'))) return; } }
       if (o.og && o.og.length) { const r = await pickOpts(o, v); if (!r) return; add(r.swap ? (o.full || o.n).replace(r.swap.from, r.swap.to) : o.full || o.n, v.s, numP(v.p) + r.add, r.o); } else add(o.full || o.n, v.s, v.p); }
     else if (b.dataset.a === 'newWho') { await mealPeopleManage(); if (!DB.mcfg.people.some(u => u.id === who) && !String(who).startsWith('S:')) who = (DB.mcfg.people[0] || {}).id; draw(); }
     else if (b.dataset.a === 'rv') { buzz(10); openReviews(P.id, {tab: 'sum'}); }
@@ -481,13 +483,28 @@ function openOrder(m, opt = {}) {
     else if (b.dataset.a === 'web') { buzz(10); webOrderStart(m); }
     else if (b.dataset.a === 'mshare') { buzz(10); menuShare(P, rg); }
     else if (b.dataset.a === 'share') { const ids = await pickShare(who.startsWith('S:') ? keyIds(who) : [who].filter(Boolean)); if (ids) { who = 'S:' + sortIds(ids).join(','); draw(); } }
-    else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10); if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
+    else if (b.dataset.a === 'om' || b.dataset.a === 'op') { const x = m.items.find(i => i.id === b.closest('.omR').dataset.i); if (!x) return; buzz(10);
+      if (b.dataset.a === 'op') { const pr = promoOf(P, {n: x.n}); if (promoOne(pr) && !(await ask(`🎟️ 這個優惠限用一張券，這餐已經點了 ${m.items.filter(y => promoKey(y.n) === promoKey(x.n)).reduce((a, y) => a + y.q, 0)} 份。\n\n${pr.join('\n')}\n\n確定還要再加一份？（第二份通常要用原價）`, '還是要加'))) return; }
+      if (b.dataset.a === 'op') x.q++; else if (--x.q <= 0) m.items.splice(m.items.indexOf(x), 1); saveDays(); draw(); }
     else if (b.dataset.a === 'cusAdd') { const n = $('#cN', sh.body).value.trim(), p = numP($('#cP', sh.body).value); if (!n) { toast('請輸入品名'); return; }
       if (!DB.mcfg.custom.some(c => c.n === n && (m.place ? c.place === m.place : c.pname === m.pname))) { DB.mcfg.custom.push({id: 'k' + uid(), place: m.place || '', pname: m.pname || (P ? P.name : ''), n, p}); saveMcfg(); }
       else { const c = DB.mcfg.custom.find(c => c.n === n && (m.place ? c.place === m.place : c.pname === m.pname)); c.p = p; saveMcfg(); }
       add(n, '', p); } });
   sh.foot.addEventListener('click', e => { if (e.target.closest('[data-a="done"]')) sh.close(); });
 }
+/* 菜單上的優惠說明（買一送一、需用券、限用一張）：找出屬於這個品項的那幾行 */
+const PROMO_RE = /優惠|買一送一|買1送1|送一|第二杯|第2杯|半價|券|限用|限購|限量|好友日|會員日/;
+const promoKey = n => itemKey(String(n || '').replace(SZ, '').replace(/[（(][^()（）]*(?:送|半價|[2２兩]杯)[^()（）]*[)）]/g, ''));
+const PROMO_NM = /[（(][^()（）]*(?:送|半價|[2２兩]杯)[^()（）]*[)）]/;
+function promoOf(P, o) { if (!P || !(P.menu || []).length) return []; const k = promoKey(o.n), c = normCat(o.rc || o.c || ''), out = [];
+  /* 同一個飲料有「優惠版」和「原價版」時，優惠說明只放在優惠版 */
+  if (!PROMO_NM.test(o.n) && P.menu.some(x => (x.t || 'item') === 'item' && PROMO_NM.test(x.n || '') && promoKey(x.n) === k)) return [];
+  P.menu.forEach(x => { if (x.t !== 'note' || !PROMO_RE.test(x.n || '')) return; const t = String(x.n || ''), m = t.match(/^([^：:]{1,30})[：:]\s*(.+)$/);
+    if (m) { if (k && promoKey(m[1]) === k) out.push(m[2].trim()); }
+    else if (c && normCat(x.c) === c) out.push(t.trim()); });
+  if (!out.length && /買一送一|買1送1|第二杯|半價/.test(o.n)) out.push((o.n.match(/[（(]([^()（）]*(?:送|半價)[^()（）]*)[)）]/) || [])[1] || '優惠品項');
+  return [...new Set(out)]; }
+const promoOne = L => L.some(t => /限(?:用)?\s*[一1]\s*張|每(?:人|單|次|筆)?限(?:用|點|購)?\s*[一1]|限一份|限購一/.test(t));
 /* 選誰跟誰一起吃（至少 2 人） */
 function pickShare(cur) {
   return new Promise(res => { let done = false; const sel = new Set(cur || []);

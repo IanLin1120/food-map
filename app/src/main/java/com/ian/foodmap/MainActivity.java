@@ -629,7 +629,24 @@ public class MainActivity extends Activity {
     };
 
     /** 原生 → 網頁的事件（目前只有 App 內更新的進度：window.Upd.onApk） */
-    com.google.mlkit.vision.text.TextRecognizer ocrClient;
+    com.google.mlkit.vision.text.TextRecognizer ocrClient, ocrZhClient;
+    /** 中文文字辨識結果整理成「一列一行」：同一條水平線上的字（品名和右邊的金額）放在同一行，由左到右 */
+    static String ocrRows(com.google.mlkit.vision.text.Text t) {
+        java.util.List<com.google.mlkit.vision.text.Text.Line> L = new java.util.ArrayList<>();
+        for (com.google.mlkit.vision.text.Text.TextBlock b : t.getTextBlocks()) for (com.google.mlkit.vision.text.Text.Line l : b.getLines()) if (l.getBoundingBox() != null) L.add(l);
+        java.util.Collections.sort(L, (a, b) -> Integer.compare(a.getBoundingBox().centerY(), b.getBoundingBox().centerY()));
+        StringBuilder sb = new StringBuilder(); java.util.List<com.google.mlkit.vision.text.Text.Line> row = new java.util.ArrayList<>(); int cy = -99999, h = 0;
+        for (com.google.mlkit.vision.text.Text.Line l : L) {
+            android.graphics.Rect r = l.getBoundingBox();
+            if (!row.isEmpty() && Math.abs(r.centerY() - cy) > Math.max(6, Math.min(h, r.height()) * 0.55)) { flushRow(sb, row); row.clear(); }
+            if (row.isEmpty()) { cy = r.centerY(); h = r.height(); } row.add(l);
+        }
+        flushRow(sb, row); return sb.toString().trim();
+    }
+    static void flushRow(StringBuilder sb, java.util.List<com.google.mlkit.vision.text.Text.Line> row) {
+        if (row.isEmpty()) return; java.util.Collections.sort(row, (a, b) -> Integer.compare(a.getBoundingBox().left, b.getBoundingBox().left));
+        for (int i = 0; i < row.size(); i++) { if (i > 0) sb.append("   "); sb.append(row.get(i).getText()); } sb.append('\n');
+    }
     void ocrCb(final String id, final boolean ok, final String t) {
         final String js = "window.__nbOcr&&window.__nbOcr(" + org.json.JSONObject.quote(id) + "," + ok + "," + org.json.JSONObject.quote(t == null ? "" : t) + ")";
         runOnUiThread(new Runnable() { public void run() { try { web.evaluateJavascript(js, null); } catch (Throwable e) { } } });
@@ -1058,6 +1075,19 @@ public class MainActivity extends Activity {
                 if (ocrClient == null) ocrClient = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS);
                 ocrClient.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bm, 0))
                     .addOnSuccessListener(t -> ocrCb(id, true, t.getText()))
+                    .addOnFailureListener(e -> ocrCb(id, false, String.valueOf(e.getMessage())));
+            } catch (Throwable e) { ocrCb(id, false, String.valueOf(e)); }
+        }
+        /* 離線 AI 讀明細前先用中文文字辨識（ML Kit，離線）把字讀出來，小模型看字比看圖準 */
+        @JavascriptInterface
+        public void ocrZh(final String id, final String b64) {
+            try {
+                byte[] d = Base64.decode(b64, Base64.DEFAULT);
+                android.graphics.Bitmap bm = android.graphics.BitmapFactory.decodeByteArray(d, 0, d.length);
+                if (bm == null) { ocrCb(id, false, "bad image"); return; }
+                if (ocrZhClient == null) ocrZhClient = com.google.mlkit.vision.text.TextRecognition.getClient(new com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions.Builder().build());
+                ocrZhClient.process(com.google.mlkit.vision.common.InputImage.fromBitmap(bm, 0))
+                    .addOnSuccessListener(t -> ocrCb(id, true, ocrRows(t)))
                     .addOnFailureListener(e -> ocrCb(id, false, String.valueOf(e.getMessage())));
             } catch (Throwable e) { ocrCb(id, false, String.valueOf(e)); }
         }
