@@ -18,7 +18,7 @@ jobs:
       - name: ocr
         run: |
           sudo apt-get install -y -q tesseract-ocr tesseract-ocr-chi-tra >/dev/null
-          cd probe && for f in fm.png r.png; do tesseract $f stdout --psm 6 -l chi_tra+eng 2>/dev/null | grep -v '^\s*$' > $f.ocr.txt; echo "== OCR $f"; cat $f.ocr.txt; done
+          cd probe && for f in fm.png r.png px.png; do tesseract $f stdout --psm 6 -l chi_tra+eng 2>/dev/null | grep -v '^\s*$' > $f.ocr.txt; echo "== OCR $f"; cat $f.ocr.txt; done
       - name: model
         run: curl -sL -o /tmp/m.litertlm https://huggingface.co/litert-community/${{ matrix.m }} && ls -la /tmp/m.litertlm
       - name: run

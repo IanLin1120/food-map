@@ -21,14 +21,14 @@ public class T {
     String sys = "你是讀取台灣收據和購物明細的助手，只依照使用者指定的格式輸出，不要寫其他文字。";
     String full = new String(Files.readAllBytes(Paths.get("rc_prompt.txt")), "UTF-8");
     String shortP = new String(Files.readAllBytes(Paths.get("rc_short.txt")), "UTF-8");
-    for (String im : new String[]{"fm.png", "r.png"}) {
+    for (String im : new String[]{"fm.png", "r.png", "px.png"}) {
       byte[] img = Files.readAllBytes(Paths.get(im));
       String ocr = new String(Files.readAllBytes(Paths.get(im + ".ocr.txt")), "UTF-8");
       String ideal = new String(Files.readAllBytes(Paths.get(im + ".ideal.txt")), "UTF-8");
       String[][] cases = {
         {"A 原本(長提示+圖)", full + "\n\n只輸出上面格式的文字行，每一行用「|」分隔，不要寫其他說明。"},
         {"B 短提示+圖", shortP},
-        {"C 短提示+圖+OCR(tesseract)", shortP + "\n\n手機文字辨識讀到的文字（字以這裡為準，圖片用來看排版）：\n" + ocr},
+        {"E 長提示+圖+OCR(理想)", full + "\n\n只輸出上面格式的文字行，每一行用「|」分隔，不要寫其他說明。\n\n手機文字辨識讀到的文字（字以這裡為準，圖片用來看排版）：\n" + ideal},
         {"D 短提示+圖+OCR(理想)", shortP + "\n\n手機文字辨識讀到的文字（字以這裡為準，圖片用來看排版）：\n" + ideal},
       };
       for (String[] cs : cases) { long t1=System.currentTimeMillis(); String out = run(e, sys, cs[1], img);
