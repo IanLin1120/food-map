@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        m: ['gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm', 'gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm']
+        m: ['gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
