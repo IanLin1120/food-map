@@ -1,0 +1,7 @@
+plugins { id 'java'; id 'application' }
+repositories { google(); mavenCentral() }
+def v = project.findProperty('v') ?: '0.19.1'
+dependencies { implementation "com.google.ai.edge.litertlm:litertlm-jvm:${v}" }
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+application { mainClass = 'T' }
+run { workingDir = projectDir; jvmArgs '-Xmx4g' }
