@@ -573,9 +573,11 @@ function pickBillFor(v) {
 }
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
-  const pr = paper && b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
-  if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期、時間和消費金額會保留。`, paper ? '帶入' : '取代')) return false;
-  if (paper) { v.total = Math.round(ptot * 100) / 100; const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller) v.seller = st; }
+  const pr = b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
+  if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期和消費金額會保留${v.seller && v.time ? '' : '；發票上沒有的' + [v.seller ? '' : '店名', v.time ? '' : '時間'].filter(Boolean).join('和') + '會用記帳的'}。`, paper ? '帶入' : '取代')) return false;
+  if (paper) v.total = Math.round(ptot * 100) / 100;
+  /* 店名、時間：發票上沒有的（電子發票 QR Code 只有統編、沒有時間）就用記帳那筆的 */
+  { const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller && !((DB.scfg || {}).sellers || {})[v.sellerId]) v.seller = st; const tm = String((pr && pr.t) || b.time || '').slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(tm) && !v.time) v.time = tm; }
   const r2 = n => Math.round(n * 100) / 100;
   v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return Object.assign({id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}, x.o ? {o: x.o} : {}); });
   v.disc = (b.disc || []).map(d => ({id: d.id || 'v' + uid(), n: d.n, amt: numP(d.amt), items: (d.items || []).slice(), kind: d.kind, val: d.val}));

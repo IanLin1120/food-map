@@ -201,7 +201,9 @@ function fitText() { const L = document.querySelectorAll('button, .btn, .setR .t
     if (!e.classList.contains('fitW')) { e.classList.add('fitW'); if (getComputedStyle(e).justifyContent === 'flex-start' || /setR|optCard|res|amGRow|ebR/.test(e.className)) e.classList.add('left'); if (!fitOver(e) && e.scrollHeight <= e.clientHeight + 2) continue; }
     if (e.scrollHeight > e.clientHeight + 2 || fitOver(e)) e.classList.add('fitE'); } }
 let fitTm = 0; const fitSoon = () => { clearTimeout(fitTm); fitTm = setTimeout(() => { try { fitText(); } catch (e) {} }, 160); };
-try { new MutationObserver(fitSoon).observe(document.documentElement, {childList: true, subtree: true, characterData: true}); addEventListener('resize', fitSoon); } catch (e) {}
+/* 畫面重畫（例如記一筆每按一個數字鍵）時，要在這一格畫面顯示「之前」就調好，不然會先出現圖示再消失、一閃一閃 */
+let fitRaf = 0; const fitNow = () => { if (fitRaf) return; fitRaf = requestAnimationFrame(() => { fitRaf = 0; try { fitText(); } catch (e) {} }); };
+try { new MutationObserver(rs => { if (rs.some(r => r.type === 'childList' && r.addedNodes.length)) fitNow(); else fitSoon(); }).observe(document.documentElement, {childList: true, subtree: true, characterData: true}); addEventListener('resize', fitSoon); } catch (e) {}
 function sheet(o) {
   const w = el(`<div class="shWrap"><div class="shBg"></div><div class="sheet ${o.full ? 'full' : ''}"><div class="shHead"><b class="shTitle"></b><span class="shTools row"></span><button class="ic shX" aria-label="關閉">✕</button></div><div class="shBody"></div>${o.foot ? '<div class="shFoot"></div>' : ''}</div></div>`);
   $('.shTitle', w).textContent = o.title || '';

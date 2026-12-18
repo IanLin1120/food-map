@@ -1778,7 +1778,11 @@ function accChoose(title, opts) { return new Promise(res => { let done = false; 
   sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); done = true; sh.close(); res(b.dataset.k); }; }); }
 /* 連結發票：寫入號碼，日期、時間改成發票上的（發票比較準） */
 function accMigVia() { if (accMigVia.done) return; accMigVia.done = 1; try { (DB.acc.recs || []).forEach(r => { if (r.via === '現金面交') r.via = '現金支付'; (r.note && r.note.includes('（現金面交）')) && (r.note = r.note.split('（現金面交）').join('（現金支付）')); if (r.note) r.note = noteNorm(r.note); if (r.bill && r.bill.items) r.bill.items.forEach(x => { if (x.n) x.n = noteNorm(x.n); }); }); (DB.acc.tpls || []).forEach(t => { if (t.note) t.note = noteNorm(t.note); }); } catch (e) {} }
-function accLinkInv(r, no) { r.inv = no; const v = (DB.invs || {})[no]; if (!v) return; if (v.date) r.d = v.date; if (v.time) r.t = String(v.time).slice(0, 5); v.acc = r.id; saveInvs(); }
+function accLinkInv(r, no) { r.inv = no; const v = (DB.invs || {})[no]; if (!v) return; if (v.date) r.d = v.date;
+  /* 電子發票 QR Code 沒有時間、店名常常只有統編：發票缺的用記帳的補上；發票有的就以發票為準 */
+  if (v.time) r.t = String(v.time).slice(0, 5); else if (/^\d{1,2}:\d{2}/.test(r.t || '')) v.time = String(r.t).slice(0, 5);
+  if (!v.seller && !((DB.scfg || {}).sellers || {})[v.sellerId] && r.payee) v.seller = r.payee;
+  v.acc = r.id; saveInvs(); }
 /* 用發票上的品項名稱：數量一樣就照順序換名字；記帳原本沒有品項就整份帶入。備註裡的舊名稱也一起換 */
 function accInvNames(r, iv) { const L = (r.bill && (r.bill.items || []).length ? r.bill.items : r.items) || [];
   if (L.length === iv.length) L.forEach((x, i) => { const old = x.n; x.n = iv[i].n; if (old && r.note) r.note = r.note.split(old).join(iv[i].n); });
