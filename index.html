@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.2.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.2.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -652,10 +652,33 @@ table.piv .s.pr.one{text-align:center;padding-right:.5rem}
 .mcOL em{font-style:normal;color:var(--danger,#c0392b);font-weight:700;margin-left:.15rem;font-size:.74rem}
 .opT{display:inline-block;font-size:.7rem;font-weight:700;padding:0 .3rem;border-radius:4px;background:var(--surface-2);border:1px solid var(--border-soft);color:var(--text-2);vertical-align:1px}
 .olO{display:block;font-size:.7rem;color:var(--muted);margin-top:.1rem}
+.tag.req{--c:var(--danger)}
 .olP{display:block;font-size:.72rem;color:var(--accent);margin-top:.15rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-.poG{margin-bottom:.9rem}
-.poG .whoRow button small{color:var(--danger,#c0392b);font-weight:800}
-.poG .whoRow button.on small{color:inherit}
+/* 選項面板：每組一張卡、選項是等寬的磚塊，左邊圓點（單選）／方框（複選） */
+.poG{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem .8rem .85rem;margin-bottom:.75rem;box-shadow:0 1px 2px color-mix(in srgb,var(--text) 6%,transparent)}
+.poH{display:flex;align-items:center;gap:.5rem;margin-bottom:.65rem}
+.poH b{flex:1;min-width:0;font-size:.98rem;letter-spacing:.02em}
+.poTags{display:flex;gap:.3rem;flex:none}
+.poTag{font-size:.68rem;font-weight:700;padding:.12rem .5rem;border-radius:999px;color:var(--muted);background:var(--surface-3);border:1px solid var(--border)}
+.poTag.req{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,transparent);background:color-mix(in srgb,var(--danger) 8%,var(--surface))}
+.poTag.sel{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.poCh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.poC{position:relative;display:flex;align-items:center;gap:.55rem;min-height:3rem;padding:.55rem .7rem;border-radius:8px;background:var(--surface-3);border:1.5px solid transparent;color:var(--text);font:inherit;font-size:.9rem;font-weight:600;text-align:left;transition:background .15s,border-color .15s,transform .08s}
+.poC:active{transform:scale(.98)}
+.poC::before{content:'';flex:none;width:1.05rem;height:1.05rem;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--muted) 70%,transparent);background:var(--surface);transition:all .15s}
+.poC.m::before{border-radius:4px}
+.poC.on{background:color-mix(in srgb,var(--accent) 11%,var(--surface));border-color:var(--accent)}
+.poC.on::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--surface)}
+.poC.m.on::before{box-shadow:none;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.2l3 3 6-6.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat}
+.poC.none{color:var(--muted);font-weight:500}
+.poN{flex:1;min-width:0;line-height:1.3;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:flex-start;gap:.2rem}
+.poP{font-style:normal;font-size:.76rem;font-weight:800;color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface));padding:.1rem .4rem;border-radius:999px}
+.poP.free{color:var(--success);background:color-mix(in srgb,var(--success) 12%,var(--surface))}
+.poC.on .poP{background:var(--surface)}
+/* 「加荷包蛋才選」：接在上一組下面，像展開的子選項 */
+.poG.dep{margin:-.45rem 0 .75rem 1rem;border-top-left-radius:0;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 4%,var(--surface));animation:poIn .22s ease-out}
+.poG.dep .poH b::before{content:'↳ ';color:var(--accent)}
+@keyframes poIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .mcIO{display:flex;flex-direction:column;gap:.1rem;margin-top:.2rem}
 .mcIO span{font-size:.72rem;color:var(--text-2);line-height:1.4}
 .mcIO b{color:var(--accent-2);margin-right:.3rem}
@@ -1775,7 +1798,7 @@ body.amFullOn #accMList{display:none}
 .favBar .btn{padding:0 .6rem}
 .acCal .cd .acN{font-size:min(.6rem,2.9vw)}.acCal .cd .acN.n7{font-size:min(.54rem,2.45vw)}.acCal .cd .acN.n8{font-size:min(.48rem,2.15vw)}.acCal .cd .acN.n10{font-size:min(.41rem,1.85vw)}
 .poTopH{display:flex;align-items:center;gap:.5rem;margin:1.1rem 0 .2rem;padding-top:.8rem;border-top:1px dashed var(--border)}.poTopH b{font-size:.98rem}
-.poG.top .whoRow small{font-weight:700}
+.poG.top{border-style:dashed}
 .mlBtns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border-soft)}.mlBtns .mlAccB{border-top:0;border-radius:0}.mlBtns .mlAccB:first-child{border-right:1px solid var(--border-soft);border-bottom-left-radius:var(--r)}.mlBtns .mlAccB:last-child{border-bottom-right-radius:var(--r)}
 .mlAccB.sub{color:var(--text-2)}
 .mlAdj{padding:.55rem .95rem .3rem;border-top:1px dashed var(--border-soft);font-size:.86rem;display:flex;flex-direction:column;gap:.25rem}
@@ -4638,7 +4661,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.2.0';
+const APP_VERSION = '4.2.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -4811,7 +4834,7 @@ if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListen
 /* ---------- 底部面板、對話框 ---------- */
 const sheets = [];
 /* 文字放不下（或貼齊邊框太擠）的按鈕、標籤：①先把文字前面的小圖示拿掉 ②再改成可以換行（最多兩行） ③還是不行就把字縮小一點 ④最後維持按鈕大小，放不下的字變成「…」；地圖標籤、日曆格、長條圖這類刻意縮短的不動 */
-const FIT_SKIP = '.recCard,.crOdoBtn,.crRing,.crSpark,.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg,.pyCH,.prR2,.prPick';
+const FIT_SKIP = '.recCard,.crOdoBtn,.crRing,.crSpark,.amPin,.pin,.cd,.stBk,.stBars,.ahSvg,.tabbar,#tabbar,.spSeg,.amChips,#chips,.chipRow,.acN,svg,.pyCH,.prR2,.prPick,.poC,.poH';
 const FIT_ICO = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator})[\uFE0F\u200D\p{Extended_Pictographic}\p{Emoji_Modifier}]*$/u;
 function fitOver(e) { if (e.tagName !== 'BUTTON' && !e.classList.contains('btn')) return e.scrollWidth > e.clientWidth + 2;
   if (!e.classList.contains('fitW')) { const rg0 = document.createRange(); for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim().length > 1) { rg0.selectNodeContents(n); if (new Set([...rg0.getClientRects()].filter(q => q.width > 1).map(q => Math.round(q.top / 4))).size > 1) return true; } }
@@ -5729,7 +5752,14 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
   ・「買一送一」「第二杯 0 元」「需點兩杯，憑券第二杯 0 元」＝付一杯的錢拿兩杯：品名後面加「（買一送一・2杯）」（有尺寸時尺寸放最後），價格寫「兩杯合計要付的錢」（就是一杯的原價，例如 奶茶三兄弟 大杯一杯 70 → 品項|好友日優惠|奶茶三兄弟（買一送一・2杯） (L)|70）。「第二杯半價」價格寫一杯半的錢（70 → 105），品名加「（第二杯半價・2杯）」。
   ・優惠品項旁邊沒寫價格時，用同一張菜單上同一個飲料／餐點的原價（例如「耶加雪菲美式 買一送一」沒價格，但別處有「耶加雪菲美式 (14oz) 40」→ 價格 40）；找不到就留空，不要猜。
   ・優惠的條件一定要另外寫成說明行，開頭寫品名再接全形冒號，例如：說明|好友日優惠|奶茶三兄弟：12/16 好友日優惠，需點兩杯，憑券第二杯 0 元，每次限用一張券。條件裡有「需用券／憑券／出示」「限用一張／每人限一份／限量／限時、日期」都要照寫；菜單只寫「買一送一」沒有其他條件，就寫 說明|分類|品名：買一送一（付一杯的錢拿兩杯）。
-  ・整區都是同一個優惠（例如區塊標題「好友日優惠」「任選買一送一」）而品項沒有各自的條件時，寫一行分類說明：說明|好友日優惠|此區為好友日優惠，可能需要用券，條件以店家公告為準。不要自己編造沒寫的條件。`;
+  ・整區都是同一個優惠（例如區塊標題「好友日優惠」「任選買一送一」）而品項沒有各自的條件時，寫一行分類說明：說明|好友日優惠|此區為好友日優惠，可能需要用券，條件以店家公告為準。不要自己編造沒寫的條件。
+39. 可以加購配料、而且加了之後還要再選做法（例如滷肉飯、雞滷飯旁邊有「全熟／半熟」勾選欄，下面寫「+荷包蛋 20」＝加一顆荷包蛋 +20 元，要選全熟或半熟）：
+  ・不要把「+荷包蛋」寫成單獨的品項，也不要把全熟、半熟寫成品項或尺寸。
+  ・寫成兩組選項，分類開頭寫可以加的品項（好幾個就用「/」隔開，只寫品名、不寫大小）：
+    選項|滷肉飯/雞滷飯・荷包蛋（選一）|加荷包蛋|20
+    選項|滷肉飯/雞滷飯・荷包蛋熟度（選一，加荷包蛋才選）|全熟|
+    選項|滷肉飯/雞滷飯・荷包蛋熟度（選一，加荷包蛋才選）|半熟|
+  ・「（…，加○○才選）」表示第一組選了「加○○」才需要選這一組。其他類似的（加麵要選粗細、加辣要選辣度）也這樣寫。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -5749,6 +5779,8 @@ function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.fi
   gs.forEach(g => { const m = String(g.c || '').match(/^(.*?)[（(]([^()（）]+)[)）]$/), nm = (m ? m[1] : g.c || '').trim(), parts = nm.split(/\s*[・·‧．\-－:：]\s*/).filter(Boolean);
     g.tag = m ? m[2] : ''; g.owner = parts.length > 1 ? parts[0] : ''; g.label = parts.length > 1 ? parts.slice(1).join('・') : nm; g.multi = /多選|可複選|複選|任選\s*[2-9二三四五]|選\s*[2-9二三四五六七八九十兩]/.test(g.tag); { const mm = g.tag.match(/選\s*([2-9]|[二兩三四五六七八九十])/); g.max = mm ? (+mm[1] || '_一二三四五六七八九十'.indexOf(mm[1]) || (mm[1] === '兩' ? 2 : 0)) : 0; }
     /* 「（選一，滷肉飯除外）」：這些品項不能選這組 */
+    /* 「（選一，加荷包蛋才選）」：要先選了「加荷包蛋」才出現（例如荷包蛋要全熟還是半熟） */
+    g.dep = ''; g.tag = g.tag.replace(/[，,、\s]*(?:有|要|選了?)?([^，,（）()]+?)(?:時)?才(?:能|可|要)?選$/, (x, a) => { g.dep = a.replace(/^(?:加點|加購|加)/, '').trim() || a.trim(); return ''; }).trim();
     g.excl = []; g.tag = g.tag.replace(/[，,、\s]*([^，,（）()]+?)(除外|不適用|無加大|不可選)$/, (x, a) => { g.excl = a.split(/[、\/／和及]/).map(t => t.trim()).filter(Boolean); return ''; }).trim(); });
   /* 群組名稱開頭就是某個品項（例如「雙人臻寶炸雞餐・灑粉（4選3）」）：只屬於那個品項所在的分類，不要因為名稱裡有「炸雞」就跑到炸雞系列 */
   const items = (all || rows).filter(r => (r.t || 'item') === 'item');
@@ -5757,6 +5789,10 @@ function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.fi
   gs.forEach(g => { if (g.owner || items.some(r => normCat(r.c) === normCat(g.label))) return; const L = nz(g.label); let best = null, bk = '';
     items.forEach(r => { const k = nz(String(r.n).replace(SZ, '')); if (k.length >= 3 && k.length > bk.length && L.startsWith(k) && L.length > k.length) { best = r; bk = k; } });
     if (!best) return; const rest = L.slice(bk.length).replace(/^\([^()]*\)/, '').replace(/^[・·‧．\-－:：]/, '').trim(); if (rest.length < 1) return; g.owner = String(best.n).replace(SZ, '').trim(); g.label = rest; });
+  /* 群組屬於好幾個品項（「滷肉飯/雞滷飯・荷包蛋（選一）」）：每個品項各給一份 */
+  for (let k = gs.length - 1; k >= 0; k--) { const g = gs[k]; if (!g.owner || !/[\/／、]/.test(g.owner) || items.some(r => ownerIs(r.n, g.owner) || normCat(r.c) === normCat(g.owner))) continue;
+    const parts = g.owner.split(/\s*[\/／、]\s*/).filter(Boolean); if (parts.length < 2 || !parts.every(o => items.some(r => ownerIs(r.n, o)))) continue;
+    gs.splice(k, 1, ...parts.map(o => Object.assign({}, g, {owner: o}))); }
   gs.forEach(g => { if (!g.owner || items.some(r => normCat(r.c) === normCat(g.owner))) return; const it = items.find(r => ownerIs(r.n, g.owner)); if (it) g.ownerCat = normCat(it.c); });
   return gs; }
 const ownsGroup = (c, g) => !!g.owner && (g.ownerCat ? normCat(c) === g.ownerCat : g.owner === c || String(c).includes(g.owner) || g.owner.includes(String(c).replace(/(系列|類|區)$/, '')));
@@ -7821,25 +7857,40 @@ function topRuleEdit(o) {
     sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(15); if (R0.P) { R0.P.top = {max, free, freeCats: [...fc], on: [...on], off: [...off], offCats: [...offC]}; savePlace(R0.P); } toast('✅ 已儲存加料規則'); sh.close(); }; });
 }
 /* 點的品項有系列選項（麵包、醬料、冰／熱、加料）時，先選選項，加價會算進單價 */
+/* 「加荷包蛋才選」的熟度：前面選了「加荷包蛋」才出現，而且一定要選 */
+function depOn(og, ch, gi) { const d = og[gi].dep; if (!d) return true;
+  return og.some((h, hi) => hi !== gi && !h.dep && (ch[hi] || []).some(i => i >= 0 && h.L[i] && (String(h.L[i].n).includes(d) || (String(h.label || h.l || '').includes(d) && !/^(不|無|免|沒)/.test(h.L[i].n))))); }
+/* 熟度接在「加荷包蛋」後面：加荷包蛋（半熟） */
+function depNames(og, ch) { const out = []; og.forEach((g, gi) => { if (g.top || g.swap || g.dep) return; (ch[gi] || []).filter(i => i >= 0).forEach(i => out.push({gi, n: g.L[i].n})); });
+  og.forEach((g, gi) => { if (!g.dep || !depOn(og, ch, gi)) return; const sel = (ch[gi] || []).filter(i => i >= 0).map(i => g.L[i].n); if (!sel.length) return;
+    const host = out.find(x => x.n.includes(g.dep)) || out.find(x => String(og[x.gi].label || og[x.gi].l || '').includes(g.dep)); if (host) host.n += '（' + sel.join('、') + '）'; else out.push({gi, n: sel.join('、')}); });
+  return out.map(x => x.n); }
 function pickOpts(o, v) {
   return new Promise(res => { let done = false; const ch = o.og.map(g => g.multi ? [] : [-1]); let tsel = [];   /* tsel＝加料點選的順序（決定哪幾份免費） */
     const sh = sheet({title: o.full + (v.s ? ` (${v.s})` : ''), foot: '<div class="grow ordTot" id="poT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">加入</button>', onClose() { if (!done) res(null); }});
     const hasTop = o.og.some(g => g.top); let topOK = hasTop && topAllowed(o);
     const tPrice = () => { const R = topRule(o), m = {}; let f = R.free; tsel.forEach(([gi, i]) => { const g = o.og[gi], p = numP(g.L[i].p); if (f > 0 && R.freeCats.includes(g.label)) { m[gi + ':' + i] = 0; f--; } else m[gi + ':' + i] = p; }); return m; };
-    const calc = () => { let add = 0, swap = null; const names = [], tp = tPrice(); o.og.forEach((g, gi) => { if (g.top) return; ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); if (g.swap) swap = {from: g.swap, to: g.L[i].n}; else names.push(g.L[i].n); }); });
+    const calc = () => { let add = 0, swap = null; const tp = tPrice(); o.og.forEach((g, gi) => { if (g.top || !depOn(o.og, ch, gi)) return; ch[gi].filter(i => i >= 0).forEach(i => { add += numP(g.L[i].p); if (g.swap) swap = {from: g.swap, to: g.L[i].n}; }); });
+      const names = depNames(o.og, ch);
       tsel.forEach(([gi, i]) => { const p = tp[gi + ':' + i]; add += p; names.push(o.og[gi].L[i].n + (p === 0 && numP(o.og[gi].L[i].p) ? '(免費)' : '')); }); return {add, names, swap}; };
     const draw = () => { const R = hasTop ? topRule(o) : null, tp = tPrice(); let firstTop = true;
       sh.body.innerHTML = o.og.map((g, gi) => { let head = '';
         if (g.top && firstTop) { firstTop = false; head = `<div class="poTopH"><b>🧋 加料</b><span class="grow small muted">${topOK ? [R.free ? `前 ${R.free} 份免費` : '', R.max ? `最多 ${R.max} 份` : '可加多份', tsel.length ? `已加 ${tsel.length}` : ''].filter(Boolean).join('・') : '這杯不能加料'}</span><button class="btn sm" data-a="topRule">⚙️ 規則</button></div>`; }
         if (g.top && !topOK) return head;
-        return head + `<div class="poG ${g.top ? 'top' : ''}"><div class="lbl">${esc(g.label)}${g.tag ? ` <span class="tag">${esc(g.tag)}</span>` : ''}</div><div class="whoRow">${g.multi ? '' : `<button data-g="${gi}" data-i="-1" class="${ch[gi][0] === -1 ? 'on' : ''}">${g.swap ? '不換（' + esc(g.swap) + '）' : '不選'}</button>`}${g.L.map((r, i) => { const on = g.top ? tsel.some(([a, b]) => a === gi && b === i) : ch[gi].includes(i), pp = g.top && on ? tp[gi + ':' + i] : numP(r.p); return `<button data-g="${gi}" data-i="${i}" class="${on ? 'on' : ''}">${esc(r.n)}${g.top && on && pp === 0 && numP(r.p) ? ' <small>免費</small>' : numP(r.p) ? ` <small>+$${pp}</small>` : ''}</button>`; }).join('')}</div></div>`; }).join('');
+        if (g.dep && !depOn(o.og, ch, gi)) { ch[gi] = g.multi ? [] : [-1]; return head; }
+        const multi = g.multi || g.top, nSel = g.top ? tsel.filter(([a]) => a === gi).length : ch[gi].filter(x => x >= 0).length;
+        const chips = [g.tag ? `<span class="poTag">${esc(g.tag)}</span>` : '', g.dep ? '<span class="poTag req">必選</span>' : '', multi && nSel ? `<span class="poTag sel">已選 ${nSel}</span>` : ''].join('');
+        const tile = (i, name, price, on, cls) => `<button data-g="${gi}" data-i="${i}" class="poC ${multi ? 'm' : ''} ${on ? 'on' : ''} ${cls || ''}"><span class="poN">${esc(name)}${price}</span></button>`;
+        return head + `<section class="poG ${g.top ? 'top' : ''} ${g.dep ? 'dep' : ''}"><header class="poH"><b>${esc(g.label)}</b><span class="poTags">${chips}</span></header><div class="poCh">${multi || g.dep ? '' : tile(-1, g.swap ? '不換（' + g.swap + '）' : '不選', '', ch[gi][0] === -1, 'none')}${g.L.map((r, i) => { const on = g.top ? tsel.some(([a, b]) => a === gi && b === i) : ch[gi].includes(i), pp = g.top && on ? tp[gi + ':' + i] : numP(r.p); return tile(i, r.n, g.top && on && pp === 0 && numP(r.p) ? '<em class="poP free">免費</em>' : numP(r.p) ? `<em class="poP">+$${pp}</em>` : '', on); }).join('')}</div></section>`; }).join('');
       const c = calc(); $('#poT', sh.foot).innerHTML = `${c.swap ? esc(o.n.replace(c.swap.from, c.swap.to)) + ' · ' : ''}單價 <b>${money(numP(v.p) + c.add)}</b>${c.names.length ? ' · ' + esc(c.names.join('，')) : ''}`; };
     draw();
     sh.body.onclick = async e => { if (e.target.closest('[data-a="topRule"]')) { buzz(10); await topRuleEdit(o); topOK = topAllowed(o); if (!topOK) tsel = []; draw(); return; }
       const b = e.target.closest('[data-g]'); if (!b) return; const gi = +b.dataset.g, i = +b.dataset.i, g = o.og[gi]; buzz(8);
       if (g.top) { const k = tsel.findIndex(([a, c]) => a === gi && c === i); if (k >= 0) tsel.splice(k, 1); else { const R = topRule(o); if (R.max && tsel.length >= R.max) { buzz([20, 40, 20]); toast(`這間店每杯最多加 ${R.max} 份料`); return; } tsel.push([gi, i]); } draw(); return; }
       if (g.multi) { const k = ch[gi].indexOf(i); if (k >= 0) ch[gi].splice(k, 1); else if (g.max && ch[gi].length >= g.max) { buzz([20, 40, 20]); toast(`${g.label}最多選 ${g.max} 種，先取消一個再選`); return; } else ch[gi].push(i); } else ch[gi] = [i]; draw(); };
-    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; const c = calc(); done = true; sh.close(); res({o: c.names.join('，'), add: c.add, swap: c.swap}); }; });
+    sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return;
+      const miss = o.og.find((g, gi) => g.dep && depOn(o.og, ch, gi) && !ch[gi].some(i => i >= 0)); if (miss) { buzz([20, 40, 20]); toast(`請選擇${miss.label}`); return; }
+      const c = calc(); done = true; sh.close(); res({o: c.names.join('，'), add: c.add, swap: c.swap}); }; });
 }
 const xTags = x => `${x.s ? ` <span class="szT">${esc(x.s)}</span>` : ''}${x.o ? ` <span class="opT">${esc(x.o)}</span>` : ''}`;
 const xParen = x => { const a = [x.s, x.o].filter(Boolean); return a.length ? '(' + a.join('，') + ')' : ''; };
@@ -7871,7 +7922,7 @@ function openOrder(m, opt = {}) {
       ${C.regs.length > 1 ? `<div class="regBar"><span>📍 區域</span><div class="seg">${C.regs.map(r => `<button data-rg="${esc(r)}" class="${r === rg ? 'on' : ''}">${esc(r)}</button>`).join('')}</div></div>` : ''}
       ${all.length ? `<div class="searchBox" style="margin:.2rem 0 .5rem"><input id="oQ" type="search" placeholder="搜尋品項…" value="${esc(q)}"></div>${cats.length > 1 ? `<div class="chipRow ordCats"><button class="chip ${cat ? '' : 'on'}" data-cat="">全部</button>${cats.map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}` : ''}
       <div class="ordList">${L.length ? (() => { let lc = ''; return L.map(o => { const h = o.c !== lc ? `<div class="olC">${esc(o.c)}</div>` : ''; lc = o.c;
-          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.map(g => g.label).join('、'))}</small>` : ''}${(() => { const pr = o.t === 'cus' ? [] : promoOf(P, o); return pr.length ? `<small class="olP">🎟️ ${esc(pr.join('；'))}</small>` : ''; })()}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
+          const oi = L.indexOf(o), st = RS.find(r => rvName(r.n) === rvName(o.n) || rvName(r.n) === rvName(o.full)); return h + `<div class="olR"><div class="grow olN">${esc(o.n)}${st && st.c ? `<span class="olRv">★ ${st.avg.toFixed(1)}</span>` : ''}${o.og && o.og.length ? `<small class="olO">可選：${esc(o.og.filter(g => !g.dep).map(g => g.label).join('、'))}</small>` : ''}${(() => { const pr = o.t === 'cus' ? [] : promoOf(P, o); return pr.length ? `<small class="olP">🎟️ ${esc(pr.join('；'))}</small>` : ''; })()}</div><div class="olV">${o.v.map((v, vi) => { const k = cnt(o.full || o.n, v.s); return `<button data-oi="${oi}" data-vi="${vi}" class="${k ? 'on' : ''}">${v.s ? `<small>${esc(v.s)}</small>` : ''}${o.t === 'add' ? '+' : ''}${numP(v.p) || v.p === '0' ? money(v.p) : esc(v.p || '價格?')}${k ? `<i>${k}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join(''); })()
         : `<div class="empty" style="padding:1.2rem">${!P ? (m.pname ? '這家店不在收藏裡，可以用下面的「自訂品項」輸入' : '還沒有選店家，可以用下面的「自訂品項」輸入') : !(P.menu || []).length ? '這家店還沒有菜單表格<br><span class="small">到收藏打開店家，用「✨ Gemini 辨識」或「🤖 Claude 辨識」建立菜單；或用下面的「自訂品項」</span>' : '找不到符合的品項'}</div>`}</div>
       <div class="ordCus"><div class="lbl">自訂品項（菜單沒有的，會記住下次可以直接點）</div><div class="row" style="gap:.4rem"><input id="cN" placeholder="品名" maxlength="30" class="grow"><input id="cP" placeholder="單價" inputmode="decimal" style="width:5.5rem"><button class="btn sm pri" data-a="cusAdd">加入</button></div></div>`;
     $('#oTot', sh.foot).innerHTML = `這餐 ${m.items.reduce((s, x) => s + x.q, 0)} 份 · <b>${money(tot)}</b>`;
@@ -8946,6 +8997,7 @@ const GUIDE = {
     {t: '⑪ 日常匯出', h: () => GS('a_mexp') + gCap('日期右邊的 <b>📤 匯出</b>：複製文字貼 LINE，或存 Excel', '上面工具列的 <b>🗂️ 記錄</b> 是線上點餐的紀錄（見「線上點餐・分享菜單」說明）')},
     {t: '⑫ 點餐時間', h: () => `<div class="gScene">🌙 小明下午先幫大家把明天中午的便當訂好</div>` + gCap('點餐畫面最上面按 <b>🕒 點餐時間</b>', '快速選現在、今天中午／晚上、明天早上／中午／晚上，或自己選日期時間', '選了別天，這一餐會<b>移到那一天</b>；日常的卡片會顯示「🕒 明天 12:00 點餐」，點它可以再改')},
     {t: '⑫ 優惠品項（買一送一・需用券）', h: () => `<div class="gScene">🧋 小美在飲料店點好友日優惠：兩杯 $70，要用券、每次只能用一張</div>` + gCap('AI 整理菜單時，買一送一、第二杯 0 元會寫成「（買一送一・2杯）」，價格是兩杯合計', '品項下面的 <b>🎟️ 小字</b>是優惠條件（需用券、限用一張、活動日期）', '限用一張券的品項，同一餐點第二份時會先提醒，確定才加上去'), },
+    {t: '⑫ 加荷包蛋・選熟度', h: () => `<div class="gScene">🍳 小明點滷肉飯，想加一顆半熟荷包蛋（+$20）</div>` + gCap('按價格後跳出選項，先按 <b>加荷包蛋 +$20</b>', '下面才會出現 <b>↳ 荷包蛋熟度</b>，全熟或半熟一定要選一個，沒選不能加入', '點好的品項會寫成「加荷包蛋（半熟）」，金額自動加 20'), },
     {t: '⑫ 分析與報告', h: () => GS('a_stat') + gCap('上方切到 <b>分析</b>：日／週／月／半年／年', '<b>匯出分析報告</b>：PDF、圖片、Excel')},
     {t: '⑬ 先選類別，再選商家', h: () => `<div class="gScene">🍳 小明早上記帳：先點類別 <b>早餐</b>，再點 <b>商家／對象</b></div>` + gCap('清單只列出放在「早餐」分類的店家，按 <b>顯示全部</b> 可以看全部', '商家清單按 <b>⚙️ 管理</b> → 點店家，可以設定<b>主分類</b>和<b>也放在這些分類</b>（一間店可以同時在午餐、晚餐）')},
     {t: '⑭ 付款方式設定', h: () => `<div class="gScene">🛒 小美在「小明早午餐」：現場消費付現金，Foodpanda 用轉帳（從上海商銀扣款）</div>` + gCap('記帳首頁「常用紀錄」下面按 <b>💳 付款方式設定</b> → 新增', '選店家、消費方式、付款帳戶；行動支付再選<b>實際從哪裡扣款</b>', '同一間店按 <b>＋ 消費方式</b> 再加一種；點一列可以修改、刪除或 <b>＋ 另存一種</b>', '記一筆先選消費方式、再選店家，自動帶入對應的付款方式；沒選消費方式就跳出讓你選', '同一間店同一種消費方式只能有一種付款方式，設定兩種會跳出警告', '清單依早餐、午餐…分類收合，按住店名或一列可以拖曳排序')}]},
@@ -12790,7 +12842,7 @@ async function shPullAll(topic, kRaw) { const r = await fetch(SH_NTFY + topic + 
 /* ---------- 菜單快照：店家資訊＋所有品項、尺寸、選項（換飲料補差價、冰塊甜度、加料、蛋的熟度…） ---------- */
 function menuSnap(P, rg) { const C = menuChoices(P, rg), notes = (P.menu || []).filter(x => x.t === 'note' && (!C.cur || !x.g || x.g === C.cur)).map(x => ({c: x.c || '', n: x.n || ''}));
   return {v: 1, name: P.name || '', addr: P.addr || '', phone: P.phone || '', ig: P.ig || '', fb: P.fb || '', line: P.line || '', web: P.web || '', rg: C.cur || '', at: ymd(new Date()),
-    notes, items: C.list.map(o => ({t: o.t, c: o.c, n: o.n, f: o.full || o.n, v: o.v.map(x => ({s: x.s || '', p: x.p === '' || x.p == null ? '' : numP(x.p)})), og: (o.og || []).map(g => ({l: g.label, tag: g.tag || '', m: g.multi ? 1 : 0, max: g.max || 0, sw: g.swap || '', L: g.L.map(r => ({n: r.n, p: r.p === '' || r.p == null ? '' : numP(r.p)}))}))}))}; }
+    notes, items: C.list.map(o => ({t: o.t, c: o.c, n: o.n, f: o.full || o.n, v: o.v.map(x => ({s: x.s || '', p: x.p === '' || x.p == null ? '' : numP(x.p)})), og: (o.og || []).map(g => ({l: g.label, tag: g.tag || '', m: g.multi ? 1 : 0, max: g.max || 0, sw: g.swap || '', dep: g.dep || '', L: g.L.map(r => ({n: r.n, p: r.p === '' || r.p == null ? '' : numP(r.p)}))}))}))}; }
 /* 精美菜單（存成圖片用；order.html 也用同一個樣式） */
 const MENU_CARD_CSS = `body{margin:0;background:#efe5d3;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#3a2e22}.wrap{padding:24px 0;display:flex;justify-content:center}
 .mz{width:740px;background:#fbf6ea;border-radius:18px;box-shadow:0 6px 24px rgba(80,55,30,.18);overflow:hidden}.mzH{background:linear-gradient(135deg,#a2613a,#85502e);color:#fff;padding:30px 34px 24px}.mzH h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.04em}
