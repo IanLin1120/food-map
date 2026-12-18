@@ -210,7 +210,14 @@ B. 組合式（自選）菜單：顧客依步驟挑選，例如「1 主食（選
   ・「買一送一」「第二杯 0 元」「需點兩杯，憑券第二杯 0 元」＝付一杯的錢拿兩杯：品名後面加「（買一送一・2杯）」（有尺寸時尺寸放最後），價格寫「兩杯合計要付的錢」（就是一杯的原價，例如 奶茶三兄弟 大杯一杯 70 → 品項|好友日優惠|奶茶三兄弟（買一送一・2杯） (L)|70）。「第二杯半價」價格寫一杯半的錢（70 → 105），品名加「（第二杯半價・2杯）」。
   ・優惠品項旁邊沒寫價格時，用同一張菜單上同一個飲料／餐點的原價（例如「耶加雪菲美式 買一送一」沒價格，但別處有「耶加雪菲美式 (14oz) 40」→ 價格 40）；找不到就留空，不要猜。
   ・優惠的條件一定要另外寫成說明行，開頭寫品名再接全形冒號，例如：說明|好友日優惠|奶茶三兄弟：12/16 好友日優惠，需點兩杯，憑券第二杯 0 元，每次限用一張券。條件裡有「需用券／憑券／出示」「限用一張／每人限一份／限量／限時、日期」都要照寫；菜單只寫「買一送一」沒有其他條件，就寫 說明|分類|品名：買一送一（付一杯的錢拿兩杯）。
-  ・整區都是同一個優惠（例如區塊標題「好友日優惠」「任選買一送一」）而品項沒有各自的條件時，寫一行分類說明：說明|好友日優惠|此區為好友日優惠，可能需要用券，條件以店家公告為準。不要自己編造沒寫的條件。`;
+  ・整區都是同一個優惠（例如區塊標題「好友日優惠」「任選買一送一」）而品項沒有各自的條件時，寫一行分類說明：說明|好友日優惠|此區為好友日優惠，可能需要用券，條件以店家公告為準。不要自己編造沒寫的條件。
+39. 可以加購配料、而且加了之後還要再選做法（例如滷肉飯、雞滷飯旁邊有「全熟／半熟」勾選欄，下面寫「+荷包蛋 20」＝加一顆荷包蛋 +20 元，要選全熟或半熟）：
+  ・不要把「+荷包蛋」寫成單獨的品項，也不要把全熟、半熟寫成品項或尺寸。
+  ・寫成兩組選項，分類開頭寫可以加的品項（好幾個就用「/」隔開，只寫品名、不寫大小）：
+    選項|滷肉飯/雞滷飯・荷包蛋（選一）|加荷包蛋|20
+    選項|滷肉飯/雞滷飯・荷包蛋熟度（選一，加荷包蛋才選）|全熟|
+    選項|滷肉飯/雞滷飯・荷包蛋熟度（選一，加荷包蛋才選）|半熟|
+  ・「（…，加○○才選）」表示第一組選了「加○○」才需要選這一組。其他類似的（加麵要選粗細、加辣要選辣度）也這樣寫。`;
 const SZ = /\s*[（(]([^()（）]{1,8})[)）]\s*$/;
 /* 尺寸由小到大：S → M → L → XL → 瓶 */
 const SZ_ORDER = ['XS', 'S', '小', '小杯', '小碗', '小份', '薄', '薄片', '單', 'M', '中', '中杯', '中碗', '一般', '一般量', '正常', 'L', '大', '大杯', '大碗', '大份', '厚', '厚片', '雙', 'XL', '特大', '特大杯', '加大', '超大', 'XXL', '瓶', '瓶裝', '罐', '桶'];
@@ -230,6 +237,8 @@ function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.fi
   gs.forEach(g => { const m = String(g.c || '').match(/^(.*?)[（(]([^()（）]+)[)）]$/), nm = (m ? m[1] : g.c || '').trim(), parts = nm.split(/\s*[・·‧．\-－:：]\s*/).filter(Boolean);
     g.tag = m ? m[2] : ''; g.owner = parts.length > 1 ? parts[0] : ''; g.label = parts.length > 1 ? parts.slice(1).join('・') : nm; g.multi = /多選|可複選|複選|任選\s*[2-9二三四五]|選\s*[2-9二三四五六七八九十兩]/.test(g.tag); { const mm = g.tag.match(/選\s*([2-9]|[二兩三四五六七八九十])/); g.max = mm ? (+mm[1] || '_一二三四五六七八九十'.indexOf(mm[1]) || (mm[1] === '兩' ? 2 : 0)) : 0; }
     /* 「（選一，滷肉飯除外）」：這些品項不能選這組 */
+    /* 「（選一，加荷包蛋才選）」：要先選了「加荷包蛋」才出現（例如荷包蛋要全熟還是半熟） */
+    g.dep = ''; g.tag = g.tag.replace(/[，,、\s]*(?:有|要|選了?)?([^，,（）()]+?)(?:時)?才(?:能|可|要)?選$/, (x, a) => { g.dep = a.replace(/^(?:加點|加購|加)/, '').trim() || a.trim(); return ''; }).trim();
     g.excl = []; g.tag = g.tag.replace(/[，,、\s]*([^，,（）()]+?)(除外|不適用|無加大|不可選)$/, (x, a) => { g.excl = a.split(/[、\/／和及]/).map(t => t.trim()).filter(Boolean); return ''; }).trim(); });
   /* 群組名稱開頭就是某個品項（例如「雙人臻寶炸雞餐・灑粉（4選3）」）：只屬於那個品項所在的分類，不要因為名稱裡有「炸雞」就跑到炸雞系列 */
   const items = (all || rows).filter(r => (r.t || 'item') === 'item');
@@ -238,6 +247,10 @@ function optGroups(rows, all) { const gs = []; rows.forEach(r => { let g = gs.fi
   gs.forEach(g => { if (g.owner || items.some(r => normCat(r.c) === normCat(g.label))) return; const L = nz(g.label); let best = null, bk = '';
     items.forEach(r => { const k = nz(String(r.n).replace(SZ, '')); if (k.length >= 3 && k.length > bk.length && L.startsWith(k) && L.length > k.length) { best = r; bk = k; } });
     if (!best) return; const rest = L.slice(bk.length).replace(/^\([^()]*\)/, '').replace(/^[・·‧．\-－:：]/, '').trim(); if (rest.length < 1) return; g.owner = String(best.n).replace(SZ, '').trim(); g.label = rest; });
+  /* 群組屬於好幾個品項（「滷肉飯/雞滷飯・荷包蛋（選一）」）：每個品項各給一份 */
+  for (let k = gs.length - 1; k >= 0; k--) { const g = gs[k]; if (!g.owner || !/[\/／、]/.test(g.owner) || items.some(r => ownerIs(r.n, g.owner) || normCat(r.c) === normCat(g.owner))) continue;
+    const parts = g.owner.split(/\s*[\/／、]\s*/).filter(Boolean); if (parts.length < 2 || !parts.every(o => items.some(r => ownerIs(r.n, o)))) continue;
+    gs.splice(k, 1, ...parts.map(o => Object.assign({}, g, {owner: o}))); }
   gs.forEach(g => { if (!g.owner || items.some(r => normCat(r.c) === normCat(g.owner))) return; const it = items.find(r => ownerIs(r.n, g.owner)); if (it) g.ownerCat = normCat(it.c); });
   return gs; }
 const ownsGroup = (c, g) => !!g.owner && (g.ownerCat ? normCat(c) === g.ownerCat : g.owner === c || String(c).includes(g.owner) || g.owner.includes(String(c).replace(/(系列|類|區)$/, '')));

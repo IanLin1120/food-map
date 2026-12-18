@@ -23,7 +23,7 @@ async function shPullAll(topic, kRaw) { const r = await fetch(SH_NTFY + topic + 
 /* ---------- 菜單快照：店家資訊＋所有品項、尺寸、選項（換飲料補差價、冰塊甜度、加料、蛋的熟度…） ---------- */
 function menuSnap(P, rg) { const C = menuChoices(P, rg), notes = (P.menu || []).filter(x => x.t === 'note' && (!C.cur || !x.g || x.g === C.cur)).map(x => ({c: x.c || '', n: x.n || ''}));
   return {v: 1, name: P.name || '', addr: P.addr || '', phone: P.phone || '', ig: P.ig || '', fb: P.fb || '', line: P.line || '', web: P.web || '', rg: C.cur || '', at: ymd(new Date()),
-    notes, items: C.list.map(o => ({t: o.t, c: o.c, n: o.n, f: o.full || o.n, v: o.v.map(x => ({s: x.s || '', p: x.p === '' || x.p == null ? '' : numP(x.p)})), og: (o.og || []).map(g => ({l: g.label, tag: g.tag || '', m: g.multi ? 1 : 0, max: g.max || 0, sw: g.swap || '', L: g.L.map(r => ({n: r.n, p: r.p === '' || r.p == null ? '' : numP(r.p)}))}))}))}; }
+    notes, items: C.list.map(o => ({t: o.t, c: o.c, n: o.n, f: o.full || o.n, v: o.v.map(x => ({s: x.s || '', p: x.p === '' || x.p == null ? '' : numP(x.p)})), og: (o.og || []).map(g => ({l: g.label, tag: g.tag || '', m: g.multi ? 1 : 0, max: g.max || 0, sw: g.swap || '', dep: g.dep || '', L: g.L.map(r => ({n: r.n, p: r.p === '' || r.p == null ? '' : numP(r.p)}))}))}))}; }
 /* 精美菜單（存成圖片用；order.html 也用同一個樣式） */
 const MENU_CARD_CSS = `body{margin:0;background:#efe5d3;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;color:#3a2e22}.wrap{padding:24px 0;display:flex;justify-content:center}
 .mz{width:740px;background:#fbf6ea;border-radius:18px;box-shadow:0 6px 24px rgba(80,55,30,.18);overflow:hidden}.mzH{background:linear-gradient(135deg,#a2613a,#85502e);color:#fff;padding:30px 34px 24px}.mzH h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.04em}
