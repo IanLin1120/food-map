@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.2.3'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.2.4'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -653,6 +653,7 @@ table.piv .s.pr.one{text-align:center;padding-right:.5rem}
 .opT{display:inline-block;font-size:.7rem;font-weight:700;padding:0 .3rem;border-radius:4px;background:var(--surface-2);border:1px solid var(--border-soft);color:var(--text-2);vertical-align:1px}
 .olO{display:block;font-size:.7rem;color:var(--muted);margin-top:.1rem}
 .tag.req{--c:var(--danger)}
+.ihCorp{display:block;font-size:.72rem;font-weight:500;color:var(--muted);font-style:normal;margin-top:.1rem;line-height:1.3}
 .olP{display:block;font-size:.72rem;color:var(--accent);margin-top:.15rem;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 /* 選項面板：每組一張卡、選項是等寬的磚塊，左邊圓點（單選）／方框（複選） */
 .poG{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem .8rem .85rem;margin-bottom:.75rem;box-shadow:0 1px 2px color-mix(in srgb,var(--text) 6%,transparent)}
@@ -4662,7 +4663,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.2.3';
+const APP_VERSION = '4.2.4';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -5636,8 +5637,11 @@ async function aiOrder(prefer) {
 /* 關閉或降低「思考」可以大幅加快速度；不同世代的模型參數不同，被拒絕就換下一種寫法並記住 */
 const THINK = [{thinkingLevel: 'minimal'}, {thinkingBudget: 0}, {thinkingLevel: 'low'}, null];
 function thinkIdx(m) { const k = (S.aiThink || {})[m]; return k != null ? k : (/gemini-2\./.test(m) ? 1 : 0); }
+/* 菜單這種要仔細對照的工作：讓模型多想一下（Claude 讀菜單比較準就是因為會先想清楚版面再寫） */
+const THINK_D = [{thinkingLevel: 'high'}, {thinkingBudget: -1}, null];
+function thinkIdxD(m) { const k = (S.aiThinkD || {})[m]; return k != null ? k : (/gemini-2\./.test(m) ? 1 : 0); }
 function aiBody(base, m) {
-  const b = JSON.parse(JSON.stringify(base)); b.generationConfig = b.generationConfig || {}; const t = THINK[thinkIdx(m)];
+  const deep = base._deep; const b = JSON.parse(JSON.stringify(base)); delete b._deep; b.generationConfig = b.generationConfig || {}; const t = deep ? THINK_D[thinkIdxD(m)] : THINK[thinkIdx(m)];
   if (t) b.generationConfig.thinkingConfig = t; if (b._hiRes && !(S.aiNoMedia || {})[m]) b.generationConfig.mediaResolution = 'MEDIA_RESOLUTION_HIGH'; delete b._hiRes; return JSON.stringify(b);
 }
 /* 一次請求（串流）：邊收邊回報文字，太久沒有資料就中止 */
@@ -5678,7 +5682,7 @@ async function aiRun(base, opt) {
         if (r.fb && r.fb.blockReason) { const e = new Error('AI 拒絕處理這張圖片（' + r.fb.blockReason + '）'); e.model = m; throw e; }
         return r; }
       catch (e) { e.model = e.model || m; last = e;
-        if (e.badThink) { S.aiThink = S.aiThink || {}; S.aiThink[m] = Math.min(THINK.length - 1, thinkIdx(m) + 1); saveS(); continue; }
+        if (e.badThink) { if (base._deep) { S.aiThinkD = S.aiThinkD || {}; S.aiThinkD[m] = Math.min(THINK_D.length - 1, thinkIdxD(m) + 1); } else { S.aiThink = S.aiThink || {}; S.aiThink[m] = Math.min(THINK.length - 1, thinkIdx(m) + 1); } saveS(); continue; }
         if (e.badMedia) { S.aiNoMedia = S.aiNoMedia || {}; S.aiNoMedia[m] = 1; saveS(); continue; }
         if (e.fatal || e.message === 'NOKEY') throw e;
         if (e.code === 429 && e.perDay) { AIQ.block(m, e.limit); break; }                 /* 這個模型今天用完 → 換下一個 */
@@ -6106,8 +6110,8 @@ async function aiMenu(p, prefer, albums, opt) { opt = opt || {};
   let i = 0; const worker = async () => { while (i < imgs.length) { const k = i++;
     try { const b = await imgBlob(imgs[k].id); if (!b) continue; cnt[k] = 0; show();
       const hint = imgs[k].g ? `\n\n補充：這張是「${imgs[k].g}」的菜單。如果圖片裡並排了好幾份不同地區或分店的菜單，只辨識角落標示「${imgs[k].g}」（或屬於${imgs[k].g}的縣市）的那一份，其他份完全不要輸出；找不到標示時只辨識最左邊那一份。` : '';
-      const r = await aiRun({contents: [{role: 'user', parts: [{text: MENU_PROMPT + hint}, await imgPart(b)]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}, _hiRes: true},
-        {prefer, keepPartial: true, onText: t => { cnt[k] = parseMenu(t).length; show(); }, onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`), onModel: (m, n) => { if (n) AIJ.msg(p.id, `${aiShort(m)} 重試中…`); }});
+      const r = await aiRun({contents: [{role: 'user', parts: [{text: MENU_PROMPT + hint}, await imgPart(b)]}], generationConfig: {temperature: 0, maxOutputTokens: 32768}, _hiRes: true, _deep: true},
+        {prefer: prefer || 'flash', keepPartial: true, firstMs: 240000, idleMs: 90000, onText: t => { cnt[k] = parseMenu(t).length; show(); }, onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`), onModel: (m, n) => { if (n) AIJ.msg(p.id, `${aiShort(m)} 重試中…`); }});
       const rows = parseMenu(r.text); models.add(r.model); if (r.finish === 'MAX_TOKENS' || r.finish === 'IDLE') partial = true;
       { const mi = menuInfo(r.text), qs = socFrom(await qrLinks(b)); [mi, qs].forEach(o => Object.keys(o).forEach(k => { if (o[k] && !info[k]) info[k] = o[k]; })); }
       if (!rows.length) throw Object.assign(new Error('這張圖片沒有辨識到品項（可能太模糊或不是菜單）'), {model: r.model});
@@ -6358,8 +6362,8 @@ async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.m
     if (body.replace(/\s+/g, '').length < 40) throw new Error('網頁上沒有讀到菜單文字（可能需要登入，或網址不是菜單頁）');
     p.menuUrl = url; p.menuDeep = deep || (canDeep() ? p.menuDeep : undefined); await savePlace(p);
     AIJ.msg(p.id, deep ? `讀到 ${pg.items.length} 個品項的內容，AI 整理中…` : `讀到網頁（${Math.round(body.length / 100) / 10}k 字），AI 整理中…`);
-    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}},
-      {keepPartial: true, firstMs: 120000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
+    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 32768}, _deep: true},
+      {prefer: 'flash', keepPartial: true, firstMs: 240000, idleMs: 90000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
     rows = parseMenu(r.text); model = r.model; if (!rows.length) throw new Error('AI 在這個網頁裡找不到菜單品項');
     { const mi = menuInfo(r.text), ls = socFrom((pg.links || []).map(l => l.h)); delete ls.web; pg.info = Object.assign({}, ls, mi); }
     AILOG.add({kind: '點餐網頁', place: p.name, model, ms: Date.now() - t0, ok: true, n: rows.length, note: url.slice(0, 80)}); }
@@ -9482,7 +9486,7 @@ function openInvDetail(no) {
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .5rem">點任何一個欄位或品項就可以修改</div>
       <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', paper: '傳統發票', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
         <div class="ihR"><span>發票日期</span><b class="ihDT"><button data-a="date">${v.date ? dayLabel(v.date) : '未填'} ✎</button><button data-a="time">${esc(v.time || '時間')} ✎</button></b></div>
-        <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}</em><i class="ed">✎</i></b></button>
+        <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}${v.corp && v.corp !== invSeller(v) ? `<small class="ihCorp">${esc(v.corp)}</small>` : ''}</em><i class="ed">✎</i></b></button>
         <button class="ihR ihS" data-a="sid"><span>店家統編</span><b><em>${v.sellerId || '未填'}</em><i class="ed">✎</i></b></button></div>
       <div class="ihWay">${wayBox(v.way)}</div>
       <button class="btn block" data-a="qr" style="margin-top:.5rem">🔳 發票證明聯・QR Code・存成圖片</button>
@@ -9691,10 +9695,13 @@ function pickBillFor(v) {
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
   const pr = b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
-  if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期和消費金額會保留${v.seller && v.time ? '' : '；發票上沒有的' + [v.seller ? '' : '店名', v.time ? '' : '時間'].filter(Boolean).join('和') + '會用記帳的'}。`, paper ? '帶入' : '取代')) return false;
+  if (!await ask(paper ? `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣、消費金額 ${money(ptot)}、店家名稱、消費日期和時間都會帶入，發票號碼保留。` : `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n店家名稱、消費日期、時間也會改成記帳的；發票號碼、統編和消費金額保留。`, paper ? '帶入' : '取代')) return false;
   if (paper) v.total = Math.round(ptot * 100) / 100;
   /* 店名、時間：發票上沒有的（電子發票 QR Code 只有統編、沒有時間）就用記帳那筆的 */
-  { const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller && !((DB.scfg || {}).sellers || {})[v.sellerId]) v.seller = st; const tm = String((pr && pr.t) || b.time || '').slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(tm) && !v.time) v.time = tm; }
+  /* 店家名稱、消費日期、時間一律用記帳那筆的（發票上的公司全名例如「○○股份有限公司頭份分公司」留在 corp 備查） */
+  { const st = (pr && pr.payee) || billStore(b) || ''; if (st && st !== v.seller) { if (v.seller && !v.corp) v.corp = v.seller; v.seller = st; }
+    const dd = (pr && pr.d) || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(dd)) v.date = dd;
+    const tm = String((pr && pr.t) || b.time || '').slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(tm)) v.time = tm.padStart(5, '0'); }
   const r2 = n => Math.round(n * 100) / 100;
   v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return Object.assign({id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}, x.o ? {o: x.o} : {}); });
   v.disc = (b.disc || []).map(d => ({id: d.id || 'v' + uid(), n: d.n, amt: numP(d.amt), items: (d.items || []).slice(), kind: d.kind, val: d.val}));
@@ -12839,11 +12846,20 @@ async function shSealObj(obj, kRaw) { const js = new TextEncoder().encode(JSON.s
 async function shOpenObj(s, kRaw) { const u = shB64u.dec(s), pt = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u.slice(1, 13)}, await shAesKey(kRaw), u.slice(13))); return JSON.parse(new TextDecoder().decode(u[0] ? await shDeflate(pt, 1) : pt)); }
 const shRandId = n => { const A = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(x => A[x % A.length]).join(''); };
 /* 送出：太長就切成好幾段（每段 3500 字以內） */
+/* 連線：先用瀏覽器 fetch；在 App 裡被擋（Failed to fetch：CORS、限流回應沒有 CORS 標頭等）就改走手機原生連線，再不行等一下重試 */
+async function shHttp(url, opt) { opt = opt || {}; let last = null;
+  for (let k = 0; k < 3; k++) {
+    try { const r = await fetch(url, opt); const t = await r.text(); if (r.status === 429) throw Object.assign(new Error('轉送服務暫時忙碌（429）'), {st: 429}); return {status: r.status, text: t}; }
+    catch (e) { last = e;
+      if (IS_APP && NB.http && e.st !== 429) { try { const id = 'h' + uid(); const r = await new Promise((res, rej) => { const tm = setTimeout(() => { delete NBCB[id]; rej(new Error('連線逾時')); }, 25000); NBCB[id] = x => { clearTimeout(tm); res(x); }; NB.http(id, opt.method || 'GET', url, '{}', opt.body || '', 25000); });
+          if (r.status && r.status !== 429) return r; last = new Error(r.status ? '轉送服務暫時忙碌（' + r.status + '）' : '網路連線失敗'); } catch (e2) { last = e2; } } }
+    await sleep(1500 * (k + 1)); }
+  throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(String(last && last.message)) ? '連不上轉送服務 ntfy.sh，請確認網路後再試' : String((last && last.message) || '連線失敗')); }
 async function shPublish(topic, kind, obj, kRaw) { const s = await shSealObj(obj, kRaw), id = shRandId(6), N = Math.ceil(s.length / 3500);
-  for (let i = 0; i < N; i++) { const r = await fetch(SH_NTFY + topic, {method: 'POST', body: `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`}); if (!r.ok) throw new Error('傳送失敗（' + r.status + '）'); } }
+  for (let i = 0; i < N; i++) { if (i) await sleep(250); const r = await shHttp(SH_NTFY + topic, {method: 'POST', body: `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`}); if (r.status >= 400) throw new Error('傳送失敗（' + r.status + '）'); } }
 /* 讀取：把切段的訊息接回來、解密 */
-async function shPullAll(topic, kRaw) { const r = await fetch(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (!r.ok) throw new Error('讀取失敗（' + r.status + '）');
-  const msgs = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
+async function shPullAll(topic, kRaw) { const r = await shHttp(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (r.status >= 400) throw new Error('讀取失敗（' + r.status + '）');
+  const msgs = (r.text).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
   const G = {}; msgs.forEach(m => { const [, kind, id, i, n, ...rest] = m.message.split('|'); const g = G[id] = G[id] || {kind, n: +n, parts: [], time: m.time}; g.parts[+i] = rest.join('|'); g.time = Math.max(g.time, m.time); });
   const out = []; for (const id of Object.keys(G)) { const g = G[id]; if (g.parts.filter(x => x != null).length !== g.n) continue; try { out.push({kind: g.kind, time: g.time * 1000, d: await shOpenObj(g.parts.join(''), kRaw)}); } catch (e) {} }
   return out.sort((a, b) => a.time - b.time); }
@@ -12879,11 +12895,14 @@ async function menuShare(P, rg) { const S = menuSnap(P, rg); if (!S.items.length
   const sh = sheet({title: '📜 分享菜單', full: true, foot: '<button class="btn" data-a="png">🖼️ 存成圖片</button><button class="btn pri" data-a="link">🔗 分享連結</button>'});
   let link = '', qrLink = '', note = '';
   sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">「${esc(P.name)}」的菜單，包含所有尺寸、套餐換飲料、冰塊甜度、加料等可以調整的選項。</div><div class="shQR card" id="shQR"><div class="shQRb"><div class="spin"></div></div><small>產生連結中…</small></div><div class="mcWrap"><style>${MENU_CARD_CSS.replace(/body\{[^}]*\}/, '').replace(/\.wrap\{[^}]*\}/, '')}</style>${menuCardHtml(S)}</div>`;
-  (async () => { try { const z = await shDeflate(new TextEncoder().encode(JSON.stringify(S))); link = SH_BASE + '#z=' + (z ? shB64u.enc(z) : 'j' + shB64u.enc(new TextEncoder().encode(JSON.stringify(S))));
+  const gen = async () => { try { const z = await shDeflate(new TextEncoder().encode(JSON.stringify(S))); link = SH_BASE + '#z=' + (z ? shB64u.enc(z) : 'j' + shB64u.enc(new TextEncoder().encode(JSON.stringify(S))));
       if (link.length <= 1400) qrLink = link; else { const t = 'ddm' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)); await shPublish(t, 'menu', S, k); qrLink = `${SH_BASE}#m=${t}&k=${shB64u.enc(k)}`; note = 'QR Code 12 小時內有效（菜單太長放不進 QR）；分享出去的連結一直有效。'; }
       const b = $('#shQR', sh.body); if (b) b.innerHTML = `<div class="shQRb">${qrSvgStr(qrLink, 260)}</div><small>掃 QR Code 或點連結就能看菜單${note ? '<br>' + note : ''}</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="copy">📋 複製連結</button><button class="btn" data-a="open">👀 預覽</button></div>`; }
-    catch (e) { const b = $('#shQR', sh.body); if (b) b.innerHTML = `<small>❌ 產生連結失敗：${esc(e.message)}<br>（需要網路；還是可以存成圖片分享）</small>`; } })();
-  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { copyText(link); toast('已複製連結'); } else if (b.dataset.a === 'open') openUrl(link); };
+    catch (e) { const b = $('#shQR', sh.body); if (!b) return;
+      /* QR Code 要經過轉送服務才放得下；連結本身不用網路，照樣可以分享 */
+      b.innerHTML = link ? `<small>⚠️ 菜單太長，QR Code 要經過網路轉送，這次沒成功（${esc(e.message)}）。<br><b>下面的「🔗 分享連結」不受影響</b>，傳給對方一樣能看完整菜單。</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="copy">📋 複製連結</button><button class="btn" data-a="retry">↻ 重試 QR Code</button></div>`
+        : `<small>❌ 產生連結失敗：${esc(e.message)}<br>（還是可以存成圖片分享）</small>`; } }; gen();
+  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { copyText(link); toast('已複製連結'); } else if (b.dataset.a === 'open') openUrl(link); else if (b.dataset.a === 'retry') { const q = $('#shQR', sh.body); q.innerHTML = '<div class="shQRb"><div class="spin"></div></div><small>產生 QR Code 中…</small>'; gen(); } };
   sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'png') menuPoster(S); else if (link) shShareTxt(`📜 ${P.name} 的菜單\n${link}`, link); else toast('連結還在產生中'); }; }
 
 /* ---------- 線上點餐紀錄：存在 DB.mcfg.webs，App 關掉、換頁都不會不見；打開 App 會自動把 12 小時內的回傳補抓回來 ---------- */
