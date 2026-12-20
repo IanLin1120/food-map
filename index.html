@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.2.4'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.2.5'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4663,7 +4663,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.2.4';
+const APP_VERSION = '4.2.5';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -12852,7 +12852,7 @@ async function shHttp(url, opt) { opt = opt || {}; let last = null;
     try { const r = await fetch(url, opt); const t = await r.text(); if (r.status === 429) throw Object.assign(new Error('轉送服務暫時忙碌（429）'), {st: 429}); return {status: r.status, text: t}; }
     catch (e) { last = e;
       if (IS_APP && NB.http && e.st !== 429) { try { const id = 'h' + uid(); const r = await new Promise((res, rej) => { const tm = setTimeout(() => { delete NBCB[id]; rej(new Error('連線逾時')); }, 25000); NBCB[id] = x => { clearTimeout(tm); res(x); }; NB.http(id, opt.method || 'GET', url, '{}', opt.body || '', 25000); });
-          if (r.status && r.status !== 429) return r; last = new Error(r.status ? '轉送服務暫時忙碌（' + r.status + '）' : '網路連線失敗'); } catch (e2) { last = e2; } } }
+          if (r.status && r.status !== 429) return r; last = new Error(r.status ? '轉送服務暫時忙碌（' + r.status + '）' : '手機連不上轉送服務 ntfy.sh（網路不通或被擋）'); } catch (e2) { last = e2; } } }
     await sleep(1500 * (k + 1)); }
   throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(String(last && last.message)) ? '連不上轉送服務 ntfy.sh，請確認網路後再試' : String((last && last.message) || '連線失敗')); }
 async function shPublish(topic, kind, obj, kRaw) { const s = await shSealObj(obj, kRaw), id = shRandId(6), N = Math.ceil(s.length / 3500);
@@ -12909,6 +12909,8 @@ async function menuShare(P, rg) { const S = menuSnap(P, rg); if (!S.items.length
 let webMig = 0;
 function webList() { DB.mcfg.webs = DB.mcfg.webs || []; if (!webMig) { webMig = 1; let ch = 0;
     Object.keys(DB.days).forEach(d => (DB.days[d] || []).forEach(m => { if (m.web && m.web.t) { const P = FP().find(x => x.id === m.place); const r = Object.assign({id: 'w' + uid(), date: d, mid: m.id, place: m.place || '', pname: P ? P.name : m.pname || '', type: m.type}, m.web); DB.mcfg.webs.unshift(r); m.webId = r.id; delete m.web; ch = 1; } }));
+    /* 舊版把「建立時間」和「點餐時間」都存在 at，建立時間把點餐時間蓋掉了 → 建立時間改放 made */
+    DB.mcfg.webs.forEach(r => { if (r.made == null) { r.made = r.at || Date.now(); if (r.at && Math.abs(r.at - r.made) < 1) r.at = 0; ch = 1; } });
     if (ch) { saveDays(); saveMcfg(); } }
   return DB.mcfg.webs; }
 const webOf = m => m && m.webId ? webList().find(r => r.id === m.webId) || null : null;
@@ -12924,7 +12926,7 @@ async function webPull(r) { const L = await shPullAll(r.t, shB64u.dec(r.k)); let
   L.forEach(x => { if (x.kind === 'upd' && x.d.dl && !x.d.closed) r.dl = x.d.dl; });
   L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > r.dl + 90e3) return; const o = r.orders[x.d.who], ts = x.d.ts || x.time; if (!o || ts > (o.ts || 0)) { r.orders[x.d.who] = {items: x.d.items || [], note: x.d.note || '', ts, at: x.time}; n++; } });
   r.sync = Date.now(); saveMcfg(); return n; }
-async function webSyncAll(quiet) { const L = webList().filter(r => !r.end && Date.now() - r.at < 13 * 36e5); if (!L.length) return 0;
+async function webSyncAll(quiet) { const L = webList().filter(r => !r.end && Date.now() - (r.made || r.at || 0) < 13 * 36e5); if (!L.length) return 0;
   const R = await Promise.all(L.map(r => webPull(r).catch(() => 0))), n = R.reduce((a, b) => a + b, 0);
   if (n && !quiet) toast(`📡 收到 ${n} 筆線上點餐回傳`, 3000); webBadge(); return n; }
 function webBadge() { const b = $('#mealRec'); if (!b) return; const n = (DB.mcfg && DB.mcfg.webs || []).filter(webOpen).length; b.innerHTML = `🗂️ 記錄${n ? `<i class="woBadge">${n}</i>` : ''}`; }
@@ -12973,9 +12975,9 @@ function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P |
     busy('產生點餐連結…'); try { const t = 'ddo' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)), people = DB.mcfg.people.filter(u => ppl.has(u.id)).map(u => ({id: u.id, n: u.name, i: u.icon || '🙂'}));
       const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), at: at ? at.getTime() : 0, title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m)};
       await shPublish(t, 'cfg', cfg, k);
-      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), at: at ? at.getTime() : 0, ppl: [...ppl], orders: {}, at: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
+      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), at: at ? at.getTime() : 0, ppl: [...ppl], orders: {}, made: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
       webList().unshift(r); m.webId = r.id; saveMcfg(); saveDays(); webBadge(); busy(false); sh.close(); webOrderPanel(r); }
-    catch (er) { busy(false); toast('❌ ' + er.message + '（需要網路）', 4000); } }; }
+    catch (er) { busy(false); await alertBox(`❌ 產生點餐連結失敗\n${er.message}\n\n點餐連結要經過網路轉送才能讓大家回傳。可以稍後再試；急的話可以先用「分享菜單」存成圖片，請大家用 LINE 回覆。`); } }; }
 const mealDateOf = m => { let d = ''; Object.keys(DB.days).forEach(k => { if ((DB.days[k] || []).includes(m)) d = k; }); return d; };
 const webLink = W => `${SH_BASE}#o=${W.t}&k=${W.k}`;
 function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
@@ -12996,6 +12998,8 @@ function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
       ${r.end ? '' : '<button class="btn block" data-a="pull" style="margin-top:.6rem">🔄 重新整理</button>'}`; };
   draw(); pull();
   if (!r.end) try { es = new EventSource(SH_NTFY + r.t + '/sse'); es.onopen = () => { live = true; if (!sh.closed) draw(); }; es.onmessage = () => { clearTimeout(es._t); es._t = setTimeout(pull, 600); }; es.onerror = () => { live = false; }; } catch (e) {}
+  /* 即時通知（SSE）連不上時，每 20 秒自動拉一次，不用一直按重新整理 */
+  let pk = 0; const poll = setInterval(() => { if (sh.closed || r.end) { clearInterval(poll); return; } if (!live && ++pk % 2 === 0) pull(); }, 10e3);
   const tick = setInterval(() => { if (sh.closed) { clearInterval(tick); return; } draw(); }, 30e3);
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(r);
     if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐${r.at ? `（${whenTxt(r.at)} 點餐）` : ''}（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
