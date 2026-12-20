@@ -11,11 +11,20 @@ async function shSealObj(obj, kRaw) { const js = new TextEncoder().encode(JSON.s
 async function shOpenObj(s, kRaw) { const u = shB64u.dec(s), pt = new Uint8Array(await crypto.subtle.decrypt({name: 'AES-GCM', iv: u.slice(1, 13)}, await shAesKey(kRaw), u.slice(13))); return JSON.parse(new TextDecoder().decode(u[0] ? await shDeflate(pt, 1) : pt)); }
 const shRandId = n => { const A = 'abcdefghijkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(x => A[x % A.length]).join(''); };
 /* 送出：太長就切成好幾段（每段 3500 字以內） */
+/* 連線：先用瀏覽器 fetch；在 App 裡被擋（Failed to fetch：CORS、限流回應沒有 CORS 標頭等）就改走手機原生連線，再不行等一下重試 */
+async function shHttp(url, opt) { opt = opt || {}; let last = null;
+  for (let k = 0; k < 3; k++) {
+    try { const r = await fetch(url, opt); const t = await r.text(); if (r.status === 429) throw Object.assign(new Error('轉送服務暫時忙碌（429）'), {st: 429}); return {status: r.status, text: t}; }
+    catch (e) { last = e;
+      if (IS_APP && NB.http && e.st !== 429) { try { const id = 'h' + uid(); const r = await new Promise((res, rej) => { const tm = setTimeout(() => { delete NBCB[id]; rej(new Error('連線逾時')); }, 25000); NBCB[id] = x => { clearTimeout(tm); res(x); }; NB.http(id, opt.method || 'GET', url, '{}', opt.body || '', 25000); });
+          if (r.status && r.status !== 429) return r; last = new Error(r.status ? '轉送服務暫時忙碌（' + r.status + '）' : '網路連線失敗'); } catch (e2) { last = e2; } } }
+    await sleep(1500 * (k + 1)); }
+  throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(String(last && last.message)) ? '連不上轉送服務 ntfy.sh，請確認網路後再試' : String((last && last.message) || '連線失敗')); }
 async function shPublish(topic, kind, obj, kRaw) { const s = await shSealObj(obj, kRaw), id = shRandId(6), N = Math.ceil(s.length / 3500);
-  for (let i = 0; i < N; i++) { const r = await fetch(SH_NTFY + topic, {method: 'POST', body: `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`}); if (!r.ok) throw new Error('傳送失敗（' + r.status + '）'); } }
+  for (let i = 0; i < N; i++) { if (i) await sleep(250); const r = await shHttp(SH_NTFY + topic, {method: 'POST', body: `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`}); if (r.status >= 400) throw new Error('傳送失敗（' + r.status + '）'); } }
 /* 讀取：把切段的訊息接回來、解密 */
-async function shPullAll(topic, kRaw) { const r = await fetch(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (!r.ok) throw new Error('讀取失敗（' + r.status + '）');
-  const msgs = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
+async function shPullAll(topic, kRaw) { const r = await shHttp(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (r.status >= 400) throw new Error('讀取失敗（' + r.status + '）');
+  const msgs = (r.text).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
   const G = {}; msgs.forEach(m => { const [, kind, id, i, n, ...rest] = m.message.split('|'); const g = G[id] = G[id] || {kind, n: +n, parts: [], time: m.time}; g.parts[+i] = rest.join('|'); g.time = Math.max(g.time, m.time); });
   const out = []; for (const id of Object.keys(G)) { const g = G[id]; if (g.parts.filter(x => x != null).length !== g.n) continue; try { out.push({kind: g.kind, time: g.time * 1000, d: await shOpenObj(g.parts.join(''), kRaw)}); } catch (e) {} }
   return out.sort((a, b) => a.time - b.time); }
@@ -51,11 +60,14 @@ async function menuShare(P, rg) { const S = menuSnap(P, rg); if (!S.items.length
   const sh = sheet({title: '📜 分享菜單', full: true, foot: '<button class="btn" data-a="png">🖼️ 存成圖片</button><button class="btn pri" data-a="link">🔗 分享連結</button>'});
   let link = '', qrLink = '', note = '';
   sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">「${esc(P.name)}」的菜單，包含所有尺寸、套餐換飲料、冰塊甜度、加料等可以調整的選項。</div><div class="shQR card" id="shQR"><div class="shQRb"><div class="spin"></div></div><small>產生連結中…</small></div><div class="mcWrap"><style>${MENU_CARD_CSS.replace(/body\{[^}]*\}/, '').replace(/\.wrap\{[^}]*\}/, '')}</style>${menuCardHtml(S)}</div>`;
-  (async () => { try { const z = await shDeflate(new TextEncoder().encode(JSON.stringify(S))); link = SH_BASE + '#z=' + (z ? shB64u.enc(z) : 'j' + shB64u.enc(new TextEncoder().encode(JSON.stringify(S))));
+  const gen = async () => { try { const z = await shDeflate(new TextEncoder().encode(JSON.stringify(S))); link = SH_BASE + '#z=' + (z ? shB64u.enc(z) : 'j' + shB64u.enc(new TextEncoder().encode(JSON.stringify(S))));
       if (link.length <= 1400) qrLink = link; else { const t = 'ddm' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)); await shPublish(t, 'menu', S, k); qrLink = `${SH_BASE}#m=${t}&k=${shB64u.enc(k)}`; note = 'QR Code 12 小時內有效（菜單太長放不進 QR）；分享出去的連結一直有效。'; }
       const b = $('#shQR', sh.body); if (b) b.innerHTML = `<div class="shQRb">${qrSvgStr(qrLink, 260)}</div><small>掃 QR Code 或點連結就能看菜單${note ? '<br>' + note : ''}</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="copy">📋 複製連結</button><button class="btn" data-a="open">👀 預覽</button></div>`; }
-    catch (e) { const b = $('#shQR', sh.body); if (b) b.innerHTML = `<small>❌ 產生連結失敗：${esc(e.message)}<br>（需要網路；還是可以存成圖片分享）</small>`; } })();
-  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { copyText(link); toast('已複製連結'); } else if (b.dataset.a === 'open') openUrl(link); };
+    catch (e) { const b = $('#shQR', sh.body); if (!b) return;
+      /* QR Code 要經過轉送服務才放得下；連結本身不用網路，照樣可以分享 */
+      b.innerHTML = link ? `<small>⚠️ 菜單太長，QR Code 要經過網路轉送，這次沒成功（${esc(e.message)}）。<br><b>下面的「🔗 分享連結」不受影響</b>，傳給對方一樣能看完整菜單。</small><div class="crTwo" style="margin:.6rem 0 0"><button class="btn" data-a="copy">📋 複製連結</button><button class="btn" data-a="retry">↻ 重試 QR Code</button></div>`
+        : `<small>❌ 產生連結失敗：${esc(e.message)}<br>（還是可以存成圖片分享）</small>`; } }; gen();
+  sh.body.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'copy') { copyText(link); toast('已複製連結'); } else if (b.dataset.a === 'open') openUrl(link); else if (b.dataset.a === 'retry') { const q = $('#shQR', sh.body); q.innerHTML = '<div class="shQRb"><div class="spin"></div></div><small>產生 QR Code 中…</small>'; gen(); } };
   sh.foot.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); if (b.dataset.a === 'png') menuPoster(S); else if (link) shShareTxt(`📜 ${P.name} 的菜單\n${link}`, link); else toast('連結還在產生中'); }; }
 
 /* ---------- 線上點餐紀錄：存在 DB.mcfg.webs，App 關掉、換頁都不會不見；打開 App 會自動把 12 小時內的回傳補抓回來 ---------- */

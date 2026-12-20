@@ -365,7 +365,7 @@ function openInvDetail(no) {
     sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .5rem">點任何一個欄位或品項就可以修改</div>
       <div class="invHead card"><button class="ihNo" data-a="no">🧾 ${invNoFmt(v.no)} <i class="ed">✎</i><span class="chip">${{qr: '紙本 QR', paper: '傳統發票', csv: '載具 CSV', web: '載具網站', shot: '截圖', acc: '協助工具'}[v.src] || ''}</span></button>
         <div class="ihR"><span>發票日期</span><b class="ihDT"><button data-a="date">${v.date ? dayLabel(v.date) : '未填'} ✎</button><button data-a="time">${esc(v.time || '時間')} ✎</button></b></div>
-        <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}</em><i class="ed">✎</i></b></button>
+        <button class="ihR ihS" data-a="seller"><span>消費店家</span><b><em>${esc(invSeller(v))}${v.corp && v.corp !== invSeller(v) ? `<small class="ihCorp">${esc(v.corp)}</small>` : ''}</em><i class="ed">✎</i></b></button>
         <button class="ihR ihS" data-a="sid"><span>店家統編</span><b><em>${v.sellerId || '未填'}</em><i class="ed">✎</i></b></button></div>
       <div class="ihWay">${wayBox(v.way)}</div>
       <button class="btn block" data-a="qr" style="margin-top:.5rem">🔳 發票證明聯・QR Code・存成圖片</button>
@@ -574,10 +574,13 @@ function pickBillFor(v) {
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
   const pr = b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
-  if (!await ask(paper ? `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣和消費金額 ${money(ptot)} 都會帶入，發票號碼、日期、時間會保留。` : `用「${billStore(b) || (pr && pr.payee) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n發票號碼、店家統編、日期和消費金額會保留${v.seller && v.time ? '' : '；發票上沒有的' + [v.seller ? '' : '店名', v.time ? '' : '時間'].filter(Boolean).join('和') + '會用記帳的'}。`, paper ? '帶入' : '取代')) return false;
+  if (!await ask(paper ? `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣、消費金額 ${money(ptot)}、店家名稱、消費日期和時間都會帶入，發票號碼保留。` : `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n店家名稱、消費日期、時間也會改成記帳的；發票號碼、統編和消費金額保留。`, paper ? '帶入' : '取代')) return false;
   if (paper) v.total = Math.round(ptot * 100) / 100;
   /* 店名、時間：發票上沒有的（電子發票 QR Code 只有統編、沒有時間）就用記帳那筆的 */
-  { const st = billStore(b) || (pr && pr.payee) || ''; if (st && !v.seller && !((DB.scfg || {}).sellers || {})[v.sellerId]) v.seller = st; const tm = String((pr && pr.t) || b.time || '').slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(tm) && !v.time) v.time = tm; }
+  /* 店家名稱、消費日期、時間一律用記帳那筆的（發票上的公司全名例如「○○股份有限公司頭份分公司」留在 corp 備查） */
+  { const st = (pr && pr.payee) || billStore(b) || ''; if (st && st !== v.seller) { if (v.seller && !v.corp) v.corp = v.seller; v.seller = st; }
+    const dd = (pr && pr.d) || ''; if (/^\d{4}-\d{2}-\d{2}$/.test(dd)) v.date = dd;
+    const tm = String((pr && pr.t) || b.time || '').slice(0, 5); if (/^\d{1,2}:\d{2}$/.test(tm)) v.time = tm.padStart(5, '0'); }
   const r2 = n => Math.round(n * 100) / 100;
   v.items = (b.items || []).map(x => { const q = +x.q || 1, a = numP(x.amt); return Object.assign({id: x.id || 'i' + uid(), n: x.n, q, p: r2(a / q), amt: r2(a)}, x.o ? {o: x.o} : {}); });
   v.disc = (b.disc || []).map(d => ({id: d.id || 'v' + uid(), n: d.n, amt: numP(d.amt), items: (d.items || []).slice(), kind: d.kind, val: d.val}));

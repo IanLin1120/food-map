@@ -91,8 +91,11 @@ async function aiOrder(prefer) {
 /* 關閉或降低「思考」可以大幅加快速度；不同世代的模型參數不同，被拒絕就換下一種寫法並記住 */
 const THINK = [{thinkingLevel: 'minimal'}, {thinkingBudget: 0}, {thinkingLevel: 'low'}, null];
 function thinkIdx(m) { const k = (S.aiThink || {})[m]; return k != null ? k : (/gemini-2\./.test(m) ? 1 : 0); }
+/* 菜單這種要仔細對照的工作：讓模型多想一下（Claude 讀菜單比較準就是因為會先想清楚版面再寫） */
+const THINK_D = [{thinkingLevel: 'high'}, {thinkingBudget: -1}, null];
+function thinkIdxD(m) { const k = (S.aiThinkD || {})[m]; return k != null ? k : (/gemini-2\./.test(m) ? 1 : 0); }
 function aiBody(base, m) {
-  const b = JSON.parse(JSON.stringify(base)); b.generationConfig = b.generationConfig || {}; const t = THINK[thinkIdx(m)];
+  const deep = base._deep; const b = JSON.parse(JSON.stringify(base)); delete b._deep; b.generationConfig = b.generationConfig || {}; const t = deep ? THINK_D[thinkIdxD(m)] : THINK[thinkIdx(m)];
   if (t) b.generationConfig.thinkingConfig = t; if (b._hiRes && !(S.aiNoMedia || {})[m]) b.generationConfig.mediaResolution = 'MEDIA_RESOLUTION_HIGH'; delete b._hiRes; return JSON.stringify(b);
 }
 /* 一次請求（串流）：邊收邊回報文字，太久沒有資料就中止 */
@@ -133,7 +136,7 @@ async function aiRun(base, opt) {
         if (r.fb && r.fb.blockReason) { const e = new Error('AI 拒絕處理這張圖片（' + r.fb.blockReason + '）'); e.model = m; throw e; }
         return r; }
       catch (e) { e.model = e.model || m; last = e;
-        if (e.badThink) { S.aiThink = S.aiThink || {}; S.aiThink[m] = Math.min(THINK.length - 1, thinkIdx(m) + 1); saveS(); continue; }
+        if (e.badThink) { if (base._deep) { S.aiThinkD = S.aiThinkD || {}; S.aiThinkD[m] = Math.min(THINK_D.length - 1, thinkIdxD(m) + 1); } else { S.aiThink = S.aiThink || {}; S.aiThink[m] = Math.min(THINK.length - 1, thinkIdx(m) + 1); } saveS(); continue; }
         if (e.badMedia) { S.aiNoMedia = S.aiNoMedia || {}; S.aiNoMedia[m] = 1; saveS(); continue; }
         if (e.fatal || e.message === 'NOKEY') throw e;
         if (e.code === 429 && e.perDay) { AIQ.block(m, e.limit); break; }                 /* 這個模型今天用完 → 換下一個 */
@@ -561,8 +564,8 @@ async function aiMenu(p, prefer, albums, opt) { opt = opt || {};
   let i = 0; const worker = async () => { while (i < imgs.length) { const k = i++;
     try { const b = await imgBlob(imgs[k].id); if (!b) continue; cnt[k] = 0; show();
       const hint = imgs[k].g ? `\n\n補充：這張是「${imgs[k].g}」的菜單。如果圖片裡並排了好幾份不同地區或分店的菜單，只辨識角落標示「${imgs[k].g}」（或屬於${imgs[k].g}的縣市）的那一份，其他份完全不要輸出；找不到標示時只辨識最左邊那一份。` : '';
-      const r = await aiRun({contents: [{role: 'user', parts: [{text: MENU_PROMPT + hint}, await imgPart(b)]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}, _hiRes: true},
-        {prefer, keepPartial: true, onText: t => { cnt[k] = parseMenu(t).length; show(); }, onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`), onModel: (m, n) => { if (n) AIJ.msg(p.id, `${aiShort(m)} 重試中…`); }});
+      const r = await aiRun({contents: [{role: 'user', parts: [{text: MENU_PROMPT + hint}, await imgPart(b)]}], generationConfig: {temperature: 0, maxOutputTokens: 32768}, _hiRes: true, _deep: true},
+        {prefer: prefer || 'flash', keepPartial: true, firstMs: 240000, idleMs: 90000, onText: t => { cnt[k] = parseMenu(t).length; show(); }, onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`), onModel: (m, n) => { if (n) AIJ.msg(p.id, `${aiShort(m)} 重試中…`); }});
       const rows = parseMenu(r.text); models.add(r.model); if (r.finish === 'MAX_TOKENS' || r.finish === 'IDLE') partial = true;
       { const mi = menuInfo(r.text), qs = socFrom(await qrLinks(b)); [mi, qs].forEach(o => Object.keys(o).forEach(k => { if (o[k] && !info[k]) info[k] = o[k]; })); }
       if (!rows.length) throw Object.assign(new Error('這張圖片沒有辨識到品項（可能太模糊或不是菜單）'), {model: r.model});
@@ -813,8 +816,8 @@ async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.m
     if (body.replace(/\s+/g, '').length < 40) throw new Error('網頁上沒有讀到菜單文字（可能需要登入，或網址不是菜單頁）');
     p.menuUrl = url; p.menuDeep = deep || (canDeep() ? p.menuDeep : undefined); await savePlace(p);
     AIJ.msg(p.id, deep ? `讀到 ${pg.items.length} 個品項的內容，AI 整理中…` : `讀到網頁（${Math.round(body.length / 100) / 10}k 字），AI 整理中…`);
-    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 16384}},
-      {keepPartial: true, firstMs: 120000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
+    const r = await aiRun({contents: [{role: 'user', parts: [{text: URL_PROMPT + '\n' + MENU_PROMPT.split('\n').slice(1).join('\n') + '\n\n網頁標題：' + pg.title + '\n網頁內容：\n' + body.slice(0, 90000)}]}], generationConfig: {temperature: 0, maxOutputTokens: 32768}, _deep: true},
+      {prefer: 'flash', keepPartial: true, firstMs: 240000, idleMs: 90000, onText: t => AIJ.msg(p.id, `AI 整理中… 已讀到 ${parseMenu(t).length} 項`), onWait: s => AIJ.msg(p.id, `Google 限制每分鐘次數，${s} 秒後自動繼續…`)});
     rows = parseMenu(r.text); model = r.model; if (!rows.length) throw new Error('AI 在這個網頁裡找不到菜單品項');
     { const mi = menuInfo(r.text), ls = socFrom((pg.links || []).map(l => l.h)); delete ls.web; pg.info = Object.assign({}, ls, mi); }
     AILOG.add({kind: '點餐網頁', place: p.name, model, ms: Date.now() - t0, ok: true, n: rows.length, note: url.slice(0, 80)}); }
