@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.3.4'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.3.5'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4690,7 +4690,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.3.4';
+const APP_VERSION = '4.3.5';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7118,10 +7118,16 @@ async function saveFile(name, blob) {
 /* 備份內容：收藏地點、菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、所有分類與設定、所有圖片；
    自己輸入的 Google Maps／AI 金鑰也一起備份（傳給別人時可以不帶）。只有雲端登入狀態和記帳密碼不備份（綁在這支手機）。 */
 const BACKUP_WHAT = '收藏地點與菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、分類、所有設定、API 金鑰和所有圖片';
+const BACKUP_LS = ['fm.style', 'fm.cqLim'];
 async function makeBackupBlob(opt = {}) {
   const Sx = Object.assign({}, S); delete Sx.gkey; delete Sx.aikey; delete Sx.pc; delete Sx.gd;
   const apik = opt.noKeys ? null : {gkey: S.gkey || '', aikey: S.aikey || ''}, cs = await IDB.get('kv', 'cats_shop').catch(() => null);
   const parts = [`{"app":"shiguang-foodmap","v":1,"t":${Date.now()},"S":${JSON.stringify(Sx)},"cats":${JSON.stringify(DB.side.food.cats)},"shared1":1,"bills":${JSON.stringify(DB.bills || {})},"scfg":${JSON.stringify(DB.scfg || null)},"invs":${JSON.stringify(DB.invs || {})},"lists":${JSON.stringify(DB.lists || {})},"acc":${JSON.stringify(DB.acc || null)},"rcats":${JSON.stringify(DB.rcats)},"places":${JSON.stringify(DB.side.food.places)},"recipes":${JSON.stringify(DB.recipes)},"mcfg":${JSON.stringify(DB.mcfg || null)},"days":${JSON.stringify(DB.days || {})},"keys":${JSON.stringify(apik)},"cats_shop":${JSON.stringify(cs || null)},"imgs":{`];
+  /* 以後新增的資料種類也自動帶上（只排除雲端登入狀態 gd 和說明圖快取）；少數放在 localStorage 的個人設定也一起帶 */
+  const KNOWN = ['S', 'cats', 'shared1', 'bills', 'scfg', 'invs', 'lists', 'acc', 'rcats', 'mcfg', 'days', 'cats_shop', 'gd', 'guideImg'], kvx = {};
+  for (const k of await IDB.keys('kv').catch(() => [])) if (!KNOWN.includes(k)) kvx[k] = await IDB.get('kv', k);
+  const ls = {}; for (const k of BACKUP_LS) { const v = lsGet(k, null); if (v != null) ls[k] = v; }
+  parts[0] = parts[0].replace(/"imgs":\{$/, `"kvx":${JSON.stringify(kvx)},"ls":${JSON.stringify(ls)},"imgs":{`);
   const keys = await IDB.keys('imgs'); let n = 0; for (const k of keys) { const r = await IDB.get('imgs', k); if (!r) continue; parts.push((n++ ? ',' : '') + JSON.stringify(k) + ':' + JSON.stringify({type: r.type, w: r.w, h: r.h, d: await blobB64(new Blob([r.buf]))})); }
   parts.push('}}'); return new Blob(parts, {type: 'application/json'});
 }
@@ -7131,10 +7137,21 @@ async function exportBackup() {
     const p = await saveFile(nm, blob); busy(false); toast(IS_APP ? '已匯出到「下載」資料夾：' + p : '已下載備份檔 ' + nm, 4000);
   } catch (e) { busy(false); toast('❌ 匯出失敗：' + e.message, 4000); }
 }
+/* 記帳資料最重要：還原前先把手機目前的資料另存到「下載」資料夾，還原失敗或選錯檔可以用「從手機還原」救回來（空手機不用存） */
+async function backupBeforeRestore() {
+  if (typeof GDR !== 'undefined' && await GDR.fresh()) return '';
+  const d = new Date(), p = n => String(n).padStart(2, '0'), nm = `日日帳本_還原前自動備份_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  busy('先把手機目前的資料另存一份…');
+  try { await saveFile(nm, await makeBackupBlob()); busy('還原中…'); return nm; }
+  catch (e) { busy(false); if (!await ask(`還原前另存目前資料失敗（${e.message}）。\n不另存就繼續還原，目前手機上的資料會被取代、無法救回。確定要繼續？`, '仍要還原', true)) throw new Error('已取消'); busy('還原中…'); return ''; }
+}
 /* 用備份取代目前的資料（本機匯入、雲端還原共用） */
 async function applyBackup(j, keepCloud) {
   if (!/^shiguang/.test(j.app || '') || !Array.isArray(j.places)) throw new Error('這不是日日帳本的備份檔');
+  if (keepCloud !== 'nosafe') await backupBeforeRestore();
   for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s);
+  for (const k in j.kvx || {}) if (k !== 'gd' && k !== 'guideImg') await IDB.put('kv', k, j.kvx[k]);
+  for (const k in j.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, j.ls[k]);
   const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
   for (const k in j.imgs || {}) { const r = j.imgs[k]; await IDB.put('imgs', k, {buf: b64buf(r.d), type: r.type || 'image/jpeg', w: r.w, h: r.h}); }
   for (const p of j.places) await IDB.put('places', p.id, p); for (const r of j.recipes || []) await IDB.put('recipes', r.id, r);
@@ -7146,7 +7163,7 @@ function importBackup() { const f = $('#jsonPick'); f.value = ''; f.onchange = a
     if (rescueOn()) { placeRescue(j); return; }
     if (!await ask(`備份檔內有 ${j.places.length} 間收藏、${(j.recipes || []).length} 道食譜${j.acc ? '、' + (j.acc.recs || []).length + ' 筆記帳' : ''}。\n匯入後會「取代」目前這台裝置上的所有資料，確定嗎？`, '匯入並取代', true)) return; busy('匯入中…');
     await applyBackup(j); location.reload();
-  } catch (e) { busy(false); toast('❌ 匯入失敗：' + (e instanceof SyntaxError ? '檔案格式不正確' : e.message), 4500); } }; f.click(); }
+  } catch (e) { busy(false); toast(/已取消/.test(e.message) ? '已取消' : '❌ 匯入失敗：' + (e instanceof SyntaxError ? '檔案格式不正確' : e.message), 4500); } }; f.click(); }
 
 
 /* ============================================================
@@ -9129,7 +9146,7 @@ const GUIDE = {
   set: {title: '⚙️ 設定・備份 使用說明', steps: [
     {t: '① 設定總覽', h: () => GS('s_top') + gCap('記帳、日常、地圖的設定都在這一頁', '最上面是四本圖解說明')},
     {t: '② 上鎖、防止誤刪', h: () => GS('s_lock') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝')},
-    {t: '③ 備份與換機', h: () => GS('s_bk') + gCap('Google 雲端、pCloud、手機、QR 換機', '全部資料和圖片一起備份')},
+    {t: '③ 備份與換機', h: () => GS('s_bk') + gCap('在「設定」最上面：Google 雲端、pCloud、手機、QR 換機', '收藏、菜單、評分、點餐、分帳、發票、記帳、資產、食譜、設定和所有圖片一起備份', '還原前會先把手機目前的資料另存到「下載」資料夾，選錯檔也救得回來')},
     {t: '③-1 Google 雲端備份', h: () => `<div class="gScene">☁️ 小明換新手機，記帳、收藏、發票和圖片都要帶過去</div>` + gCap('「設定」最上面按 <b>使用 Google 登入</b>，選自己的帳號，不用打密碼', '登入後馬上備份一次；之後有新資料，至少隔 10 分鐘自動再存', '新手機登入同一個帳號，從清單選舊手機的備份還原；這支手機有資料時可以選「合併兩邊」或「完全換成雲端的」', '還原前會先把手機目前的資料另存到「下載」資料夾，出問題可以救回來', '每支手機各存一份，另外每天留一份副本（最近 5 份）'), },
     {t: '④ AI 金鑰', h: () => GS('s_keys') + GKEYS},
     {t: '⑤ 食譜與分享', h: () => GS('s_rec') + gCap('<b>設定 → 我的食譜</b>', '<b>📤 分享</b>：圖片、QR Code、連結')},
@@ -13623,7 +13640,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
   /* 文字資料：kv 的每一項＋收藏地點＋食譜；S 裡的登入狀態不放 */
   async text(imgs, packs) { const kv = {}; for (const k of await IDB.keys('kv')) { if (GDR.skip(k)) continue; let v = await IDB.get('kv', k); if (k === 'S' && v) { v = Object.assign({}, v); delete v.pc; delete v.gd; } kv[k] = await GDR.enc(v); }
     const places = await GDR.enc(await IDB.all('places')), recipes = await GDR.enc(await IDB.all('recipes')), acc = await IDB.get('kv', 'acc');
-    return {app: GDR.APP, fmt: 1, v: APP_VER, t: Date.now(), dev: GDR.st.dev, nm: GDR.dev(), n: GDR.num(acc, Object.keys(imgs).length), kv, places, recipes, imgs, packs}; },
+    return {app: GDR.APP, fmt: 1, v: APP_VER, t: Date.now(), dev: GDR.st.dev, nm: GDR.dev(), n: GDR.num(acc, Object.keys(imgs).length), kv, places, recipes, imgs, packs, ls: (() => { const o = {}; for (const k of BACKUP_LS) { const v = lsGet(k, null); if (v != null) o[k] = v; } return o; })()}; },
   /* ---------- 上傳 ---------- */
   async upFile(id, meta, blob, mime, ui) {
     const r = await GDR.call(id ? 'PATCH' : 'POST', `/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=resumable&fields=id`, {h: {'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(blob.size)}, b: JSON.stringify(meta)}, ui), loc = r.headers.get('Location');
@@ -13663,7 +13680,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
       for (const [k, x] of P[p]) { if (x.o + x.l > buf.byteLength) throw new Error('圖片檔不完整，請改選別的備份'); imgs[k] = {buf: buf.slice(x.o, x.o + x.l), type: x.t || 'image/jpeg', w: x.w, h: x.h}; } }
     const kv = {}; for (const k of Object.keys(j.kv)) if (!GDR.skip(k)) kv[k] = GDR.dcd(j.kv[k]); const n = GDR.num(kv.acc, Object.keys(imgs).length);
     if (j.n && (n.recs !== j.n.recs || Math.abs(n.amt - j.n.amt) > 0.005 || n.img !== j.n.img)) throw new Error('備份內容對不起來（筆數或金額不一致），沒有還原');
-    return {kv, places: GDR.dcd(j.places || []), recipes: GDR.dcd(j.recipes || []), imgs, n, t: j.t}; },
+    return {kv, places: GDR.dcd(j.places || []), recipes: GDR.dcd(j.recipes || []), imgs, n, t: j.t, ls: j.ls || {}}; },
   /* ---------- 合併：同一筆（同一個 id、同一張發票號碼）只留一份，兩邊獨有的都留著；兩邊都有的以這支手機為準 ---------- */
   /* 同一筆的判斷：一般用 id（發票用號碼）；異動紀錄用「時間＋動作＋哪一筆」；商家用名稱 */
   KEYF: {'acc.log': x => 'L' + x.t + '|' + x.k + '|' + x.id + '|' + (x.s || ''), 'acc.payees': x => x.name != null ? 'm' + x.name : x.n != null ? 'm' + x.n : null},
@@ -13683,6 +13700,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
   placeKey: p => p.gid ? 'g' + p.gid : 'n' + String(p.name || '').trim() + '@' + (+p.lat || 0).toFixed(4) + ',' + (+p.lng || 0).toFixed(4),
   /* ---------- 寫入 ---------- */
   async apply(D, mode) { const old = (await IDB.keys('kv')).filter(k => !GDR.skip(k)); await sleep(200);
+    if (mode === 'all') for (const k in D.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, D.ls[k]);
     if (mode === 'all') { for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s); for (const k of old) if (!(k in D.kv)) await IDB.del('kv', k);
       for (const k of Object.keys(D.kv)) { let v = D.kv[k]; if (k === 'S') v = Object.assign({}, S_DEF, v || {}, {pc: S.pc, onboard: true}); await IDB.put('kv', k, v); }
       for (const p of D.places) await IDB.put('places', p.id, p); for (const r of D.recipes) await IDB.put('recipes', r.id, r); for (const k of Object.keys(D.imgs)) await IDB.put('imgs', k, D.imgs[k]); }
