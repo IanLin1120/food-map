@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.4.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.4.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4695,7 +4695,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.4.0';
+const APP_VERSION = '4.4.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -7322,7 +7322,9 @@ var Upd = {
     if (!NB.canInstall()) { this.pend = {url, v};
       this.dialog('需要允許安裝', '第一次在 App 內更新，需要允許「日日帳本」安裝應用程式。按「前往設定」打開「允許來自這個來源的應用程式」，回到 App 後會自動繼續下載安裝。',
         [['前往設定', () => NB.askInstall()], ['改用瀏覽器下載', () => { self.pend = null; openUrl(url); }], ['取消', () => { self.pend = null; }]]); return; }
-    this.pend = null; this.instUrl = url; this.instAt = Date.now();
+    /* 已經在下載同一個版本：只把進度視窗叫回來，不要再開一個下載（以前會好幾個下載同時跑，進度條跳來跳去又變慢） */
+    if (this.instAt && Date.now() - this.instAt < 15 * 60e3) { this.dialog('⬇ 更新到 v' + esc(this.instV || v || ''), '<div id="apkTx" class="small muted">' + esc(this.lastTx || '下載中…') + '</div><div class="prog" style="margin-top:8px"><i id="apkBar" style="width:' + Math.round((this.lastP || 0) * 100) + '%"></i></div>', [['在背景繼續', null]]); return; }
+    this.pend = null; this.instUrl = url; this.instAt = Date.now(); this.instV = v; this.lastP = 0; this.lastTx = '';
     this.dialog('⬇ 更新到 v' + esc(v || ''), '<div id="apkTx" class="small muted">準備下載…</div><div class="prog" style="margin-top:8px"><i id="apkBar" style="width:0%"></i></div>', [['在背景繼續', null]]);
     NB.installApk(url);
   },
@@ -7333,12 +7335,15 @@ var Upd = {
   /* 原生端回報下載／安裝進度 */
   onApk(d) {
     try { d = typeof d === 'string' ? JSON.parse(d) : d; } catch (e) { return; }
-    const set = (t, p) => { const tx = $('#apkTx'), bar = $('#apkBar'); if (tx) tx.textContent = t; if (bar && p != null) bar.style.width = Math.round(p * 100) + '%'; };
-    if (d.state === 'download') set(d.pct >= 0 ? '下載中 ' + Math.round(d.pct * 100) + '%' : '下載中…', d.pct >= 0 ? d.pct : null);
+    const set = (t, p) => { this.lastTx = t; if (p != null) this.lastP = p; const tx = $('#apkTx'), bar = $('#apkBar'); if (tx) tx.textContent = t; if (bar && p != null) bar.style.width = Math.round(p * 100) + '%'; };
+    if (d.state === 'download') { if (d.msg === 'busy') return; const m = String(d.msg || '').match(/^(\d+)\/(\d+)$/), mb = x => (x / 1048576).toFixed(1);
+      /* 舊版 APK 可能同時有好幾個下載在回報：進度只往前走，不會跳回去 */
+      if (d.pct >= 0 && this.lastP && d.pct < this.lastP && Date.now() - this.instAt > 3000) return;
+      set(d.pct >= 0 ? '下載中 ' + Math.round(d.pct * 100) + '%' + (m && +m[2] > 0 ? '・' + mb(+m[1]) + ' / ' + mb(+m[2]) + ' MB' : '') : '下載中…', d.pct >= 0 ? d.pct : null); }
     else if (d.state === 'installing') set('下載完成，準備安裝…', 1);
     else if (d.state === 'confirm') set('請在系統視窗按「更新」；安裝完成後重新開啟 App 就是新版本（收藏、菜單、食譜與設定都保留）', 1);
-    else if (d.state === 'done') { this.instAt = 0; set('✓ 安裝完成', 1); toast('✓ 已更新完成'); }
-    else if (d.state === 'error') { this.instAt = 0; const u = this.instUrl; this.dialog('更新沒有完成', esc(d.msg || '未知錯誤') + '<br><br>可以改用瀏覽器下載 APK，再點通知安裝（直接覆蓋舊版）。', [['改用瀏覽器下載', () => { if (u) openUrl(u); }], ['關閉', null]]); }
+    else if (d.state === 'done') { this.instAt = 0; this.lastP = 0; set('✓ 安裝完成', 1); toast('✓ 已更新完成'); }
+    else if (d.state === 'error') { this.instAt = 0; this.lastP = 0; const u = this.instUrl; this.dialog('更新沒有完成', esc(d.msg || '未知錯誤') + '<br><br>可以改用瀏覽器下載 APK，再點通知安裝（直接覆蓋舊版）。', [['改用瀏覽器下載', () => { if (u) openUrl(u); }], ['關閉', null]]); }
   },
   restore() { this.dialog('還原為 APK 內建版本？', '會刪除線上下載的新版介面，改回這支 APK 內建的版本。收藏、菜單、食譜與設定不受影響。', [['還原', () => { try { localStorage.removeItem('fm.ota'); } catch (e) {} location.replace(location.pathname + '#builtin'); location.reload(); }], ['取消', null]]); },
   /* 分享 App：選「連結」或「QR Code」。QR Code 可以給對方直接掃，也可以存成精美圖片分享 */
