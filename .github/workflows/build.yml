@@ -62,7 +62,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+          GOOGLE_DESKTOP_SECRET: ${{ secrets.GOOGLE_DESKTOP_SECRET }}
+        run: |
+          if [ -n "$GOOGLE_DESKTOP_SECRET" ]; then echo "Google 登入密鑰：已設定"; else echo "::warning::Google 登入密鑰 GOOGLE_DESKTOP_SECRET 還沒設定"; fi
+          gradle --no-daemon assembleRelease
 
       - name: 發布到 GitHub Pages 內容
         if: env.HAS_KEY == '1'

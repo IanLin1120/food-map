@@ -13,7 +13,11 @@ android {
         targetSdk 34
         versionCode verCode
         versionName appVer
+        /* Google 登入用的「電腦版應用程式」用戶端：ID 不是秘密；密鑰只從 GitHub Secrets（GOOGLE_DESKTOP_SECRET）帶進來 */
+        buildConfigField 'String', 'GDESK_ID', '"538382545014-1vaoojisdq0fu54oaajnbch5ifijtot5.apps.googleusercontent.com"'
+        buildConfigField 'String', 'GDESK_SECRET', '"' + (System.getenv('GOOGLE_DESKTOP_SECRET') ?: '').trim().replace('\\', '').replace('"', '') + '"'
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         release {
             def ks = System.getenv('KEYSTORE_FILE')
