@@ -162,7 +162,7 @@ function renderSet() {
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
   setTimeout(() => window.GDR && GDR.draw(), 0);
   $('#setBody').innerHTML = `
-  <div class="setG"><h3>Google 雲端備份</h3><div class="gdBox"></div></div>
+  <div id="bkBody"></div>
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_car" style="width:100%;text-align:left"><span class="gRi">🚗</span><div class="t"><b>車輛管理</b><small>里程、油耗、零件更換、保養維修清單</small></div><span class="chev">›</span></button>
@@ -213,7 +213,7 @@ function initSet() {
   box.addEventListener('change', e => { const t = e.target; if (t.id === 'sNav') { S.navApp = t.value; saveS(); } else if (t.id === 'sM') { S.aimodel = t.value; saveS(); }
     else if (t.id === 'sG') { S.gkey = t.value.trim(); GPC.clear(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } else if (t.id === 'sRcEng') { S.rcEng = t.value; saveS(); if (t.value === 'local' && !LLM.ready()) toast('還沒有下載離線 AI 模型，會先用 Gemini'); } });
   box.addEventListener('input', e => { const t = e.target; if (t.id === 'sG') { S.gkey = t.value.trim(); saveS(); } else if (t.id === 'sA') { S.aikey = t.value.trim(); saveS(); } });
-  box.addEventListener('click', async e => { if (e.target.closest('#accCBody')) { accCfgClick(e); return; }
+  box.addEventListener('click', async e => { if (e.target.closest('#accCBody,#bkBody')) { accCfgClick(e); return; }
     const lb = e.target.closest('#llmBox [data-a]'); if (lb) { buzz(10); llmClick(lb.dataset.a); return; }
     const lg = e.target.closest('[data-seg="llmGpuS"] button'); if (lg) { S.llmGpu = lg.dataset.v === '1'; saveS(); try { NB.llmUnload(); } catch (er) {} buzz(10); llmRefresh(); return; }
     const sg = e.target.closest('.seg button'); if (sg) { const k = sg.parentNode.dataset.seg; S[k] = k === 'scale' || k === 'hapLv' ? +sg.dataset.v : sg.dataset.v; if (k === 'hapLv') { S.haptic = S.hapLv > 0; buzzAt = 0; buzz(40); } saveS(); applyTheme(); renderSet(); mapResize(); return; }
