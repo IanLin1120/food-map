@@ -346,6 +346,10 @@ async function backupBeforeRestore() {
 async function applyBackup(j, keepCloud) {
   if (!/^shiguang/.test(j.app || '') || !Array.isArray(j.places)) throw new Error('這不是日日帳本的備份檔');
   if (keepCloud !== 'nosafe') await backupBeforeRestore();
+  window.__restoring = true; try { await applyBackup0(j); } catch (e) { window.__restoring = false; throw e; }   /* 失敗才恢復存檔 */
+  IDB.put = () => Promise.resolve(); IDB.del = () => Promise.resolve(); IDB.clear = () => Promise.resolve();   /* 成功後接著重新開啟 App，這段時間舊畫面不能把資料寫回去 */
+}
+async function applyBackup0(j) {
   for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s);
   for (const k in j.kvx || {}) if (k !== 'gd' && k !== 'guideImg') await IDB.put('kv', k, j.kvx[k]);
   for (const k in j.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, j.ls[k]);

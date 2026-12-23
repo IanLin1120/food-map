@@ -116,7 +116,8 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
   /* 收藏地點：同一個 id，或同一個 Google 地點／同名同位置的，只留一份 */
   placeKey: p => p.gid ? 'g' + p.gid : 'n' + String(p.name || '').trim() + '@' + (+p.lat || 0).toFixed(4) + ',' + (+p.lng || 0).toFixed(4),
   /* ---------- 寫入 ---------- */
-  async apply(D, mode) { const old = (await IDB.keys('kv')).filter(k => !GDR.skip(k)); await sleep(200);
+  async apply(D, mode) { window.__restoring = true; try { return await GDR.apply0(D, mode); } catch (e) { window.__restoring = false; throw e; } },
+  async apply0(D, mode) { const old = (await IDB.keys('kv')).filter(k => !GDR.skip(k)); await sleep(200);
     if (mode === 'all') for (const k in D.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, D.ls[k]);
     if (mode === 'all') { for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s); for (const k of old) if (!(k in D.kv)) await IDB.del('kv', k);
       for (const k of Object.keys(D.kv)) { let v = D.kv[k]; if (k === 'S') v = Object.assign({}, S_DEF, v || {}, {pc: S.pc, onboard: true}); await IDB.put('kv', k, v); }

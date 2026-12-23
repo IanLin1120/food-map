@@ -15,7 +15,8 @@ const IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfo
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+/* 還原備份時（window.__restoring）暫停所有延遲存檔，避免手機上舊的資料在還原途中又被存回去、蓋掉剛還原的內容 */
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => { if (!window.__restoring) f(...a); }, ms); }; };
 
 /* ---------- IndexedDB ---------- */
 const IDB = {

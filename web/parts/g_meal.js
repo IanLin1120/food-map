@@ -347,6 +347,7 @@ function menuChoices(p, rg) {
     if (!m) { if (fromSz) o.n = o.n.replace(/\s*\([^()]*\)$/, ''); return; } const base = o.n.slice(0, m.index).trim(); if (fromSz) { o.n = base; o.v[0].s = ''; } if (o.og.some(g => /口味|餡|內餡/.test(g.label))) return;
     o.full = fullName(o.rc, base); o.og = o.og.concat([{label: /餃|包|餛飩|抄手/.test(base) ? '內餡' : '口味', tag: '選一', L: L.map(n => ({n: n.trim(), p: ''})).filter(x => x.n)}]); });
   /* 沒有歸屬到系列、但有價格的選項，當成一般品項 */
+  const GLOB_RE = /^(飲料|飲品|全店|全部|全品項|所有飲料|飲料類|飲料共用)$/; ogs.forEach(g => { if (GLOB_RE.test(g.owner || '') && !out.some(o => normCat(o.rc) === normCat(g.owner))) owned.add(g.c); });   /* 整店圖例：下面套用到每杯飲料，不當成品項 */
   ogs.filter(g => !owned.has(g.c)).forEach(g => g.L.forEach(r => { if (r.p) out.push({t: 'opt', rc: g.c, c: '🧩 ' + (g.owner ? g.owner + '・' + g.label : g.label), n: r.n, full: r.n, v: [{s: '', p: r.p}], og: [], temps: new Set()}); }));
   const csz = {}; out.forEach(o => o.v.forEach(v => { if (v.s && isCol(o.rc, v.s)) (csz[o.rc] = csz[o.rc] || new Set()).add(v.s); }));
   /* 有分欄的品項裡沒標尺寸的價格：放進剛好缺的那一欄，否則叫「一般」 */
@@ -358,9 +359,27 @@ function menuChoices(p, rg) {
   let usedTop = false; const ct = {}; out.forEach(o => o.temps.forEach(t => (ct[o.rc] = ct[o.rc] || new Set()).add(t)));
   /* 飲料：每一杯都可以選溫度（去冰、溫、熱）和甜度（正常糖、微糖、無糖）；不選就是店家預設 */
   const DRINK_C = /飲|茶|咖啡|拿鐵|果汁|奶昔|冰沙|可可|鮮奶|豆漿|汽水|氣泡|調飲|特調/, DRINK_N = /茶|咖啡|拿鐵|美式|果汁|奶昔|冰沙|可可|鮮奶|豆漿|歐蕾|多多|養樂多|汽水|可樂|氣泡|檸檬|冬瓜|烏龍|紅茶|綠茶|青茶|奶茶|牛奶|豆奶|梅|蜜|飲/, NOT_D = /吐司|麵包|蛋糕|餅|麵|飯|鍋|湯|堡|捲|派|酥|布丁|凍|雞|豬|牛排|魚|蝦|丸|粥|塔|鬆|蛋$/;
-  out.forEach(o => { if (o.t !== 'item') return; const isD = DRINK_C.test(o.rc || '') ? !/湯|麵|飯|鍋/.test(o.n) : (DRINK_N.test(o.n) && !NOT_D.test(o.n)); if (!isD || o.og.some(g => /杯|飲料/.test(g.label))) return; const bottled = /可樂|雪碧|汽水|沙士|蘋果西打|罐裝|瓶裝|鋁罐|寶特瓶|\d+\s*ml/i.test(o.n) && !/調|特調/.test(o.n); if (bottled) return;   /* 罐裝、瓶裝飲料不能調冰塊甜度 */
-    if (!o.og.some(g => /溫度|冰|熱/.test(g.label))) o.og = o.og.concat([{label: '溫度', tag: '選一', L: ['去冰', '溫', '熱'].map(n => ({n, p: ''})), drink: 1}]);
-    if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([{label: '甜度', tag: '選一', L: ['正常糖', '微糖', '無糖'].map(n => ({n, p: ''})), drink: 1}]);
+  /* 飲料店（店家分類是飲料，或大部分品項是飲料）：「仙草嫩凍」「奶茶嫩凍」這種名稱有「凍」的也是飲料，甜點、禮盒才不是 */
+  /* 名稱最後是飲料（「布丁奶茶」「鍋煮奶茶」「嫩仙草凍奶」「酸梅湯」）就算有「布丁、鍋、凍」也是飲料 */
+  const END_D = /(茶|拿鐵|咖啡|美式|可可|奶昔|冰沙|歐蕾|鮮奶|牛奶|豆漿|豆奶|多多|果汁|[^麵]汁|飲|奶綠|奶青|烏龍|鐵觀音|凍奶|奶蓋|酸梅湯|冬瓜露|檸檬)\s*$/;
+  const isD0 = o => DRINK_C.test(o.rc || '') ? !/湯|麵|飯|鍋/.test(o.n) || END_D.test(o.n) : (DRINK_N.test(o.n) && (!NOT_D.test(o.n) || END_D.test(o.n))), its = out.filter(o => o.t === 'item'), pcat = ((DB.cats || []).find(c => c.id === p.cat) || {}).name || '';
+  const shopD = its.length > 0 && (/飲|茶|咖啡|手搖/.test(pcat) || its.filter(isD0).length >= its.length * 0.5), NOT_DC = /甜點|點心|小點|禮盒|輕食|小吃|蛋糕|鬆餅|吐司|麵包|零食|周邊|商品|套餐|便當|主食/;
+  /* 某一區大部分品項名稱像飲料（「冬瓜拿鐵嫩凍」「阿薩姆奶茶嫩凍」）＝飲料區，同區的「招牌仙草嫩凍」「嫩仙草凍奶」也是飲料 */
+  const dCat = {}; its.forEach(o => { const k = o.rc || ''; const x = dCat[k] = dCat[k] || [0, 0]; x[1]++; if (DRINK_N.test(o.n) && !/吐司|麵包|蛋糕|餅|麵|飯|鍋|湯|堡/.test(o.n)) x[0]++; });
+  const isDrink = o => isD0(o) || (!NOT_DC.test(o.rc || '') && dCat[o.rc || ''] && dCat[o.rc || ''][1] >= 2 && dCat[o.rc || ''][0] * 2 >= dCat[o.rc || ''][1] && !/禮盒|\d+\s*入|盒裝/.test(o.n)) || (shopD && !NOT_DC.test(o.rc || '') && !/禮盒|\d+\s*入|盒裝|吐司|麵包|蛋糕|餅|麵|飯|鍋|湯|堡/.test(o.n));
+  const isHot = o => /熱飲|熱飲品|^熱|冬季熱/.test(o.rc || '') || /^熱/.test(o.n);
+  /* 店家自己的冰量、甜度、加料（菜單上只寫在某一區、或寫在角落的圖例）→ 同一家店其他沒寫的飲料也用同一套，不用通用的「去冰／溫／熱」 */
+  const common = re => { const m = new Map(); its.forEach(o => o.og.filter(g => re.test(g.label) && !g.drink).forEach(g => { const k = g.label + '|' + g.L.map(r => r.n + r.p).join(','); const x = m.get(k) || {g, n: 0}; x.n++; m.set(k, x); })); return [...m.values()].sort((a, b) => b.n - a.n || b.g.L.length - a.g.L.length).map(x => x.g)[0]; };
+  /* 菜單角落的整店圖例（AI 寫成「飲料・冰塊（選一）」「飲料・甜度（選一）」）：沒有叫「飲料」的分類時，套用到全部飲料 */
+  const glob = ogs.filter(g => GLOB_RE.test(g.owner || '') && !its.some(o => normCat(o.rc) === normCat(g.owner))).map(g => Object.assign({}, g, {label: g.label}));
+  const gl = re => glob.find(g => re.test(g.label));
+  const shopT = gl(/溫度|冰/) || common(/溫度|冰/), shopS = gl(/甜度|糖/) || common(/甜度|糖/), shopTop = gl(/口感|加料|配料|珍珠/) || common(/口感|加料|配料|加購|珍珠|配餡/), cp = g => { owned.add(g.c); return Object.assign({}, g, {L: g.L.slice()}); };
+  /* 飲料店沒有寫冰量甜度時，用手搖飲常見的完整選擇 */
+  const DEF_T = shopD ? ['正常冰', '少冰', '微冰', '去冰', '溫', '熱'] : ['去冰', '溫', '熱'], DEF_S = shopD ? ['正常糖', '少糖', '半糖', '微糖', '無糖'] : ['正常糖', '微糖', '無糖'];
+  out.forEach(o => { if (o.t !== 'item') return; const isD = isDrink(o); if (!isD || o.og.some(g => /杯|飲料/.test(g.label))) return; const bottled = /可樂|雪碧|汽水|沙士|蘋果西打|罐裝|瓶裝|鋁罐|寶特瓶|\d+\s*ml/i.test(o.n) && !/調|特調/.test(o.n); if (bottled) return;   /* 罐裝、瓶裝飲料不能調冰塊甜度 */
+    if (!o.og.some(g => /溫度|冰|熱/.test(g.label))) { if (!isHot(o)) o.og = o.og.concat([shopT ? cp(shopT) : {label: '溫度', tag: '選一', L: DEF_T.map(n => ({n, p: ''})), drink: 1}]); }
+    if (!/無糖/.test(o.n) && !o.og.some(g => /糖|甜/.test(g.label))) o.og = o.og.concat([shopS ? cp(shopS) : {label: '甜度', tag: '選一', L: DEF_S.map(n => ({n, p: ''})), drink: 1}]);
+    if (shopTop && !topG.length && !o.og.some(g => g.multi && /口感|加料|配料|加購|珍珠|配餡/.test(g.label))) o.og = o.og.concat([cp(shopTop)]);
     if (topG.length) { o.og = o.og.concat(topG.map(g => Object.assign({}, g, {L: g.L.slice()}))); o.pid = p.id; usedTop = true; } });
   /* 套餐配的飲料可以換，補差價：「脆薯+紅茶 $59」換奶茶（奶茶 $30－紅茶 $25）＝「脆薯+奶茶 $64」 */
   { const DR_C = /飲|茶|咖啡|果汁|奶昔|豆漿|飲料/, SET_C = /套餐|組合|套組|超值|特餐|全餐/, pOf = o => { const v = o.v.filter(x => x.p !== '' && x.p != null).sort((a, b) => szRank(a.s) - szRank(b.s))[0]; return v ? numP(v.p) : null; };
