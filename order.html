@@ -112,7 +112,11 @@ async function nfetch(u, o) { let last; for (let k = 0; k < 3; k++) { try { cons
   throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(String(last && last.message)) ? '連不上轉送服務，請確認網路後再試一次' : String(last && last.message || '連線失敗')); }
 /* 送出：2026/12 起 ntfy.sh 拒收「從網頁送出」的訊息（只要帶 Origin 就回 403 blocked、而且沒有 CORS，瀏覽器只看得到 Failed to fetch），讀取不受影響。
    所以改用不帶 Origin 的方式送：GET /publish?message=…（mode: no-cors，瀏覽器不會加 Origin），送完讀回來確認真的有到；萬一以後解除封鎖，一般 POST 也還在 */
+let RELAY = '';   /* 開團的人設定的轉送站（Google Apps Script），寫在這次點餐的設定裡 */
+async function relaySend(t, body) { for (let k = 0; k < 3; k++) { try { const r = await fetch(RELAY + '?t=' + encodeURIComponent(t), {method: 'POST', body, cache: 'no-store'}); const x = await r.text(); if (r.ok && /"ok":true/.test(x)) return true; } catch (e) {} if (await landed(t, body)) return true; await new Promise(z => setTimeout(z, 1200 * (k + 1))); } return false; }
+async function relayLines(t) { if (!RELAY) return []; try { const r = await fetch(RELAY + '?t=' + encodeURIComponent(t) + '&_=' + Date.now(), {cache: 'no-store'}); return r.ok ? (await r.text()).split('\n').filter(Boolean) : []; } catch (e) { return []; } }
 async function sendPart(t, body) { let last = null;
+  if (RELAY && await relaySend(t, body)) return;
   for (let k = 0; k < 4; k++) {
     try { await fetch(NTFY + t + '/publish?message=' + encodeURIComponent(body), {mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}); } catch (e) { last = e; }
     for (let w = 0; w < 3; w++) { await new Promise(z => setTimeout(z, 700 + w * 600)); if (await landed(t, body)) return; }
@@ -120,10 +124,10 @@ async function sendPart(t, body) { let last = null;
     if (await landed(t, body)) return;
     await new Promise(z => setTimeout(z, 1500 * (k + 1))); }
   throw new Error(/Failed to fetch|NetworkError|Load failed|network/i.test(String(last && last.message)) || !last ? '連不上轉送服務（ntfy.sh）' : String(last.message)); }
-async function landed(t, body) { try { const r = await fetch(NTFY + t + '/json?poll=1&since=5m', {cache: 'no-store'}); if (!r.ok) return false; return (await r.text()).split('\n').some(l => { try { return JSON.parse(l).message === body; } catch (e) { return false; } }); } catch (e) { return false; } }
+async function landed(t, body) { try { const R = await relayLines(t); if (R.some(l => { try { return JSON.parse(l).message === body; } catch (e) { return false; } })) return true; const r = await fetch(NTFY + t + '/json?poll=1&since=5m', {cache: 'no-store'}); if (!r.ok) return false; return (await r.text()).split('\n').some(l => { try { return JSON.parse(l).message === body; } catch (e) { return false; } }); } catch (e) { return false; } }
 async function pub(t, kind, obj, k) { const s = await seal(obj, k), id = rid(6), N = Math.ceil(s.length / 3500); for (let i = 0; i < N; i++) await sendPart(t, `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`); }
-async function pull(t, k) { const r = await nfetch(NTFY + t + '/json?poll=1&since=all', {cache: 'no-store'}); if (!r.ok) throw new Error('讀取失敗（' + r.status + '）');
-  const M = (await r.text()).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
+async function pull(t, k) { const [r, RL] = await Promise.all([nfetch(NTFY + t + '/json?poll=1&since=all', {cache: 'no-store'}), relayLines(t)]); if (!r.ok) throw new Error('讀取失敗（' + r.status + '）');
+  const M = (await r.text()).split('\n').concat(RL).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
   const G = {}; M.forEach(m => { const [, kind, id, i, n, ...rest] = m.message.split('|'); const g = G[id] = G[id] || {kind, n: +n, parts: [], time: m.time}; g.parts[+i] = rest.join('|'); g.time = Math.max(g.time, m.time); });
   const out = []; for (const id of Object.keys(G)) { const g = G[id]; if (g.parts.filter(x => x != null).length !== g.n) continue; try { out.push({kind: g.kind, time: g.time * 1000, d: await open_(g.parts.join(''), k)}); } catch (e) {} } return out.sort((a, b) => a.time - b.time); }
 const toast = t => { const e = document.createElement('div'); e.className = 'toast'; e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 2600); };
@@ -209,7 +213,8 @@ function cartSheet() { const m = document.createElement('div'); m.className = 'm
     if (b.dataset.send) { if (ended()) { toast('已經截止了'); return; } if (!cart.length && !confirm('什麼都沒點，要送出「這次不點」嗎？')) return; b.disabled = true; b.textContent = '送出中…';
       try { const o = {who: me, items: cart, note: noteTxt.trim(), ts: Date.now()}; await pub(T, 'ord', o, K); ORD[me] = o; m.remove(); buzz([30, 60, 30]); toast('✅ 已送出，之後還能修改'); redraw(); window.scrollTo(0, 0); }
       catch (er) { b.disabled = false; b.textContent = ORD[me] ? '送出修改' : '送出點單'; failBox(er.message, u); } } }; }
-async function refresh(first) { const L = await pull(T, K); const cfg = L.filter(x => x.kind === 'cfg').pop(); if (!cfg) throw new Error('找不到這次點餐（連結可能已經過期）');
+async function refresh(first) { let L = await pull(T, K); const cfg = L.filter(x => x.kind === 'cfg').pop(); if (!cfg) throw new Error('找不到這次點餐（連結可能已經過期）');
+  if (cfg.d.relay && /^https:\/\/script\.google\.com\//.test(cfg.d.relay) && RELAY !== cfg.d.relay) { RELAY = cfg.d.relay; L = await pull(T, K); }
   C = cfg.d; dl = C.dl; at = C.at || 0; L.filter(x => x.kind === 'upd').forEach(x => { if (x.d.dl) dl = x.d.dl; if ('at' in x.d) at = x.d.at || 0; if (x.d.closed) closed = true; });
   L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > dl + 90e3) return; const o = ORD[x.d.who]; if (!o || (x.d.ts || 0) >= (o.ts || 0)) ORD[x.d.who] = x.d; });
   if (first) { try { const w = localStorage.getItem('dd_who_' + T); if (w && C.people.some(u => u.id === w)) { me = w; cart = ORD[me] ? JSON.parse(JSON.stringify(ORD[me].items)) : []; noteTxt = ORD[me] ? ORD[me].note || '' : ''; } } catch (e) {} orderPage(); } else if (window.redraw) redraw(); }

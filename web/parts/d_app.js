@@ -163,6 +163,7 @@ function renderSet() {
   setTimeout(() => window.GDR && GDR.draw(), 0);
   $('#setBody').innerHTML = `
   <div id="bkBody"></div>
+  <div class="setG"><h3>線上點餐</h3><div class="setC"><button class="setR" data-a="relay" style="width:100%;text-align:left"><span class="gRi">📡</span><div class="t"><b>點餐轉送網址</b><small>${S.relay ? '✅ 已設定，大家可以用連結送出點單' : '⚠️ 還沒設定：大家用連結點餐會送不出去（設定一次就好）'}</small></div><span class="chev">›</span></button></div></div>
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_car" style="width:100%;text-align:left"><span class="gRi">🚗</span><div class="t"><b>車輛管理</b><small>里程、油耗、零件更換、保養維修清單</small></div><span class="chev">›</span></button>
@@ -227,7 +228,7 @@ function initSet() {
     else if (a === 'testG') { $('#outG').innerHTML = '測試中…'; $('#outG').innerHTML = await testG(); } else if (a === 'testA') { $('#outA').innerHTML = '測試中…'; $('#outA').innerHTML = await testA(); renderSetKeep(); }
     else if (a === 'updChk') Upd.check(true); else if (a === 'updApk') Upd.releases(); else if (a === 'updBack') Upd.restore(); else if (a === 'updShare') Upd.share(); else if (a === 'updWeb') openUrl(GH.pages);
     else if (a === 'aiStudio') openUrl('https://aistudio.google.com/rate-limit?timeRange=last-28-days'); else if (a === 'aiLog') { const o = $('#aiLogBox'); o.classList.toggle('hide'); b.textContent = o.classList.contains('hide') ? '查看最近 AI 紀錄' : '收起紀錄'; }
-    else if (a === 'mcheck') openMenuCheck(); else if (a === 'ncheck') netInfoCheck(); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings();
+    else if (a === 'mcheck') openMenuCheck(); else if (a === 'ncheck') netInfoCheck(); else if (a === 'relay') relaySetup(() => renderSet()); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings();
     else if (a === 'rec') { buzz(15); showTab('Rec'); } else if (a === 'car') { buzz(15); carPage(); } else if (a === 'acc') { buzz(15); enterAcc(); } else if (a === 'accLock') { buzz(10); await AccLock.toggle(); renderSetKeep(); } else if (a === 'guideFood') openGuide('food'); else if (a === 'guideAcc') openGuide('acc'); else if (a === 'guideShop') openGuide('shop'); else if (a === 'guideInv') openGuide('inv');
     else if (a === 'cats') openCats('place'); else if (a === 'rcats') openCats('recipe'); else if (a.indexOf('off') === 0) Off.act(a); else if (a === 'exp') exportBackup(); else if (a === 'imp') importBackup(); else if (a === 'welcome') welcome();
     else if (a === 'wipe') { if (await ask('確定要清除「所有」收藏、菜單、食譜與設定嗎？\n這個動作無法復原，建議先匯出備份。', '全部清除', true) && await ask('再確認一次：真的要全部清除嗎？', '清除', true)) { for (const s of ['kv', 'places', 'recipes', 'imgs']) await IDB.clear(s).catch(() => {}); try { localStorage.clear(); } catch (er) {} location.reload(); } } });

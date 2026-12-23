@@ -33,9 +33,54 @@ async function shPubPart(topic, body) { let last = null;
   throw new Error(last && !/Failed to fetch|NetworkError|Load failed/i.test(last.message) ? '傳送失敗：' + last.message : '連不上轉送服務 ntfy.sh，請確認網路後再試'); }
 async function shPublish(topic, kind, obj, kRaw) { const s = await shSealObj(obj, kRaw), id = shRandId(6), N = Math.ceil(s.length / 3500);
   for (let i = 0; i < N; i++) { if (i) await sleep(250); await shPubPart(topic, `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`); } }
-/* 讀取：把切段的訊息接回來、解密 */
-async function shPullAll(topic, kRaw) { const r = await shHttp(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (r.status >= 400) throw new Error('讀取失敗（' + r.status + '）');
-  const msgs = (r.text).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
+
+/* ---------- 點餐轉送網址（Google Apps Script）----------
+   2026/12/16 起 ntfy.sh 拒收所有「從網頁送出」的訊息（帶 Origin／Referer／Sec-Fetch-Site 都擋），對方用瀏覽器點餐一定送不出去。
+   解法：用自己的 Google 帳號架一個免費的小轉送站（Apps Script 網頁應用程式），對方的點單送到這裡、App 從這裡讀。
+   內容在手機上就已經加密（金鑰只在連結 # 後面），轉送站和 Google 都看不到點了什麼。 */
+const RELAY_RE = /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec$/;
+const RELAY_GS = `// 日日帳本・點餐轉送站（貼到 script.google.com 的新專案，部署成「網頁應用程式」）
+// 只收日日帳本的加密點單（DD1| 開頭），3 天後自動刪除
+var KEEP = 3 * 24 * 3600 * 1000;
+function doGet(e) { var p = e.parameter || {}; if (p.m) return put_(p.t, p.m); if (p.t) return list_(p.t, +p.since || 0); return out_('日日帳本轉送站 OK'); }
+function doPost(e) { var p = e.parameter || {}; return put_(p.t, (e.postData && e.postData.contents) || p.m); }
+function put_(t, m) {
+  if (!/^dd[a-z0-9]{6,40}$/.test(t || '') || !/^DD1\\|/.test(m || '') || m.length > 8000) return out_('{"ok":false}');
+  var P = PropertiesService.getScriptProperties(), now = Date.now(), all = P.getProperties();
+  for (var k in all) { var ts = +k.split('|')[1]; if (!ts || now - ts > KEEP) P.deleteProperty(k); }
+  P.setProperty(t + '|' + now + '|' + Math.random().toString(36).slice(2, 8), m);
+  return out_('{"ok":true}');
+}
+function list_(t, since) { var all = PropertiesService.getScriptProperties().getProperties(), L = [];
+  for (var k in all) { var a = k.split('|'); if (a[0] === t && +a[1] >= since) L.push(JSON.stringify({id: a[2], time: Math.floor(+a[1] / 1000), event: 'message', topic: t, message: all[k]})); }
+  return out_(L.join('\\n') + '\\n'); }
+function out_(s) { return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.TEXT); }
+`;
+async function relayLines(relay, topic) { if (!relay) return []; try { const r = await shHttp(relay + '?t=' + encodeURIComponent(topic) + '&_=' + Date.now(), {cache: 'no-store'}); return r.status < 400 ? r.text.split('\n').filter(Boolean) : []; } catch (e) { return []; } }
+async function relayTest(url) { const t = 'ddtest' + shRandId(10), m = 'DD1|test|' + shRandId(6) + '|0|1|ok';
+  const r = await shHttp(url + '?t=' + t + '&m=' + encodeURIComponent(m), {cache: 'no-store'}); if (r.status >= 400) throw new Error('轉送站回應 ' + r.status);
+  if (/<html|accounts\.google|Sign in|登入/i.test(r.text)) throw new Error('需要登入才能開：部署時「誰可以存取」要選「所有人」');
+  if (!/"ok":true/.test(r.text)) throw new Error('回應不對（' + r.text.replace(/\s+/g, ' ').slice(0, 60) + '）');
+  const L = await relayLines(url, t); if (!L.some(l => l.includes(m))) throw new Error('寫入後讀不到'); }
+function relaySetup(after) { const sh = sheet({title: '📡 點餐轉送網址', foot: '<button class="btn" data-a="x">關閉</button><button class="btn pri" data-a="save">測試並儲存</button>'});
+  const step = (n, t, d) => `<div class="rlS"><b class="rlN">${n}</b><div><b>${t}</b><small>${d}</small></div></div>`;
+  sh.body.innerHTML = `<div class="callout small">ntfy.sh 從 2026/12/16 起<b>拒收從網頁送出的訊息</b>，所以對方用連結點餐會「送不出去」。用你自己的 Google 帳號架一個免費的轉送站就能解決，<b>只要設定一次</b>（約 3 分鐘）。點單在手機上就加密了，轉送站看不到內容。</div>
+    <div class="rlSteps">${step(1, '開啟 Apps Script', '按下面「開啟 script.google.com」，用你的 Google 帳號登入，按左上「新專案」')}${step(2, '貼上程式碼', '按「複製程式碼」，把編輯器裡原本的內容全部刪掉、貼上，按 💾 儲存')}${step(3, '部署', '右上「部署 → 新增部署作業」→ 齒輪選「網頁應用程式」→ 執行身分「我」、誰可以存取「<b>所有人</b>」→ 部署，照畫面授權（若出現「Google 尚未驗證這個應用程式」，按「進階 → 前往（不安全）」，這是你自己的程式）')}${step(4, '貼回網址', '複製「網頁應用程式」網址（https://script.google.com/macros/s/…/exec），貼到下面，按「測試並儲存」')}</div>
+    <div class="rlBtns"><button class="btn" data-a="open">🌐 開啟 script.google.com</button><button class="btn" data-a="copy">📋 複製程式碼</button></div>
+    <label class="small muted" style="display:block;margin:.8rem 0 .3rem">網頁應用程式網址</label><input id="rlU" class="inp" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(S.relay || '')}">
+    <div id="rlM" class="small" style="margin-top:.5rem;line-height:1.6">${S.relay ? '✅ 目前已設定，對方送出的點單會經過你的轉送站' : ''}</div>
+    ${S.relay ? '<button class="btn sm" data-a="clear" style="margin-top:.6rem">移除轉送網址</button>' : ''}`;
+  const msg = (t, bad) => { const e = $('#rlM', sh.body); e.textContent = t; e.style.color = bad ? 'var(--danger)' : ''; };
+  const go = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
+    if (a === 'x') { sh.close(); return; } if (a === 'open') { openUrl('https://script.google.com/home/projects/create'); return; }
+    if (a === 'copy') { await copyText(RELAY_GS); toast('已複製程式碼，貼到 Apps Script 編輯器'); return; }
+    if (a === 'clear') { if (!await ask('移除轉送網址？之後對方的點單會送不出去。', '移除', true)) return; S.relay = ''; saveS(); sh.close(); toast('已移除'); after && after(); return; }
+    if (a === 'save') { const u = $('#rlU', sh.body).value.trim().replace(/\/dev$/, '/exec'); if (!RELAY_RE.test(u)) { msg('網址格式不對：要是 https://script.google.com/macros/s/…/exec（部署後「網頁應用程式」那一欄）', true); return; }
+      b.disabled = true; msg('測試中…'); try { await relayTest(u); S.relay = u; saveS(); msg('✅ 測試成功，已儲存'); buzz([20, 40, 20]); setTimeout(() => { sh.close(); after && after(); }, 700); } catch (er) { msg('❌ ' + er.message, true); } finally { b.disabled = false; } } };
+  sh.body.addEventListener('click', go); sh.foot.addEventListener('click', go); }
+/* 讀取：把切段的訊息接回來、解密（ntfy 和自己的轉送站都讀，合在一起） */
+async function shPullAll(topic, kRaw, relay) { const [r, RL] = await Promise.all([shHttp(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}).catch(e => ({status: 0, text: '', e})), relayLines(relay, topic)]); if (!(r.status < 400 && r.status) && !RL.length) throw (r.e || new Error('讀取失敗（' + r.status + '）'));
+  const msgs = (r.text || '').split('\n').concat(RL).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
   const G = {}; msgs.forEach(m => { const [, kind, id, i, n, ...rest] = m.message.split('|'); const g = G[id] = G[id] || {kind, n: +n, parts: [], time: m.time}; g.parts[+i] = rest.join('|'); g.time = Math.max(g.time, m.time); });
   const out = []; for (const id of Object.keys(G)) { const g = G[id]; if (g.parts.filter(x => x != null).length !== g.n) continue; try { out.push({kind: g.kind, time: g.time * 1000, d: await shOpenObj(g.parts.join(''), kRaw)}); } catch (e) {} }
   return out.sort((a, b) => a.time - b.time); }
@@ -98,7 +143,7 @@ const webName = r => { const P = FP().find(x => x.id === r.place); return P ? P.
 const webLeft = r => { const mm = Math.max(0, Math.round((r.dl - Date.now()) / 6e4)); return `${mm >= 60 ? Math.floor(mm / 60) + ' 小時 ' : ''}${mm % 60} 分鐘`; };
 const webDay = r => { if (!r.date) return ''; const d = ymdDate(r.date); return `${d.getMonth() + 1}/${d.getDate()}（${MWD[d.getDay()]}）`; };
 /* 抓回傳：同一個人以最後一次送出的為準；截止 90 秒後送出的不算 */
-async function webPull(r) { const L = await shPullAll(r.t, shB64u.dec(r.k)); let n = 0;
+async function webPull(r) { const L = await shPullAll(r.t, shB64u.dec(r.k), r.relay); let n = 0;
   L.forEach(x => { if (x.kind === 'upd' && x.d.dl && !x.d.closed) r.dl = x.d.dl; });
   L.filter(x => x.kind === 'ord' && x.d && x.d.who).forEach(x => { if (x.time > r.dl + 90e3) return; const o = r.orders[x.d.who], ts = x.d.ts || x.time; if (!o || ts > (o.ts || 0)) { r.orders[x.d.who] = {items: x.d.items || [], note: x.d.note || '', ts, at: x.time}; n++; } });
   r.sync = Date.now(); saveMcfg(); return n; }
@@ -125,8 +170,10 @@ function webRecords() { let tab = webList().some(webOpen) || !webList().length ?
   sh.foot.onclick = e => { if (e.target.closest('[data-a="sync"]')) { buzz(10); sync(); } }; }
 
 /* ---------- 線上點餐：設定人員、截止時間 → 產生連結／QR → 即時收單 → 匯入這一餐 ---------- */
-function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P || !(P.menu || []).length) { toast('這一餐的店家還沒有菜單，先在地點加上菜單'); return; }
+async function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P || !(P.menu || []).length) { toast('這一餐的店家還沒有菜單，先在地點加上菜單'); return; }
   const r0 = webOf(m); if (r0 && !r0.end) { webOrderPanel(r0); return; }
+  if (!S.relay && !window.__noRelayAsk) { const a = await ask('還沒設定「點餐轉送網址」。\n\nntfy.sh 從 2026/12/16 起拒收網頁送出的訊息，沒有轉送站的話，大家打開連結點完餐會「送不出去」，只能用「複製點單」貼 LINE 給你。\n\n設定一次就好（約 3 分鐘）。', '現在設定', false, '先不用');
+    if (a) { relaySetup(() => { if (S.relay) webOrderStart(m); }); return; } }
   const ppl = new Set((m.items || []).map(x => x.who).filter(id => DB.mcfg.people.some(u => u.id === id))); if (!ppl.size) DB.mcfg.people.forEach(u => ppl.add(u.id));
   const now = new Date(); let at = m.at && m.at > Date.now() ? new Date(m.at) : null, dl = new Date(now.getTime() + 60 * 6e4); dl.setMinutes(Math.ceil(dl.getMinutes() / 5) * 5, 0, 0);
   if (at && at - 30 * 6e4 > now.getTime() + 10 * 6e4) dl = new Date(at.getTime() - 30 * 6e4);   /* 有點餐時間：預設在點餐前 30 分鐘截止 */
@@ -149,9 +196,9 @@ function webOrderStart(m) { const P = FP().find(x => x.id === m.place); if (!P |
   sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(12); if (!ppl.size) { toast('至少選一個人'); return; } if (dl <= new Date()) { toast('截止時間已經過了'); return; } if (at && dl > at) { await alertBox('截止時間比點餐時間還晚。\n\n大家要在點餐之前送出，請把截止時間調到點餐時間之前。'); return; }
     if (at || m.at) mealSetAt(m, at || 'now');
     busy('產生點餐連結…'); try { const t = 'ddo' + shRandId(20), k = crypto.getRandomValues(new Uint8Array(16)), people = DB.mcfg.people.filter(u => ppl.has(u.id)).map(u => ({id: u.id, n: u.name, i: u.icon || '🙂'}));
-      const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), at: at ? at.getTime() : 0, title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m)};
+      const cfg = {menu: menuSnap(P), people, dl: dl.getTime(), at: at ? at.getTime() : 0, title: `${mType(m.type).name}・${P.name}`, date: mealDateOf(m), relay: S.relay || ''};
       await shPublish(t, 'cfg', cfg, k);
-      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), at: at ? at.getTime() : 0, ppl: [...ppl], orders: {}, made: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type};
+      const r = {id: 'w' + uid(), t, k: shB64u.enc(k), dl: dl.getTime(), at: at ? at.getTime() : 0, ppl: [...ppl], orders: {}, made: Date.now(), date: mealDateOf(m), mid: m.id, place: P.id, pname: P.name, type: m.type, relay: S.relay || ''};
       webList().unshift(r); m.webId = r.id; saveMcfg(); saveDays(); webBadge(); busy(false); sh.close(); webOrderPanel(r); }
     catch (er) { busy(false); await alertBox(`❌ 產生點餐連結失敗\n${er.message}\n\n點餐連結要經過網路轉送才能讓大家回傳。可以稍後再試；急的話可以先用「分享菜單」存成圖片，請大家用 LINE 回覆。`); } }; }
 const mealDateOf = m => { let d = ''; Object.keys(DB.days).forEach(k => { if ((DB.days[k] || []).includes(m)) d = k; }); return d; };
@@ -175,7 +222,7 @@ function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
   draw(); pull();
   if (!r.end) try { es = new EventSource(SH_NTFY + r.t + '/sse'); es.onopen = () => { live = true; if (!sh.closed) draw(); }; es.onmessage = () => { clearTimeout(es._t); es._t = setTimeout(pull, 600); }; es.onerror = () => { live = false; }; } catch (e) {}
   /* 即時通知（SSE）連不上時，每 20 秒自動拉一次，不用一直按重新整理 */
-  let pk = 0; const poll = setInterval(() => { if (sh.closed || r.end) { clearInterval(poll); return; } if (!live && ++pk % 2 === 0) pull(); }, 10e3);
+  let pk = 0; const poll = setInterval(() => { if (sh.closed || r.end) { clearInterval(poll); return; } if (r.relay || (!live && ++pk % 2 === 0)) pull(); }, 10e3);   /* 轉送站沒有即時通知，每 10 秒讀一次 */
   const tick = setInterval(() => { if (sh.closed) { clearInterval(tick); return; } draw(); }, 30e3);
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(r);
     if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐${r.at ? `（${whenTxt(r.at)} 點餐）` : ''}（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
