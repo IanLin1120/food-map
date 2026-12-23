@@ -39,18 +39,26 @@ final class Updater {
     static final String SOURCE = "https://ianlin1120.github.io/food-map/";
     private static volatile int sessionId = -1;
 
+    /* 同一時間只跑一個下載：重複按「下載並安裝」、App 回到前景又觸發一次時，不會再開新的下載
+       （以前會好幾個下載同時寫同一個檔案，進度條跳來跳去、速度被平分，檔案也可能壞掉） */
+    private static final java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile double lastPct = 0;
+
     static void start(final Context ctx, final String url) {
+        if (!busy.compareAndSet(false, true)) { report("download", lastPct, "busy"); return; }
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
                     if (url == null || !url.startsWith(SOURCE)) throw new Exception("不是日日帳本的下載位置");
-                    File f = new File(ctx.getCacheDir(), "update.apk");
-                    report("download", 0, null);
-                    download(url, f);
+                    File f = new File(ctx.getCacheDir(), "update.apk"), tmp = new File(ctx.getCacheDir(), "update.apk.part");
+                    lastPct = 0; report("download", 0, null);
+                    download(url, tmp);
+                    if (f.exists()) f.delete();
+                    if (!tmp.renameTo(f)) throw new Exception("無法儲存下載的檔案");
                     install(ctx, f);
                 } catch (Throwable t) {
                     report("error", 0, t.getMessage() == null ? t.toString() : t.getMessage());
-                }
+                } finally { busy.set(false); }
             }
         }).start();
     }
@@ -78,7 +86,7 @@ final class Updater {
                 os.write(buf, 0, n);
                 got += n;
                 long now = System.currentTimeMillis();
-                if (now - last > 400) { last = now; report("download", len > 0 ? (double) got / len : -1, null); }
+                if (now - last > 400) { last = now; lastPct = len > 0 ? (double) got / len : -1; report("download", lastPct, got + "/" + len); }
             }
             os.close();
             in.close();
