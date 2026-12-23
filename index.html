@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.3.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.3.2'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4690,7 +4690,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.3.1';
+const APP_VERSION = '4.3.2';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -13584,6 +13584,10 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
     if (/UNREGISTERED|INVALID_AUDIENCE|INVALID_CLIENT|DEVELOPER|ServiceDisabled/i.test(raw)) { e.raw = raw; return M('REG', 'Google 還不認得這個 App，要先登記一次'); }
     /* Google 只回一個 ERROR：套件名稱＋SHA-1 有登記，但那個專案的登入還沒設定好（品牌、目標對象），或專案已被刪除 */
     if (/^ERROR$/i.test(raw.trim())) { e.raw = raw; e.half = 1; return M('REG', 'Google 拒絕這次登入（ERROR）'); }
+    if (/invalid_client|unauthorized_client|deleted_client/i.test(raw)) { e.raw = raw; return M('REG', 'Google 不認得這個 App 的登入用戶端'); }
+    if (/^NOSECRET/.test(raw)) return M('NOSEC', '這版 App 還沒放入 Google 登入密鑰，請更新到最新版');
+    if (/^REAUTH/.test(raw)) return M('REAUTH', '登入已過期，請重新登入 Google');
+    if (/^NOBROWSER/.test(raw)) return M('NOBROWSER', '打不開瀏覽器，請確認手機有安裝瀏覽器');
     if (/^CANCEL/.test(raw)) return M('CANCEL', '已取消'); if (/^LOGIN$/.test(raw)) return M('LOGIN', '還沒登入 Google');
     if (/CONSENT|NeedPermission|BadAuthentication/i.test(raw)) return M('CONSENT', '需要重新允許存取，請按「立即備份」');
     if (/^NETWORK|Failed to fetch|NetworkError|Load failed/i.test(raw)) return M('NET', '網路連不上 Google'); if (/^TIMEOUT/.test(raw)) return M('NET', 'Google 沒有回應');
@@ -13710,8 +13714,8 @@ GDR.auto = async () => { const s = GDR.st; if (!s || !s.acct || s.auto === false
   try { await GDR.up(false); } catch (e) { s.fail = Date.now(); GDR.save(); GDR.soon(); console.info('自動備份', e.message); } };
 
 /* ---------- 登入、登出 ---------- */
-GDR.fail = e => { if (e.code === 'CANCEL') return toast('已取消'); if (e.code === 'REG' || e.code === 'API') return GDR.guide(e); if (e.code === 'NET') return toast('⚠️ 網路連不上 Google，等一下會自動再試', 4000); alertBox('⚠️ ' + e.message); };
-GDR.login = async () => { try { if (!GDR.can()) return toast(IS_APP ? '請先更新到最新版 App' : 'Google 備份要在 Android App 裡使用', 4000); const old = GDR.st.acct, o = await GDR.wait('pick', () => NB.gPick());
+GDR.fail = e => { if (e.code === 'CANCEL') return toast('已取消'); if (e.code === 'REAUTH') { GDR.draw(); return GDR.login(); } if (e.code === 'REG' || e.code === 'API') return GDR.guide(e); if (e.code === 'NET') return toast('⚠️ 網路連不上 Google，等一下會自動再試', 4000); alertBox('⚠️ ' + e.message); };
+GDR.login = async () => { try { if (!GDR.can()) return toast(IS_APP ? '請先更新到最新版 App' : 'Google 備份要在 Android App 裡使用', 4000); const old = GDR.st.acct; GDR.busy = 'login'; GDR.draw(); let o; try { o = await GDR.wait('pick', () => NB.gPick(), 600000); } finally { GDR.busy = ''; GDR.draw(); }
     if (o.acct !== old) Object.assign(GDR.st, {fid: '', bid: '', last: 0, err: '', im: {}, pk: {}, hp: {}, hday: '', used: []}); GDR.tk = null; GDR.busy = 'login'; GDR.draw(); try { await GDR.who(true); } finally { GDR.busy = ''; }
     GDR.st.auto = GDR.st.auto !== false; GDR.save(); GDR.draw(); await GDR.after(); }
   catch (e) { if (e.code !== 'CANCEL' && GDR.native() && !GDR.st.last) { NB.gOut(); GDR.st.acct = ''; GDR.save(); } GDR.draw(); GDR.fail(e); } };
@@ -13733,7 +13737,7 @@ GDR.how = () => new Promise(res => { let v = ''; const sh = sheet({title: '這�
   sh.body.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { buzz(10); v = b.dataset.v; sh.close(); } }; });
 /* Google 還不認得這個 App、或還沒啟用 Drive API：教學＋可以複製的值 */
 GDR.guide = e => { const I = GDR.info(), api = e.code === 'API', sh = sheet({title: api ? '先啟用 Google Drive API' : '先到 Google 登記一次', full: true}), cp = (n, v) => `<div class="gdxK"><small>${n}</small><b>${esc(v || '')}</b><button class="btn sm" data-cp="${esc(v || '')}">複製</button></div>`;
-  sh.body.innerHTML = `${e.half ? '<div class="gdxNote">Google 只回「ERROR」，通常是：日日帳本的套件名稱＋SHA-1 已經登記在某個專案（建立時會說「已在使用中」），但那個專案的登入沒設定好，或專案已被刪除。請到 Google Cloud「管理資源 → 待刪除的資源」找找看；找到就還原那個專案，在裡面啟用 Google Drive API、設定「品牌」和「目標對象」。</div>' : ''}<div class="small muted" style="margin-bottom:.6rem">只有第一次要做，做完就能登入。</div><ol class="invSteps">${api ? '<li>打開下面的連結，左上角選這個 App 用的專案</li><li>按「啟用」</li><li>等幾分鐘再回來登入</li>' : '<li>打開下面的連結（棋樂無窮的專案）</li><li>按「建立用戶端」，類型選 Android</li><li>填入下面的套件名稱和 SHA-1</li><li>建立後等 5～10 分鐘再回來登入</li>'}</ol>${api ? '' : cp('套件名稱', I.pkg || 'com.ian.foodmap') + cp('SHA-1 憑證指紋', I.sha1)}<button class="btn pri block" data-go style="margin-top:.8rem">打開 Google Cloud ↗</button><div class="small muted" style="margin-top:.8rem;overflow-wrap:anywhere">Google 的訊息：${esc(e.raw || e.message)}</div>`;
+  sh.body.innerHTML = `${e.half ? '<div class="gdxNote">Google 只回「ERROR」，通常是：日日帳本的套件名稱＋SHA-1 已經登記在某個專案（建立時會說「已在使用中」），但那個專案的登入沒設定好，或專案已被刪除。請到 Google Cloud「管理資源 → 待刪除的資源」找找看；找到就還原那個專案，在裡面啟用 Google Drive API、設定「品牌」和「目標對象」。</div>' : ''}<div class="small muted" style="margin-bottom:.6rem">只有第一次要做，做完就能登入。</div><ol class="invSteps">${api ? '<li>打開下面的連結，左上角選這個 App 用的專案</li><li>按「啟用」</li><li>等幾分鐘再回來登入</li>' : (I.web ? '<li>打開下面的連結（棋樂無窮的專案）</li><li>確認有一個類型是「電腦版應用程式」的用戶端，ID 跟下面一樣</li><li>它的密鑰要放在 GitHub Secrets 的 GOOGLE_DESKTOP_SECRET，再重新發布 App</li>' : '<li>打開下面的連結（棋樂無窮的專案）</li><li>按「建立用戶端」，類型選 Android</li><li>填入下面的套件名稱和 SHA-1</li><li>建立後等 5～10 分鐘再回來登入</li>')}</ol>${api ? '' : I.web ? cp('用戶端 ID', '538382545014-1vaoojisdq0fu54oaajnbch5ifijtot5.apps.googleusercontent.com') : cp('套件名稱', I.pkg || 'com.ian.foodmap') + cp('SHA-1 憑證指紋', I.sha1)}<button class="btn pri block" data-go style="margin-top:.8rem">打開 Google Cloud ↗</button><div class="small muted" style="margin-top:.8rem;overflow-wrap:anywhere">Google 的訊息：${esc(e.raw || e.message)}</div>`;
   sh.body.onclick = x => { const c = x.target.closest('[data-cp]'); if (c) { buzz(8); copyText(c.dataset.cp); } else if (x.target.closest('[data-go]')) openUrl(api ? 'https://console.cloud.google.com/apis/library/drive.googleapis.com?project=538382545014' : 'https://console.cloud.google.com/auth/clients?project=538382545014'); }; };
 /* 帳號那一列：換帳號、登出 */
 GDR.acct = () => { const s = GDR.st, sh = sheet({title: 'Google 帳號'}); sh.body.innerHTML = `<div class="gdxU" style="margin-bottom:.8rem"><span class="gdxA">${esc((s.nm || s.acct || 'G')[0]).toUpperCase()}</span><span class="gdxUt"><b>${esc(s.nm || s.acct)}</b><small>${esc(s.acct)}</small></span></div><div class="gdxB"><button class="btn" data-g="sw">換帳號</button><button class="btn danger" data-g="out">登出</button></div>`;
@@ -13743,14 +13747,14 @@ GDR.acct = () => { const s = GDR.st, sh = sheet({title: 'Google 帳號'}); sh.bo
 GDR.G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
 GDR.card = () => { const s = GDR.st || {}, B = GDR.busy;
   if (!GDR.can()) return `<div class="gdxC"><div class="gdxTop"><span class="gdxI">☁️</span><span class="gdxUt"><b>備份到 Google 雲端</b><small>${IS_APP ? '請先更新到最新版 App' : '要在 Android App 裡使用'}</small></span></div></div>`;
-  if (!s.acct) return `<div class="gdxC"><div class="gdxTop"><span class="gdxI">☁️</span><span class="gdxUt"><b>備份到 Google 雲端</b><small>換手機也能全部還原</small></span></div><button class="gdxL" data-gd="in" ${B ? 'disabled' : ''}>${GDR.G}<span>${B ? '登入中…' : '使用 Google 登入'}</span></button></div>`;
+  if (!s.acct || B === 'login') return `<div class="gdxC"><div class="gdxTop"><span class="gdxI">☁️</span><span class="gdxUt"><b>備份到 Google 雲端</b><small>${B === 'login' ? '在瀏覽器選帳號、按「允許」，完成後會自動回來' : '換手機也能全部還原'}</small></span></div>${B === 'login' ? '<button class="gdxL" data-gd="cancel"><span>取消登入</span></button>' : `<button class="gdxL" data-gd="in" ${B ? 'disabled' : ''}>${GDR.G}<span>使用 Google 登入</span></button>`}</div>`;
   const st = B === 'up' ? ['run', '備份中…', GDR.pt || ''] : B === 'down' ? ['run', '還原中…', GDR.pt || ''] : B === 'list' ? ['run', '讀取雲端…', ''] : s.err ? ['bad', s.err, s.last ? '上次成功 ' + GDR.ago(s.last) : ''] : s.last ? ['ok', s.dirty ? '已備份，有新資料待備份' : '已備份', GDR.ago(s.last) + (s.sz ? '・' + GDR.kb(s.sz) : '')] : ['bad', '還沒備份過', ''];
   return `<div class="gdxC"><button class="gdxU" data-gd="acct"><span class="gdxA">${esc((s.nm || s.acct || 'G')[0]).toUpperCase()}</span><span class="gdxUt"><b>${esc(s.nm || s.acct)}</b><small>${esc(s.acct)}</small></span><span class="chev">›</span></button>
     <div class="gdxS ${st[0]}"><span class="gdxSi">${st[0] === 'ok' ? '✓' : st[0] === 'run' ? '<i class="spin"></i>' : '!'}</span><b>${esc(st[1])}</b><span>${esc(st[2])}</span></div>
     <div class="gdxB"><button class="btn pri" data-gd="up" ${B ? 'disabled' : ''}>立即備份</button><button class="btn" data-gd="down" ${B ? 'disabled' : ''}>還原</button></div>
     <button class="gdxR" data-gd="auto" role="switch" aria-checked="${s.auto !== false}"><span class="gdxUt"><b>自動備份</b><small>有新資料時，至少隔 10 分鐘存一次</small></span><span class="sw2 ${s.auto === false ? '' : 'on'}"></span></button></div>`; };
 GDR.draw = () => { $$('.gdBox').forEach(b => { b.innerHTML = GDR.card(); }); };
-GDR.act = async k => { if (!GDR.st) return; if (k === 'in') return GDR.login(); if (k === 'acct') return GDR.acct(); if (k === 'auto') { GDR.st.auto = GDR.st.auto === false; GDR.save(); GDR.draw(); GDR.soon(); return; } if (GDR.busy) return;
+GDR.act = async k => { if (!GDR.st) return; if (k === 'cancel') { const f = GDR.W.pick; if (f) { delete GDR.W.pick; f({err: 'CANCEL'}); } return; } if (k === 'in') return GDR.login(); if (k === 'acct') return GDR.acct(); if (k === 'auto') { GDR.st.auto = GDR.st.auto === false; GDR.save(); GDR.draw(); GDR.soon(); return; } if (GDR.busy) return;
   if ((k === 'up' || k === 'down') && !GDR.st.acct) return GDR.login();
   try { if (k === 'up') { await GDR.up(true); toast('✅ 已備份到你的 Google 雲端硬碟', 3500); }
     else if (k === 'down') { GDR.busy = 'list'; GDR.draw(); let L; try { L = await GDR.list(true); } finally { GDR.busy = ''; GDR.draw(); } GDR.pick(L.filter(f => ['main', 'hist'].includes(f.appProperties.kind || 'main'))); } }
