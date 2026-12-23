@@ -1,0 +1,16 @@
+name: probe
+on: push
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          T=ddprobe$RANDOM$RANDOM
+          B=$(head -c 2600 /dev/urandom | base64 -w0 | tr '+/' '-_' | head -c 3500)
+          O='Origin: https://ianlin1120.github.io'
+          echo "== POST"; curl -s -D - -o /tmp/o -H "$O" -X POST --data "DD1|ord|abc|0|1|$B" https://ntfy.sh/$T | grep -i "^HTTP\|access-control\|ratelimit\|retry\|content-type"; head -c 400 /tmp/o; echo
+          echo "== POST small"; curl -s -D - -o /tmp/o -H "$O" -X POST --data "hello" https://ntfy.sh/$T | grep -i "^HTTP\|access-control"; head -c 300 /tmp/o; echo
+          echo "== OPTIONS"; curl -s -D - -o /dev/null -X OPTIONS -H "$O" -H 'Access-Control-Request-Method: POST' https://ntfy.sh/$T | grep -i "^HTTP\|access-control"
+          echo "== GET publish"; curl -s -D - -o /tmp/o -H "$O" "https://ntfy.sh/$T/publish?message=DD1%7Cord%7Cabd%7C0%7C1%7C$B" | grep -i "^HTTP\|access-control"; head -c 300 /tmp/o; echo
+          echo "== GET poll"; curl -s -D - -o /tmp/g -H "$O" "https://ntfy.sh/$T/json?poll=1&since=all" | grep -i "^HTTP\|access-control"; wc -l < /tmp/g; head -c 300 /tmp/g; echo
+          echo "== big 6000"; head -c 6000 /dev/urandom | base64 -w0 > /tmp/big; curl -s -o /tmp/o -w "%{http_code}\n" -H "$O" -X POST --data @/tmp/big https://ntfy.sh/$T; head -c 300 /tmp/o; echo
