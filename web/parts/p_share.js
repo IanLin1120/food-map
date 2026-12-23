@@ -20,8 +20,19 @@ async function shHttp(url, opt) { opt = opt || {}; let last = null;
           if (r.status && r.status !== 429) return r; last = new Error(r.status ? '轉送服務暫時忙碌（' + r.status + '）' : '手機連不上轉送服務 ntfy.sh（網路不通或被擋）'); } catch (e2) { last = e2; } } }
     await sleep(1500 * (k + 1)); }
   throw new Error(/Failed to fetch|NetworkError|Load failed/i.test(String(last && last.message)) ? '連不上轉送服務 ntfy.sh，請確認網路後再試' : String((last && last.message) || '連線失敗')); }
+/* 2026/12 起 ntfy.sh 拒收帶 Origin 的送出（網頁、WebView 的 fetch 都會帶）→ App 直接走手機原生連線（不帶 Origin）；
+   網頁版改用 GET /publish（no-cors，不帶 Origin）再讀回來確認 */
+async function shNative(method, url, body) { const id = 'h' + uid(); return new Promise((res, rej) => { const tm = setTimeout(() => { delete NBCB[id]; rej(new Error('連線逾時')); }, 25000); NBCB[id] = x => { clearTimeout(tm); res(x); }; NB.http(id, method, url, '{}', body || '', 25000); }); }
+async function shLanded(topic, body) { try { const r = await shHttp(SH_NTFY + topic + '/json?poll=1&since=5m', {cache: 'no-store'}); return r.status < 400 && r.text.split('\n').some(l => { try { return JSON.parse(l).message === body; } catch (e) { return false; } }); } catch (e) { return false; } }
+async function shPubPart(topic, body) { let last = null;
+  for (let k = 0; k < 3; k++) {
+    if (IS_APP && NB.http) { try { const r = await shNative('POST', SH_NTFY + topic, body); if (r.status && r.status < 400) return; last = new Error(r.status ? '轉送服務回應 ' + r.status : '手機連不上轉送服務 ntfy.sh'); } catch (e) { last = e; } }
+    try { await fetch(SH_NTFY + topic + '/publish?message=' + encodeURIComponent(body), {mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'}); } catch (e) { last = last || e; }
+    for (let w = 0; w < 3; w++) { await sleep(700 + w * 600); if (await shLanded(topic, body)) return; }
+    await sleep(1500 * (k + 1)); }
+  throw new Error(last && !/Failed to fetch|NetworkError|Load failed/i.test(last.message) ? '傳送失敗：' + last.message : '連不上轉送服務 ntfy.sh，請確認網路後再試'); }
 async function shPublish(topic, kind, obj, kRaw) { const s = await shSealObj(obj, kRaw), id = shRandId(6), N = Math.ceil(s.length / 3500);
-  for (let i = 0; i < N; i++) { if (i) await sleep(250); const r = await shHttp(SH_NTFY + topic, {method: 'POST', body: `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`}); if (r.status >= 400) throw new Error('傳送失敗（' + r.status + '）'); } }
+  for (let i = 0; i < N; i++) { if (i) await sleep(250); await shPubPart(topic, `DD1|${kind}|${id}|${i}|${N}|${s.slice(i * 3500, (i + 1) * 3500)}`); } }
 /* 讀取：把切段的訊息接回來、解密 */
 async function shPullAll(topic, kRaw) { const r = await shHttp(SH_NTFY + topic + '/json?poll=1&since=all', {cache: 'no-store'}); if (r.status >= 400) throw new Error('讀取失敗（' + r.status + '）');
   const msgs = (r.text).split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(x => x && x.event === 'message' && /^DD1\|/.test(x.message || ''));
