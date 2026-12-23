@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.3.3'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.3.4'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4690,7 +4690,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.3.3';
+const APP_VERSION = '4.3.4';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -12390,7 +12390,7 @@ function pLoginForm() {
       <div class="small muted" style="margin-top:.7rem">有開兩步驟驗證的帳號，按登入後會請你輸入驗證碼，並把這支手機設為信任裝置，之後不用再輸入。不確定資料中心的話，先選美國，登入失敗再換歐洲。</div>`;
     sh.body.onclick = e => { const t = e.target.closest('button'); if (!t) return; buzz(8); if (t.dataset.h) { host = t.dataset.h; $$('[data-h]', sh.body).forEach(b => b.classList.toggle('on', b === t)); } else if (t.dataset.a === 'keep') { keep = !keep; t.classList.toggle('on', keep); } };
     sh.foot.onclick = async () => { const em = $('#pcE', sh.body).value.trim(), pw = $('#pcP', sh.body).value; if (!em || !pw) { toast('請輸入帳號和密碼'); return; } busy('登入 pCloud…');
-      try { busy(false); const auth = await pDoLogin(host, em, pw, true); S.pc = {auth, host, email: em, keep, pw: keep ? pwEnc(pw) : ''}; saveS(); toast('✅ 已登入 pCloud'); done = true; sh.close(); res(true); if (curTab === 'AccC') renderAccCfg(); }
+      try { busy(false); const auth = await pDoLogin(host, em, pw, true); S.pc = {auth, host, email: em, keep, pw: keep ? pwEnc(pw) : ''}; saveS(); toast('✅ 已登入 pCloud'); done = true; sh.close(); res(true); if ($('#accCBody')) renderAccCfg(); }
       catch (err) { busy(false); toast(err.message + (/2321|location|資料中心/i.test(err.message) || err.code === 2321 ? '（請換另一個資料中心）' : ''), 5000); } }; });
 }
 /* pCloud 登入：優先用 App 內的 pCloud 官網登入（可以用 Google 登入、兩步驟驗證、彈出視窗都不擋），也可以改用帳號密碼 */
@@ -12403,7 +12403,7 @@ function pWebLogin() {
   return new Promise(res => { const tried = new Set(); let ok = false;
     window.__pcWeb = async r => { if (ok) return; if (r.cancel) { res(false); return; }
       for (const c of r.cands || []) { if (tried.has(c)) continue; tried.add(c);
-        for (const host of ['api.pcloud.com', 'eapi.pcloud.com']) { try { const j = await pApi('userinfo', {host, auth: c}); if (ok) return; ok = true; S.pc = Object.assign({}, S.pc || {}, {auth: c, host, email: j.email || '', web: 1}); saveS(); NB.pcWebClose(); buzz(40); toast('✅ 已登入 pCloud：' + (j.email || '')); res(true); if (curTab === 'AccC') renderAccCfg(); return; } catch (e) {} } } };
+        for (const host of ['api.pcloud.com', 'eapi.pcloud.com']) { try { const j = await pApi('userinfo', {host, auth: c}); if (ok) return; ok = true; S.pc = Object.assign({}, S.pc || {}, {auth: c, host, email: j.email || '', web: 1}); saveS(); NB.pcWebClose(); buzz(40); toast('✅ 已登入 pCloud：' + (j.email || '')); res(true); if ($('#accCBody')) renderAccCfg(); return; } catch (e) {} } } };
     NB.pcWeb(); });
 }
 /* 選雲端資料夾 */
@@ -12418,9 +12418,10 @@ async function pPickFolder() {
   sh.body.onclick = e => { const t = e.target.closest('button'); if (!t) return; buzz(8); if (t.dataset.up != null) { stack = stack.slice(0, +t.dataset.up + 1); draw(); } else if (t.dataset.id) { stack.push({id: +t.dataset.id, name: t.dataset.n}); draw(); } };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const cur = stack[stack.length - 1];
     if (b.dataset.a === 'mk') { const n = ((await askText('新資料夾名稱', '日日帳本備份')) || '').trim(); if (!n) return; try { const j = await pApi('createfolderifnotexists', {folderid: cur.id, name: n}); stack.push({id: j.metadata.folderid, name: n}); draw(); } catch (er) { toast(er.message); } return; }
-    S.pc = Object.assign(S.pc || {}, {folder: {id: cur.id, path: '/' + stack.slice(1).map(x => x.name).join('/')}}); saveS(); sh.close(); toast('✅ 之後會備份到 ' + S.pc.folder.path); if (curTab === 'AccC') renderAccCfg(); };
+    S.pc = Object.assign(S.pc || {}, {folder: {id: cur.id, path: '/' + stack.slice(1).map(x => x.name).join('/')}}); saveS(); sh.close(); toast('✅ 之後會備份到 ' + S.pc.folder.path); if ($('#accCBody')) renderAccCfg(); };
 }
-async function pFolder() { const f = (S.pc || {}).folder; if (f && f.id != null) return f.id; const j = await pApi('createfolderifnotexists', {path: '/' + GFOLDER}); return j.metadata.folderid; }
+const PFOLDER = '日日帳本備份';
+async function pFolder() { const f = (S.pc || {}).folder; if (f && f.id != null) return f.id; const j = await pApi('createfolderifnotexists', {path: '/' + PFOLDER}); return j.metadata.folderid; }
 async function pUpload(blob, name) {
   const fid = await pFolder(), fd = new FormData(); fd.append('file', blob, name); await pApi('uploadfile', {folderid: fid, filename: name, nopartial: 1}, fd);
   try { const L = await pList(fid); for (const f of L.slice(10)) await pApi('deletefile', {fileid: f.id}); } catch (e) {}
@@ -12437,7 +12438,7 @@ async function cloudUp(kind) {
   try { if (kind === 'g') return GDR.act('up'); if (!(S.pc || {}).auth && !await pLogin()) return;
     busy('打包資料和圖片…'); const blob = await makeBackupBlob(), name = backupName(); busy(`上傳到 ${kind === 'g' ? 'Google 雲端' : 'pCloud'}…（${(blob.size / 1048576).toFixed(1)} MB）`);
     if (kind === 'g') await gUpload(blob, name); else await pUpload(blob, name);
-    const k = kind === 'g' ? 'gd' : 'pc'; S[k] = Object.assign(S[k] || {}, {last: Date.now()}); saveS(); busy(false); buzz(40); toast(`✅ 已備份到 ${kind === 'g' ? 'Google 雲端' : 'pCloud'}：${name}`, 4500); if (curTab === 'AccC') renderAccCfg();
+    const k = kind === 'g' ? 'gd' : 'pc'; S[k] = Object.assign(S[k] || {}, {last: Date.now()}); saveS(); busy(false); buzz(40); toast(`✅ 已備份到 ${kind === 'g' ? 'Google 雲端' : 'pCloud'}：${name}`, 4500); if ($('#accCBody')) renderAccCfg();
   } catch (e) { busy(false); cloudErr(kind, e); }
 }
 async function cloudDown(kind) {

@@ -1,1 +1,1 @@
-{"app": "4.3.3", "apk": 40303, "apkName": "4.3.3", "minApk": "1.1.0", "notes": "日日帳本 v4.3.3；・設定頁整理：「備份與換機」（Google 雲端、pCloud、手機、QR 換機、找回收藏）整區移到最上面，移除重複的 Google 備份區塊"}
+{"app": "4.3.4", "apk": 40304, "apkName": "4.3.4", "minApk": "1.1.0", "notes": "日日帳本 v4.3.4；・修正 pCloud 上傳備份出現「GFOLDER is not defined」的問題；・修正 pCloud 登入、選資料夾後，設定頁的狀態沒有馬上更新"}
