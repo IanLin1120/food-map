@@ -2185,3 +2185,4 @@ body.amFullOn #accMList{display:none}
 .gdxH{margin:.9rem 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted)}
 .gdxK{display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;margin-top:.5rem;border-radius:8px;background:var(--surface-3)}
 .gdxK small{flex:none;color:var(--muted);font-size:.75rem;width:4.8rem}.gdxK b{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:.78rem;overflow-wrap:anywhere}
+.gdxNote{padding:.65rem .75rem;margin-bottom:.7rem;border-radius:8px;background:color-mix(in srgb,#d9822b 12%,var(--surface));color:var(--text);font-size:.84rem;line-height:1.55;overflow-wrap:anywhere}
