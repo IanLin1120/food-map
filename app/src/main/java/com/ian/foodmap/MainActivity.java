@@ -1109,15 +1109,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void gOut() { gac.out(); }
 
         @JavascriptInterface
-        public String gInfo() {
-            try { org.json.JSONObject o = new org.json.JSONObject(); o.put("pkg", getPackageName()); o.put("email", getSharedPreferences("g", MODE_PRIVATE).getString("acc", ""));
-                android.content.pm.Signature[] sg = getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES).signatures;
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1"); byte[] d = md.digest(sg[0].toByteArray()); StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < d.length; i++) { if (i > 0) sb.append(':'); sb.append(String.format("%02X", d[i])); } o.put("sha1", sb.toString()); return o.toString();
-            } catch (Exception e) { return "{}"; }
-        }
-
-        @JavascriptInterface
         public String version() {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
         }
