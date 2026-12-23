@@ -315,10 +315,16 @@ async function saveFile(name, blob) {
 /* 備份內容：收藏地點、菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、所有分類與設定、所有圖片；
    自己輸入的 Google Maps／AI 金鑰也一起備份（傳給別人時可以不帶）。只有雲端登入狀態和記帳密碼不備份（綁在這支手機）。 */
 const BACKUP_WHAT = '收藏地點與菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、分類、所有設定、API 金鑰和所有圖片';
+const BACKUP_LS = ['fm.style', 'fm.cqLim'];
 async function makeBackupBlob(opt = {}) {
   const Sx = Object.assign({}, S); delete Sx.gkey; delete Sx.aikey; delete Sx.pc; delete Sx.gd;
   const apik = opt.noKeys ? null : {gkey: S.gkey || '', aikey: S.aikey || ''}, cs = await IDB.get('kv', 'cats_shop').catch(() => null);
   const parts = [`{"app":"shiguang-foodmap","v":1,"t":${Date.now()},"S":${JSON.stringify(Sx)},"cats":${JSON.stringify(DB.side.food.cats)},"shared1":1,"bills":${JSON.stringify(DB.bills || {})},"scfg":${JSON.stringify(DB.scfg || null)},"invs":${JSON.stringify(DB.invs || {})},"lists":${JSON.stringify(DB.lists || {})},"acc":${JSON.stringify(DB.acc || null)},"rcats":${JSON.stringify(DB.rcats)},"places":${JSON.stringify(DB.side.food.places)},"recipes":${JSON.stringify(DB.recipes)},"mcfg":${JSON.stringify(DB.mcfg || null)},"days":${JSON.stringify(DB.days || {})},"keys":${JSON.stringify(apik)},"cats_shop":${JSON.stringify(cs || null)},"imgs":{`];
+  /* 以後新增的資料種類也自動帶上（只排除雲端登入狀態 gd 和說明圖快取）；少數放在 localStorage 的個人設定也一起帶 */
+  const KNOWN = ['S', 'cats', 'shared1', 'bills', 'scfg', 'invs', 'lists', 'acc', 'rcats', 'mcfg', 'days', 'cats_shop', 'gd', 'guideImg'], kvx = {};
+  for (const k of await IDB.keys('kv').catch(() => [])) if (!KNOWN.includes(k)) kvx[k] = await IDB.get('kv', k);
+  const ls = {}; for (const k of BACKUP_LS) { const v = lsGet(k, null); if (v != null) ls[k] = v; }
+  parts[0] = parts[0].replace(/"imgs":\{$/, `"kvx":${JSON.stringify(kvx)},"ls":${JSON.stringify(ls)},"imgs":{`);
   const keys = await IDB.keys('imgs'); let n = 0; for (const k of keys) { const r = await IDB.get('imgs', k); if (!r) continue; parts.push((n++ ? ',' : '') + JSON.stringify(k) + ':' + JSON.stringify({type: r.type, w: r.w, h: r.h, d: await blobB64(new Blob([r.buf]))})); }
   parts.push('}}'); return new Blob(parts, {type: 'application/json'});
 }
@@ -328,10 +334,21 @@ async function exportBackup() {
     const p = await saveFile(nm, blob); busy(false); toast(IS_APP ? '已匯出到「下載」資料夾：' + p : '已下載備份檔 ' + nm, 4000);
   } catch (e) { busy(false); toast('❌ 匯出失敗：' + e.message, 4000); }
 }
+/* 記帳資料最重要：還原前先把手機目前的資料另存到「下載」資料夾，還原失敗或選錯檔可以用「從手機還原」救回來（空手機不用存） */
+async function backupBeforeRestore() {
+  if (typeof GDR !== 'undefined' && await GDR.fresh()) return '';
+  const d = new Date(), p = n => String(n).padStart(2, '0'), nm = `日日帳本_還原前自動備份_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  busy('先把手機目前的資料另存一份…');
+  try { await saveFile(nm, await makeBackupBlob()); busy('還原中…'); return nm; }
+  catch (e) { busy(false); if (!await ask(`還原前另存目前資料失敗（${e.message}）。\n不另存就繼續還原，目前手機上的資料會被取代、無法救回。確定要繼續？`, '仍要還原', true)) throw new Error('已取消'); busy('還原中…'); return ''; }
+}
 /* 用備份取代目前的資料（本機匯入、雲端還原共用） */
 async function applyBackup(j, keepCloud) {
   if (!/^shiguang/.test(j.app || '') || !Array.isArray(j.places)) throw new Error('這不是日日帳本的備份檔');
+  if (keepCloud !== 'nosafe') await backupBeforeRestore();
   for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s);
+  for (const k in j.kvx || {}) if (k !== 'gd' && k !== 'guideImg') await IDB.put('kv', k, j.kvx[k]);
+  for (const k in j.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, j.ls[k]);
   const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
   for (const k in j.imgs || {}) { const r = j.imgs[k]; await IDB.put('imgs', k, {buf: b64buf(r.d), type: r.type || 'image/jpeg', w: r.w, h: r.h}); }
   for (const p of j.places) await IDB.put('places', p.id, p); for (const r of j.recipes || []) await IDB.put('recipes', r.id, r);
@@ -343,7 +360,7 @@ function importBackup() { const f = $('#jsonPick'); f.value = ''; f.onchange = a
     if (rescueOn()) { placeRescue(j); return; }
     if (!await ask(`備份檔內有 ${j.places.length} 間收藏、${(j.recipes || []).length} 道食譜${j.acc ? '、' + (j.acc.recs || []).length + ' 筆記帳' : ''}。\n匯入後會「取代」目前這台裝置上的所有資料，確定嗎？`, '匯入並取代', true)) return; busy('匯入中…');
     await applyBackup(j); location.reload();
-  } catch (e) { busy(false); toast('❌ 匯入失敗：' + (e instanceof SyntaxError ? '檔案格式不正確' : e.message), 4500); } }; f.click(); }
+  } catch (e) { busy(false); toast(/已取消/.test(e.message) ? '已取消' : '❌ 匯入失敗：' + (e instanceof SyntaxError ? '檔案格式不正確' : e.message), 4500); } }; f.click(); }
 
 
 /* ============================================================

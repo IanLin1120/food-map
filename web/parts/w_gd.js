@@ -57,7 +57,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
   /* 文字資料：kv 的每一項＋收藏地點＋食譜；S 裡的登入狀態不放 */
   async text(imgs, packs) { const kv = {}; for (const k of await IDB.keys('kv')) { if (GDR.skip(k)) continue; let v = await IDB.get('kv', k); if (k === 'S' && v) { v = Object.assign({}, v); delete v.pc; delete v.gd; } kv[k] = await GDR.enc(v); }
     const places = await GDR.enc(await IDB.all('places')), recipes = await GDR.enc(await IDB.all('recipes')), acc = await IDB.get('kv', 'acc');
-    return {app: GDR.APP, fmt: 1, v: APP_VER, t: Date.now(), dev: GDR.st.dev, nm: GDR.dev(), n: GDR.num(acc, Object.keys(imgs).length), kv, places, recipes, imgs, packs}; },
+    return {app: GDR.APP, fmt: 1, v: APP_VER, t: Date.now(), dev: GDR.st.dev, nm: GDR.dev(), n: GDR.num(acc, Object.keys(imgs).length), kv, places, recipes, imgs, packs, ls: (() => { const o = {}; for (const k of BACKUP_LS) { const v = lsGet(k, null); if (v != null) o[k] = v; } return o; })()}; },
   /* ---------- 上傳 ---------- */
   async upFile(id, meta, blob, mime, ui) {
     const r = await GDR.call(id ? 'PATCH' : 'POST', `/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=resumable&fields=id`, {h: {'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(blob.size)}, b: JSON.stringify(meta)}, ui), loc = r.headers.get('Location');
@@ -97,7 +97,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
       for (const [k, x] of P[p]) { if (x.o + x.l > buf.byteLength) throw new Error('圖片檔不完整，請改選別的備份'); imgs[k] = {buf: buf.slice(x.o, x.o + x.l), type: x.t || 'image/jpeg', w: x.w, h: x.h}; } }
     const kv = {}; for (const k of Object.keys(j.kv)) if (!GDR.skip(k)) kv[k] = GDR.dcd(j.kv[k]); const n = GDR.num(kv.acc, Object.keys(imgs).length);
     if (j.n && (n.recs !== j.n.recs || Math.abs(n.amt - j.n.amt) > 0.005 || n.img !== j.n.img)) throw new Error('備份內容對不起來（筆數或金額不一致），沒有還原');
-    return {kv, places: GDR.dcd(j.places || []), recipes: GDR.dcd(j.recipes || []), imgs, n, t: j.t}; },
+    return {kv, places: GDR.dcd(j.places || []), recipes: GDR.dcd(j.recipes || []), imgs, n, t: j.t, ls: j.ls || {}}; },
   /* ---------- 合併：同一筆（同一個 id、同一張發票號碼）只留一份，兩邊獨有的都留著；兩邊都有的以這支手機為準 ---------- */
   /* 同一筆的判斷：一般用 id（發票用號碼）；異動紀錄用「時間＋動作＋哪一筆」；商家用名稱 */
   KEYF: {'acc.log': x => 'L' + x.t + '|' + x.k + '|' + x.id + '|' + (x.s || ''), 'acc.payees': x => x.name != null ? 'm' + x.name : x.n != null ? 'm' + x.n : null},
@@ -117,6 +117,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
   placeKey: p => p.gid ? 'g' + p.gid : 'n' + String(p.name || '').trim() + '@' + (+p.lat || 0).toFixed(4) + ',' + (+p.lng || 0).toFixed(4),
   /* ---------- 寫入 ---------- */
   async apply(D, mode) { const old = (await IDB.keys('kv')).filter(k => !GDR.skip(k)); await sleep(200);
+    if (mode === 'all') for (const k in D.ls || {}) if (BACKUP_LS.includes(k)) lsSet(k, D.ls[k]);
     if (mode === 'all') { for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s); for (const k of old) if (!(k in D.kv)) await IDB.del('kv', k);
       for (const k of Object.keys(D.kv)) { let v = D.kv[k]; if (k === 'S') v = Object.assign({}, S_DEF, v || {}, {pc: S.pc, onboard: true}); await IDB.put('kv', k, v); }
       for (const p of D.places) await IDB.put('places', p.id, p); for (const r of D.recipes) await IDB.put('recipes', r.id, r); for (const k of Object.keys(D.imgs)) await IDB.put('imgs', k, D.imgs[k]); }
