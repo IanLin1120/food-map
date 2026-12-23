@@ -39,9 +39,8 @@ import java.util.ArrayList;
 /** 日日帳本：把 assets/index.html 以 https://app.local/ 載入 WebView，並提供少量原生功能（震動、導航、選圖／拍照、定位、存檔）。 */
 public class MainActivity extends Activity {
     static final String HOST = "app.local";
-    static final int REQ_NOTIF = 17, REQ_FILE = 11, REQ_GEO = 12, REQ_LOC = 13, REQ_CAM = 14, REQ_GACC = 15, REQ_GCONSENT = 16, REQ_GUARD = 18;
-    static final String GSCOPE = "oauth2:https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.email";
-    String gPendId = null;
+    static final int REQ_NOTIF = 17, REQ_FILE = 11, REQ_GEO = 12, REQ_LOC = 13, REQ_CAM = 14, REQ_GUARD = 18;
+    GAcct gac;
     android.webkit.PermissionRequest camReq;
     static MainActivity cur;
     WebView web;
@@ -94,6 +93,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        gac = new GAcct(this, new GAcct.Sink() { public void on(final String j) { runOnUiThread(new Runnable() { public void run() { if (web != null) web.evaluateJavascript("window.GDR&&GDR.nat(" + j.replace("\u2028", " ").replace("\u2029", " ") + ")", null); } }); } });
         web.addJavascriptInterface(new Bridge(), "NB");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
@@ -370,33 +370,13 @@ public class MainActivity extends Activity {
 
 
     /* ---------- pCloud 網頁登入：App 內打開 pCloud 官網，自己登入（支援兩步驟驗證、彈出視窗），登入後取出登入權杖 ---------- */
-    android.widget.FrameLayout pcBox; WebView pcWebV, pcPop; android.os.Handler pcH = new android.os.Handler(android.os.Looper.getMainLooper()); Runnable pcPoll; boolean pcDone; String pcKind = "pc"; File gdUp; boolean gdDesk, gdAuto;
+    android.widget.FrameLayout pcBox; WebView pcWebV, pcPop; android.os.Handler pcH = new android.os.Handler(android.os.Looper.getMainLooper()); Runnable pcPoll; boolean pcDone; String pcKind = "pc";
     void closePcWeb() {
         if (pcBox == null) return; pcH.removeCallbacksAndMessages(null);
         try { ((ViewGroup) pcBox.getParent()).removeView(pcBox); if (pcWebV != null) pcWebV.destroy(); if (pcPop != null) pcPop.destroy(); } catch (Throwable t) { }
         pcBox = null; pcWebV = null; pcPop = null;
     }
     void pcSend(String json) { final String fn = "window.__" + pcKind + "Web", js = fn + "&&" + fn + "(" + json + ")"; runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } }); }
-    /* Google 雲端硬碟網頁版：下載的備份檔帶著網頁的登入 cookie 抓下來，交給日日帳本還原 */
-    void gdDownload(final String url0, final String ua) {
-        pcSend("{\"dl\":\"start\"}");
-        new Thread(new Runnable() { public void run() {
-            try {
-                String url = url0; java.net.HttpURLConnection c = null;
-                for (int i = 0; i < 8; i++) {
-                    c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(); c.setInstanceFollowRedirects(false);
-                    String ck = android.webkit.CookieManager.getInstance().getCookie(url); if (ck != null) c.setRequestProperty("Cookie", ck);
-                    if (ua != null) c.setRequestProperty("User-Agent", ua); c.setConnectTimeout(20000); c.setReadTimeout(60000);
-                    int code = c.getResponseCode(); if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) { url = new java.net.URL(new java.net.URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
-                    break;
-                }
-                if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-                java.io.InputStream in = c.getInputStream(); FileOutputStream o = new FileOutputStream(xferFile("gd_in.json")); byte[] b = new byte[65536]; int n; long t = 0;
-                while ((n = in.read(b)) > 0) { o.write(b, 0, n); t += n; } o.close(); in.close();
-                pcSend("{\"dl\":\"ok\",\"size\":" + t + "}");
-            } catch (Exception e) { pcSend("{\"dl\":\"err\",\"msg\":" + org.json.JSONObject.quote(String.valueOf(e.getMessage())) + "}"); }
-        } }).start();
-    }
     WebView pcMakeWeb() {
         WebView w = new WebView(this); WebSettings ws = w.getSettings();
         ws.setJavaScriptEnabled(true); ws.setDomStorageEnabled(true); ws.setDatabaseEnabled(true); ws.setSupportMultipleWindows(true); ws.setJavaScriptCanOpenWindowsAutomatically(true);
@@ -411,17 +391,11 @@ public class MainActivity extends Activity {
                 ((WebView.WebViewTransport) msg.obj).setWebView(pcPop); msg.sendToTarget(); return true;
             }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
-                /* 網頁要選檔案上傳時，直接交出剛打包好的備份檔，不用自己去找 */
-                if ("gd".equals(pcKind) && gdUp != null && gdUp.exists()) { cb.onReceiveValue(new Uri[]{Uri.fromFile(gdUp)}); pcSend("{\"picked\":1}"); }
-                else cb.onReceiveValue(null);
+                cb.onReceiveValue(null);
                 return true;
             }
             @Override public void onCloseWindow(WebView w2) { if (w2 == pcPop) { try { pcBox.removeView(pcPop); pcPop.destroy(); } catch (Throwable t) { } pcPop = null; } }
         });
-        w.setDownloadListener(new android.webkit.DownloadListener() { public void onDownloadStart(String url, String ua, String cd, String mime, long len) {
-            if (!"gd".equals(pcKind)) return;
-            if (url.startsWith("http")) gdDownload(url, ua); else pcSend("{\"dl\":\"err\",\"msg\":\"這種下載方式不支援\"}");
-        } });
         return w;
     }
     void openPcWeb() { openWebBox("pc", "https://my.pcloud.com/#page=login", "請登入 pCloud，登入完成會自動回到日日帳本"); }
@@ -436,7 +410,6 @@ public class MainActivity extends Activity {
         final android.widget.TextView tip = new android.widget.TextView(this); tip.setText(tipText); tip.setTextSize(13); tip.setTextColor(Color.parseColor("#5b4a3a")); tip.setPadding(pd, 0, 0, 0);
         bar.addView(close, new android.widget.LinearLayout.LayoutParams((int) (90 * dp), (int) (42 * dp))); bar.addView(tip, new android.widget.LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         pcWebV = pcMakeWeb();
-        if ("gd".equals(kind) && gdDesk) { WebSettings ds = pcWebV.getSettings(); ds.setUserAgentString(GD_DESK_UA); ds.setUseWideViewPort(true); ds.setLoadWithOverviewMode(true); ds.setBuiltInZoomControls(true); ds.setDisplayZoomControls(false); }
         col.addView(bar, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(pcWebV, new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         pcBox.addView(col, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -459,74 +432,6 @@ public class MainActivity extends Activity {
             }); else pcH.postDelayed(pcPoll, 1200);
         } };
         pcWebV.loadUrl(startUrl); if ("pc".equals(kind)) pcH.postDelayed(pcPoll, 1500);
-        if ("gd".equals(kind) && gdAuto) pcH.postDelayed(gdPoll, 1500);
-    }
-    /* ---------- Google 雲端硬碟：在網頁登入後，用網頁的登入狀態直接呼叫雲端硬碟（自動建資料夾、上傳） ---------- */
-    static final String GD_DESK_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
-    final Runnable gdPoll = new Runnable() { public void run() {
-        if (pcBox == null || pcDone || !"gd".equals(pcKind) || pcWebV == null) return;
-        String u = pcWebV.getUrl();
-        if (gdLogged() && u != null && u.contains("drive.google.com")) { pcDone = true; gdFindKeys(); return; }
-        pcH.postDelayed(gdPoll, 1200);
-    } };
-    java.util.Map<String, String> gdCookies(String url) {
-        java.util.Map<String, String> m = new java.util.HashMap<String, String>(); String ck = android.webkit.CookieManager.getInstance().getCookie(url); if (ck == null) return m;
-        for (String kv : ck.split(";")) { String[] p = kv.trim().split("=", 2); if (p.length == 2) m.put(p[0], p[1]); } return m;
-    }
-    boolean gdLogged() { java.util.Map<String, String> m = gdCookies("https://drive.google.com"); return m.containsKey("SAPISID") || m.containsKey("__Secure-3PAPISID"); }
-    static String sha1(String t) { try { byte[] d = java.security.MessageDigest.getInstance("SHA-1").digest(t.getBytes("UTF-8")); StringBuilder b = new StringBuilder(); for (byte x : d) b.append(String.format("%02x", x)); return b.toString(); } catch (Exception e) { return ""; } }
-    String gdAuth() {
-        java.util.Map<String, String> m = gdCookies("https://drive.google.com"); long ts = System.currentTimeMillis() / 1000; String o = "https://drive.google.com"; StringBuilder a = new StringBuilder();
-        String[][] k = {{"SAPISID", "SAPISIDHASH"}, {"__Secure-1PAPISID", "SAPISID1PHASH"}, {"__Secure-3PAPISID", "SAPISID3PHASH"}};
-        for (String[] x : k) { String v = m.get(x[0]); if (v == null) continue; if (a.length() > 0) a.append(' '); a.append(x[1]).append(' ').append(ts).append('_').append(sha1(ts + " " + v + " " + o)); }
-        return a.toString();
-    }
-    /* 雲端硬碟網頁裡帶的 API 金鑰：先從畫面找，找不到再用電腦版網頁抓 */
-    void gdFindKeys() {
-        final String js = "(function(){var m=(document.documentElement.innerHTML.match(/AIza[0-9A-Za-z_\\-]{35}/g)||[]);return JSON.stringify(m.filter(function(x,i){return m.indexOf(x)===i}).slice(0,8));})()";
-        if (pcWebV == null) return;
-        pcWebV.evaluateJavascript(js, new ValueCallback<String>() { public void onReceiveValue(final String v) {
-            new Thread(new Runnable() { public void run() {
-                java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<String>();
-                try { org.json.JSONArray a = new org.json.JSONArray(new org.json.JSONTokener(v).nextValue().toString()); for (int i = 0; i < a.length(); i++) keys.add(a.getString(i)); } catch (Exception e) { }
-                try {
-                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://drive.google.com/drive/my-drive").openConnection();
-                    String ck = android.webkit.CookieManager.getInstance().getCookie("https://drive.google.com"); if (ck != null) c.setRequestProperty("Cookie", ck);
-                    c.setRequestProperty("User-Agent", GD_DESK_UA); c.setConnectTimeout(15000); c.setReadTimeout(20000);
-                    java.io.InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = in.read(b)) > 0 && bo.size() < 6000000) bo.write(b, 0, n); in.close();
-                    java.util.regex.Matcher mt = java.util.regex.Pattern.compile("AIza[0-9A-Za-z_\\-]{35}").matcher(bo.toString("UTF-8")); while (mt.find() && keys.size() < 12) keys.add(mt.group());
-                } catch (Exception e) { }
-                pcSend("{\"login\":1,\"keys\":" + new org.json.JSONArray(keys).toString() + "}");
-            } }).start();
-        } });
-    }
-    void gdCallRun(final String id, final String method, final String url, final String ctype, final String body, final String upFile, final String outFile) {
-        new Thread(new Runnable() { public void run() {
-            org.json.JSONObject r = new org.json.JSONObject();
-            try {
-                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection(); c.setRequestMethod(method);
-                String ck = android.webkit.CookieManager.getInstance().getCookie(url); if (ck == null || ck.isEmpty()) ck = android.webkit.CookieManager.getInstance().getCookie("https://drive.google.com");
-                if (ck != null) c.setRequestProperty("Cookie", ck);
-                c.setRequestProperty("Authorization", gdAuth()); c.setRequestProperty("X-Origin", "https://drive.google.com"); c.setRequestProperty("Origin", "https://drive.google.com");
-                c.setRequestProperty("Referer", "https://drive.google.com/"); c.setRequestProperty("X-Goog-AuthUser", "0"); c.setRequestProperty("User-Agent", GD_DESK_UA);
-                c.setConnectTimeout(20000); c.setReadTimeout(120000);
-                if (upFile != null && !upFile.isEmpty()) {
-                    String bd = "ddbk" + System.currentTimeMillis(); File f = xferFile(upFile);
-                    byte[] head = ("--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + body + "\r\n--" + bd + "\r\nContent-Type: application/json\r\n\r\n").getBytes("UTF-8"), tail = ("\r\n--" + bd + "--\r\n").getBytes("UTF-8");
-                    c.setDoOutput(true); c.setRequestProperty("Content-Type", "multipart/related; boundary=" + bd); c.setFixedLengthStreamingMode(head.length + f.length() + tail.length);
-                    java.io.OutputStream o = c.getOutputStream(); o.write(head); java.io.FileInputStream fi = new java.io.FileInputStream(f); byte[] b = new byte[65536]; int n; while ((n = fi.read(b)) > 0) o.write(b, 0, n); fi.close(); o.write(tail); o.close();
-                } else if (body != null && !body.isEmpty()) { c.setDoOutput(true); c.setRequestProperty("Content-Type", ctype == null || ctype.isEmpty() ? "application/json; charset=UTF-8" : ctype); java.io.OutputStream o = c.getOutputStream(); o.write(body.getBytes("UTF-8")); o.close(); }
-                int code = c.getResponseCode(); r.put("status", code);
-                java.io.InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
-                if (in != null) {
-                    if (outFile != null && !outFile.isEmpty() && code < 400) { FileOutputStream o = new FileOutputStream(xferFile(outFile)); byte[] b = new byte[65536]; int n; long t = 0; while ((n = in.read(b)) > 0) { o.write(b, 0, n); t += n; } o.close(); r.put("size", t); }
-                    else { java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; int n; while ((n = in.read(b)) > 0 && bo.size() < 2000000) bo.write(b, 0, n); r.put("body", bo.toString("UTF-8")); }
-                    in.close();
-                }
-            } catch (Exception e) { try { r.put("status", 0); r.put("body", String.valueOf(e.getMessage())); } catch (Exception e2) { } }
-            final String js = "window.__gdApi&&window.__gdApi(" + org.json.JSONObject.quote(id) + "," + r.toString() + ")";
-            runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
-        } }).start();
     }
 
     /* ---------- 快速換機：用同一個 Wi-Fi，在手機上開一個小伺服器把備份檔傳給另一支手機 ---------- */
@@ -858,46 +763,9 @@ public class MainActivity extends Activity {
     }
 
 
-    /* ---------- Google 帳戶（雲端備份用）：系統的帳戶選擇器＋AccountManager 取得 Drive 權杖 ---------- */
-    void gReply(String id, String token, String err) {
-        try { org.json.JSONObject o = new org.json.JSONObject(); if (token != null) o.put("token", token); if (err != null) o.put("err", err);
-            o.put("email", getSharedPreferences("g", MODE_PRIVATE).getString("acc", ""));
-            final String js = "window.__gtok&&window.__gtok(" + org.json.JSONObject.quote(id) + "," + o.toString() + ")";
-            runOnUiThread(new Runnable() { public void run() { web.evaluateJavascript(js, null); } });
-        } catch (Exception e) { }
-    }
-    android.accounts.Account gAccount() {
-        String n = getSharedPreferences("g", MODE_PRIVATE).getString("acc", "");
-        if (n.isEmpty()) return null;
-        return new android.accounts.Account(n, "com.google");
-    }
-    void gFetch(final String id, final boolean allowUi) {
-        final android.accounts.Account a = gAccount(); if (a == null) { gReply(id, null, "尚未選擇 Google 帳戶"); return; }
-        gPendId = id;
-        android.accounts.AccountManager.get(this).getAuthToken(a, GSCOPE, null, false, new android.accounts.AccountManagerCallback<Bundle>() {
-            public void run(android.accounts.AccountManagerFuture<Bundle> f) {
-                try {
-                    Bundle b = f.getResult();
-                    Intent need = (Intent) b.get(android.accounts.AccountManager.KEY_INTENT);
-                    if (need != null) { if (allowUi) { need.setFlags(need.getFlags() & ~Intent.FLAG_ACTIVITY_NEW_TASK); startActivityForResult(need, REQ_GCONSENT); } else gReply(id, null, "需要授權"); return; }
-                    String t = b.getString(android.accounts.AccountManager.KEY_AUTHTOKEN);
-                    if (t != null) gReply(id, t, null); else gReply(id, null, "沒有拿到授權");
-                } catch (android.accounts.OperationCanceledException e) { gReply(id, null, "已取消");
-                } catch (Exception e) { String m = e.getClass().getSimpleName() + "：" + e.getMessage(); gReply(id, null, "GERR:" + m); }
-            }
-        }, null);
-    }
-
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
-        if (req == REQ_GACC) {
-            if (res == RESULT_OK && data != null && data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME) != null) {
-                getSharedPreferences("g", MODE_PRIVATE).edit().putString("acc", data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME)).apply();
-                gFetch(gPendId == null ? "signin" : gPendId, true);
-            } else gReply(gPendId == null ? "signin" : gPendId, null, "已取消");
-            return;
-        }
-        if (req == REQ_GCONSENT) { gFetch(gPendId == null ? "signin" : gPendId, false); return; }
+        if (gac != null && gac.result(req, res, data)) return;
         if (req == REQ_GUARD) { emit("guard", "{\"on\":" + Guard.on(this) + "}"); return; }
         if (req != REQ_FILE) { super.onActivityResult(req, res, data); return; }
         ValueCallback<Uri[]> cb = fileCb;
@@ -1161,21 +1029,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void invWeb(final String url) { runOnUiThread(new Runnable() { public void run() { openInvWeb(url); } }); }
 
-        @JavascriptInterface
-        public void gSignIn(final String id) { runOnUiThread(new Runnable() { public void run() {
-            gPendId = id;
-            try { Intent i = android.accounts.AccountManager.newChooseAccountIntent(gAccount(), null, new String[]{"com.google"}, null, null, null, null); startActivityForResult(i, REQ_GACC); }
-            catch (Exception e) { gReply(id, null, String.valueOf(e.getMessage())); } } }); }
-
-        @JavascriptInterface
-        public void gToken(final String id) { runOnUiThread(new Runnable() { public void run() { if (gAccount() == null) gSignIn(id); else gFetch(id, true); } }); }
-
-        @JavascriptInterface
-        public void gDrop(String token) { try { android.accounts.AccountManager.get(MainActivity.this).invalidateAuthToken("com.google", token); } catch (Exception e) { } }
-
-        @JavascriptInterface
-        public void gSignOut() { getSharedPreferences("g", MODE_PRIVATE).edit().remove("acc").apply(); }
-
         /* 給 pCloud 用：WebView 跨網域被擋時改由原生端連線 */
         @JavascriptInterface
         public void http(final String id, final String method, final String url, final String ctype, final String b64) {
@@ -1196,16 +1049,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void pcWeb() { runOnUiThread(new Runnable() { public void run() { openPcWeb(); } }); }
-        @JavascriptInterface
-        public void gdWeb(final String upName, final String tipText) { gdWeb2(upName, tipText, false, false); }
-        @JavascriptInterface
-        public void gdWeb2(final String upName, final String tipText, final boolean desk, final boolean auto) { runOnUiThread(new Runnable() { public void run() { gdUp = upName == null || upName.isEmpty() ? null : xferFile(upName); gdDesk = desk; gdAuto = auto; openWebBox("gd", "https://drive.google.com/drive/my-drive", tipText); } }); }
-        @JavascriptInterface
-        public boolean gdLogin() { return gdLogged(); }
-        @JavascriptInterface
-        public void gdKeys() { runOnUiThread(new Runnable() { public void run() { if (pcWebV != null) gdFindKeys(); else { pcKind = "gd"; new Thread(new Runnable() { public void run() { pcSend("{\"login\":1,\"keys\":[]}"); } }).start(); } } }); }
-        @JavascriptInterface
-        public void gdCall(String id, String method, String url, String ctype, String body, String upFile, String outFile) { gdCallRun(id, method, url, ctype, body, upFile, outFile); }
         @JavascriptInterface
         public void pcWebClose() { runOnUiThread(new Runnable() { public void run() { pcDone = true; closePcWeb(); } }); }
 
@@ -1259,29 +1102,11 @@ public class MainActivity extends Activity {
             } }).start();
         }
 
-        /* Google 用瀏覽器登入：在手機上開一個只給本機用的小伺服器接 Google 登入完成後的轉址 */
-        @JavascriptInterface
-        public int loopStart(final String id) {
-            try {
-                final java.net.ServerSocket ss = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"));
-                new Thread(new Runnable() { public void run() {
-                    try { ss.setSoTimeout(600000);
-                        while (true) { java.net.Socket so = ss.accept(); java.io.BufferedReader rd = new java.io.BufferedReader(new java.io.InputStreamReader(so.getInputStream())); String line = rd.readLine(); OutputStream os = so.getOutputStream();
-                            if (line == null || !line.contains("?")) { os.write("HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".getBytes("UTF-8")); so.close(); continue; }
-                            final String q = line.split(" ")[1].replaceFirst("^[^?]*\\?", "");
-                            String html = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'><body style='font-family:sans-serif;background:#efe5d3;color:#3a2c22;text-align:center;padding:3em 1em'><h2>✅ 登入完成</h2><p>請回到「日日帳本」</p><script>setTimeout(function(){location.href='intent://open#Intent;package=" + getPackageName() + ";end'},400)</script>";
-                            byte[] b = html.getBytes("UTF-8"); os.write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + b.length + "\r\nConnection: close\r\n\r\n").getBytes("UTF-8")); os.write(b); os.flush(); so.close();
-                            runOnUiThread(new Runnable() { public void run() {
-                                web.evaluateJavascript("window.__loop&&window.__loop(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(q) + ")", null);
-                                try { Intent it = new Intent(MainActivity.this, MainActivity.class); it.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP); startActivity(it); } catch (Exception e) { }
-                            } });
-                            break; }
-                    } catch (Exception e) { }
-                    try { ss.close(); } catch (Exception e) { }
-                } }).start();
-                return ss.getLocalPort();
-            } catch (Exception e) { return -1; }
-        }
+        /* Google 登入（雲端備份）：手機內建的帳戶選擇器＋AccountManager，詳見 GAcct */
+        @JavascriptInterface public String gInfo() { return gac.info(); }
+        @JavascriptInterface public void gPick() { runOnUiThread(new Runnable() { public void run() { gac.pick(); } }); }
+        @JavascriptInterface public void gTok(final String id, final boolean ui, final String bad) { runOnUiThread(new Runnable() { public void run() { gac.token(id, ui, bad); } }); }
+        @JavascriptInterface public void gOut() { gac.out(); }
 
         @JavascriptInterface
         public String gInfo() {

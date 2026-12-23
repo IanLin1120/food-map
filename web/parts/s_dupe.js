@@ -74,9 +74,9 @@ const RESCUE = {t: 0};
 const rescueOn = () => { const on = Date.now() - RESCUE.t < 15 * 60e3; RESCUE.t = 0; return on; };
 function rescueStart() {
   const sh = sheet({title: '🔎 從備份找回收藏', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">選一份以前的備份，會列出「備份裡有、現在不見的收藏」和「分類被改掉的店家」，你勾選要補回來的。<b>不會取代或刪除現在的任何資料</b>。</div>
-    <div class="actList"><button data-k="gw">🌐 Google 雲端硬碟（網頁版）</button><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
+    <div class="actList"><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); sh.close(); RESCUE.t = Date.now(); const k = b.dataset.k;
-    if (k === 'gw') gDriveWeb('down'); else if (k === 'g') cloudDown('g'); else if (k === 'p') cloudDown('p'); else importBackup(); };
+    if (k === 'g') GDR.act('down'); else if (k === 'p') cloudDown('p'); else importBackup(); };
 }
 function placeRescue(j) {
   const Bp = (j && j.places) || [], Bc = j.cats || [], bcat = id => Bc.find(c => c.id === id);

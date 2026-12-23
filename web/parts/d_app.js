@@ -160,7 +160,9 @@ function renderSet() {
   const seg = (id, opts, cur) => `<div class="seg" data-seg="${id}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const sw = (id, on) => `<button class="sw2 ${on ? 'on' : ''}" data-sw="${id}" role="switch" aria-checked="${!!on}"></button>`;
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
+  setTimeout(() => window.GDR && GDR.draw(), 0);
   $('#setBody').innerHTML = `
+  <div class="setG"><h3>Google 雲端備份</h3><div class="gdBox"></div></div>
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_car" style="width:100%;text-align:left"><span class="gRi">🚗</span><div class="t"><b>車輛管理</b><small>里程、油耗、零件更換、保養維修清單</small></div><span class="chev">›</span></button>
