@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.2.5'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.3.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -2201,6 +2201,32 @@ body.amFullOn #accMList{display:none}
 /* v4.1.0 離線 AI */
 .llmSt{margin-top:.5rem;font-size:.86rem;font-weight:700;color:var(--muted)}.llmSt.ok{color:var(--olive)}.llmSt.bad{color:#b5523b}
 .llmBar{height:.55rem;border-radius:6px;background:var(--border-soft);overflow:hidden;margin-bottom:.35rem}.llmBar i{display:block;height:100%;background:var(--olive);transition:width .4s}
+/* ===== Google 雲端備份卡片（gdx 開頭，避免跟其他樣式撞名） ===== */
+.gdBox{display:block}
+.gdxC{background:var(--surface);border:1px solid var(--border-soft);border-radius:10px;padding:.85rem;box-shadow:0 2px 10px var(--sh);display:flex;flex-direction:column;gap:.7rem}
+.gdBox.gdIn .gdxC{box-shadow:none;border:0;border-bottom:1px solid var(--border-soft);border-radius:0}
+.gdxTop,.gdxU{display:flex;align-items:center;gap:.7rem;min-width:0}
+.gdxU{width:100%;background:none;border:0;padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.gdxI{width:2.6rem;height:2.6rem;flex:none;border-radius:50%;display:grid;place-items:center;font-size:1.35rem;background:var(--surface-3)}
+.gdxA{width:2.6rem;height:2.6rem;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.15rem;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.gdxUt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem;text-align:left}
+.gdxUt b{font-size:.98rem;overflow-wrap:anywhere}.gdxUt small{color:var(--muted);font-size:.78rem;overflow-wrap:anywhere}
+.gdxL{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;min-height:2.9rem;border-radius:6px;border:1.5px solid var(--border);background:#fff;color:#3c4043;font:inherit;font-weight:700;font-size:.95rem}
+.gdxL:disabled{opacity:.6}
+.gdxS{display:flex;align-items:center;gap:.55rem;padding:.55rem .7rem;border-radius:8px;font-size:.86rem;background:color-mix(in srgb,var(--success) 12%,var(--surface));color:var(--success)}
+.gdxS b{flex:1;min-width:0;overflow-wrap:anywhere}.gdxS>span:last-child{color:var(--muted);font-size:.78rem;text-align:right;flex:none;max-width:45%}
+.gdxS.bad{background:color-mix(in srgb,#d9822b 14%,var(--surface));color:#b9661c}
+.gdxS.run{background:var(--surface-3);color:var(--text)}
+.gdxSi{width:1.35rem;height:1.35rem;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:.8rem;color:#fff;background:currentColor}
+.gdxS.ok .gdxSi{background:var(--success);color:#fff}.gdxS.bad .gdxSi{background:#d9822b;color:#fff}.gdxS.run .gdxSi{background:none}
+.gdxSi .spin{width:1.1rem;height:1.1rem;margin:0;border-width:2px}
+.gdxB{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.gdxB .btn{width:100%;min-height:2.7rem}
+.gdxR{display:flex;align-items:center;gap:.7rem;width:100%;background:none;border:0;border-top:1px solid var(--border-soft);padding:.65rem 0 0;color:var(--text);font:inherit;text-align:left}
+.gdxF{display:flex;align-items:center;gap:.7rem;width:100%;padding:.75rem .8rem;margin-bottom:.5rem;border-radius:10px;border:1px solid var(--border-soft);background:var(--surface);color:var(--text);font:inherit;text-align:left}
+.gdxFi{font-size:1.3rem;flex:none}.gdxFt{flex:1;min-width:0;display:flex;flex-direction:column;gap:.15rem}.gdxFt b{overflow-wrap:anywhere}.gdxFt small{color:var(--muted);font-size:.78rem}
+.gdxH{margin:.9rem 0 .5rem;font-size:.8rem;font-weight:700;color:var(--muted)}
+.gdxK{display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;margin-top:.5rem;border-radius:8px;background:var(--surface-3)}
+.gdxK small{flex:none;color:var(--muted);font-size:.75rem;width:4.8rem}.gdxK b{flex:1;min-width:0;font-family:ui-monospace,monospace;font-size:.78rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -4663,7 +4689,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.2.5';
+const APP_VERSION = '4.3.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -6936,7 +6962,9 @@ function renderSet() {
   const seg = (id, opts, cur) => `<div class="seg" data-seg="${id}">${opts.map(([v, t]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const sw = (id, on) => `<button class="sw2 ${on ? 'on' : ''}" data-sw="${id}" role="switch" aria-checked="${!!on}"></button>`;
   const dark = isDark(), navs = navApps({lat: 0, lon: 0});
+  setTimeout(() => window.GDR && GDR.draw(), 0);
   $('#setBody').innerHTML = `
+  <div class="setG"><h3>Google 雲端備份</h3><div class="gdBox"></div></div>
   <div class="setG"><h3>使用說明</h3><div class="setC">
     <button class="setR" data-a="guide_acc" style="width:100%;text-align:left"><span class="gRi">📒</span><div class="t"><b>記帳・日常・分析</b><small>記一筆、對帳、日常、分析</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_car" style="width:100%;text-align:left"><span class="gRi">🚗</span><div class="t"><b>車輛管理</b><small>里程、油耗、零件更換、保養維修清單</small></div><span class="chev">›</span></button>
@@ -9101,6 +9129,7 @@ const GUIDE = {
     {t: '① 設定總覽', h: () => GS('s_top') + gCap('記帳、日常、地圖的設定都在這一頁', '最上面是四本圖解說明')},
     {t: '② 上鎖、防止誤刪', h: () => GS('s_lock') + gCap('<b>設定密碼</b>：可以用指紋解鎖', '<b>防止誤刪 App</b>：不能直接解除安裝')},
     {t: '③ 備份與換機', h: () => GS('s_bk') + gCap('Google 雲端、pCloud、手機、QR 換機', '全部資料和圖片一起備份')},
+    {t: '③-1 Google 雲端備份', h: () => `<div class="gScene">☁️ 小明換新手機，記帳、收藏、發票和圖片都要帶過去</div>` + gCap('「設定」最上面按 <b>使用 Google 登入</b>，選自己的帳號，不用打密碼', '登入後馬上備份一次；之後有新資料，至少隔 10 分鐘自動再存', '新手機登入同一個帳號，從清單選舊手機的備份還原；這支手機有資料時可以選「合併兩邊」或「完全換成雲端的」', '還原前會先把手機目前的資料另存到「下載」資料夾，出問題可以救回來', '每支手機各存一份，另外每天留一份副本（最近 5 份）'), },
     {t: '④ AI 金鑰', h: () => GS('s_keys') + GKEYS},
     {t: '⑤ 食譜與分享', h: () => GS('s_rec') + gCap('<b>設定 → 我的食譜</b>', '<b>📤 分享</b>：圖片、QR Code、連結')},
     {t: '⑥ 小工具、通知欄', h: () => `<div class="gWid"><div class="gWidC"><b>📒 日日帳本　11月</b><small>本月支出 $8,420・收入 $36,000</small><div class="gWidB"><span class="pri">＋ 支出</span><span>＋ 收入</span><span>⭐ 常用</span></div></div><div class="gWidC n"><b>🔔 日日帳本・快速記帳</b><small>今天 $185</small></div></div>` + gCap('<b>桌面小工具</b>：長按桌面 → 小工具 → 日日帳本', '<b>通知欄</b>：設定 → 快速記帳')}]}
@@ -11436,10 +11465,6 @@ function optCfg() {
 }
 
 /* ---------- ④ 設定 ---------- */
-function gwManual() { const sh = sheet({title: '🖥️ 電腦版雲端硬碟'}); sh.body.innerHTML = `<p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin:0 0 .7rem">自動上傳不能用時，改開電腦版的雲端硬碟網頁，可以用手指放大縮小。</p>
-  <button class="card setR" data-m="up" style="width:100%;text-align:left;margin-bottom:.5rem"><span class="gRi">⬆️</span><div class="t"><b>上傳備份</b><small>按左上角「＋ 新增 → 檔案上傳」，備份檔會自動選好</small></div><span class="chev">›</span></button>
-  <button class="card setR" data-m="down" style="width:100%;text-align:left"><span class="gRi">⬇️</span><div class="t"><b>下載備份還原</b><small>找到備份檔，按「⋮ → 下載」就會自動還原</small></div><span class="chev">›</span></button>`;
-  sh.body.onclick = e => { const t = e.target.closest('[data-m]'); if (!t) return; buzz(8); sh.close(); gDriveWeb(t.dataset.m, true); }; }
 /* ---------- 記帳區的地點地圖：只顯示店名、地址、位置和消費紀錄；跟日日帳本的地圖分開，只共用店名 ----------
    位置來源：日日帳本地圖上的收藏（同名就算連結）＞ 在記帳這邊自己釘選的位置 DB.acc.locs[店名] */
 const AM = {map: null, marks: [], q: '', f: 'all', area: null, sel: '', tw: new Map(), me: null, res: [], rMarks: [], gseq: 0};
@@ -11663,7 +11688,7 @@ function accPeopleEdit() {
       accPeople().push({id: 'u' + uid(), name: v.n.slice(0, 10), icon: v.i}); saveAcc(); draw(); }; });
 }
 function renderAccCfg() {
-  const box = $('#accCBody'); if (!box || !DB.acc) return; const pc = S.pc || {}, gi = (() => { try { return JSON.parse(NB.gInfo ? NB.gInfo() : '{}'); } catch (e) { return {}; } })();
+  const box = $('#accCBody'); if (!box || !DB.acc) return; const pc = S.pc || {}; setTimeout(() => window.GDR && GDR.draw(), 0);
   box.innerHTML = `<div class="setG"><h3>上鎖</h3><div class="setC">
       <button class="setR" data-a="lkSet" style="width:100%;text-align:left"><span class="gRi">🔑</span><div class="t"><b>${AccLock.has() ? '更改密碼' : '設定密碼'}</b><small>${AccLock.has() ? '要先輸入目前的密碼' : '6～16 位數字；不設定也可以使用'}</small></div><span class="chev">›</span></button>
       ${AccLock.has() ? `${AccLock.app() && NB.lockBioOk && NB.lockBioOk() ? `<button class="setR" data-a="lkBio" style="width:100%;text-align:left"><span class="gRi">👆</span><div class="t"><b>可以用指紋／臉部解鎖</b><small>解鎖時自動跳出指紋，也可以改用密碼；關掉要先驗證密碼</small></div><span class="sw2 ${S.accBio !== false ? 'on' : ''}"></span></button>` : ''}
@@ -11691,8 +11716,7 @@ function renderAccCfg() {
       <button class="setR" data-a="tpls" style="width:100%;text-align:left"><span class="gRi">⭐</span><div class="t"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 筆常用紀錄` : '在「記一筆」按「⭐ 存成常用」建立'}</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>匯出</h3><div class="setC"><button class="setR" data-a="csv" style="width:100%;text-align:left"><span class="gRi">📤</span><div class="t"><b>匯出 CSV</b><small>依日期匯出消費和資產明細</small></div><span class="chev">›</span></button></div></div>
     <div class="setG"><h3>備份與換機</h3><div class="bkWhat">📦 會備份：${BACKUP_WHAT}。手機、雲端、QR Code 換機都一樣；只有雲端登入和記帳密碼不備份。</div><div class="setC">
-      <div class="setR col"><div class="t"><b>☁️ Google 雲端硬碟</b><small>${(S.gd || {}).email || gi.email ? '帳戶：' + esc((S.gd || {}).email || gi.email) : '還沒登入'}・資料夾：${esc((S.gd || {}).folder || '日日帳本備份')}${S.gd && S.gd.last ? '・上次備份 ' + new Date(S.gd.last).toLocaleString('zh-TW') : ''}</small></div>
-        <div class="acRow2"><button class="btn pri" data-a="gUp">⬆️ 上傳備份</button><button class="btn" data-a="gDown">⬇️ 從雲端還原</button></div><div class="acRow2"><button class="btn sm" data-a="gFolder">📁 選擇資料夾</button>${gi.email || (S.gd || {}).rt ? '<button class="btn sm" data-a="gOut">換帳戶／登出</button>' : '<button class="btn sm" data-a="gIn">🌐 登入 Google</button>'}</div><div class="gwBox"><b>🌐 網頁版雲端硬碟</b><small>登入後自動備份，還原時選備份${S.gd && S.gd.wEmail ? '<br>已登入：' + esc(S.gd.wEmail) : ''}</small><div class="acRow2"><button class="btn" data-a="gwUp">⬆️ 上傳備份</button><button class="btn" data-a="gwDown">⬇️ 從雲端還原</button></div><button class="btn sm" data-a="gwMan" style="margin-top:.3rem">🖥️ 開電腦版網頁自己上傳／下載</button></div></div>
+      <div class="gdBox gdIn"></div>
       <div class="setR col"><div class="t"><b>☁️ pCloud</b><small>${pc.auth ? '帳戶：' + esc(pc.email || '') + '・資料夾：' + esc((pc.folder || {}).path || '/日日帳本備份') + (pc.last ? '・上次備份 ' + new Date(pc.last).toLocaleString('zh-TW') : '') : '還沒登入'}</small></div>
         <div class="acRow2"><button class="btn pri" data-a="pUp">⬆️ 上傳備份</button><button class="btn" data-a="pDown">⬇️ 從雲端還原</button></div><div class="acRow2"><button class="btn sm" data-a="pFolder">📁 選擇資料夾</button>${pc.auth ? '<button class="btn sm" data-a="pOut">登出 pCloud</button>' : '<button class="btn sm" data-a="pIn">🌐 登入 pCloud</button>'}</div></div>
       <div class="setR col"><div class="t"><b>📱 手機內建儲存</b><small>存到手機「下載」資料夾</small></div>
@@ -11718,10 +11742,10 @@ async function accCfgClick(e) {
     if (AccLock.has() && !await new Promise(r => accPinPad({title: '關閉防誤刪要先驗證', onOk: () => r(true), onCancel: () => r(false)}))) return;
     NB.guardDisable(); setTimeout(renderAccCfg, 300); toast('已關閉防止誤刪'); return; }
   if (a === 'leave') leaveAcc(); else if (a === 'guide') openGuide('acc'); else if (a === 'lkSet') { await accSetPin(); renderAccCfg(); } else if (a === 'lkTog') { await AccLock.toggle(); renderAccCfg(); } else if (a === 'lkDel') { await accClearPin(); } else if (a === 'lkBio') { if (S.accBio !== false) { const ok = await new Promise(r => accPinPad({title: '關閉指紋解鎖要先驗證', onOk: () => r(true), onCancel: () => r(false)})); if (!ok) return; S.accBio = false; } else S.accBio = true; saveS(); renderAccCfg(); } else if (a === 'qNotif') { S.qNotif = !S.qNotif; saveS(); NB.quickNotif(!!S.qNotif); accWidgetPush(); renderAccCfg(); toast(S.qNotif ? '🔔 已開啟通知欄快速記帳' : '已關閉通知欄快速記帳'); } else if (a === 'wHide') { S.wHide = !S.wHide; saveS(); accWidgetPush(); renderAccCfg(); } else if (a === 'cats') editCatTree(t.dataset.ty); else if (a === 'opt') optCfg(); else if (a === 'payees') managePayees(); else if (a === 'accts') enterAcc('AccA'); else if (a === 'tpls') manageTpls(); else if (a === 'csv') accCsv();
-  else if (a === 'gFolder') gPickFolder(); else if (a === 'pFolder') pPickFolder(); else if (a === 'pIn') pLogin(); else if (a === 'lUp') localBackup(); else if (a === 'lDown') localRestore(); else if (a === 'xSend') xferSend(); else if (a === 'xRecv') xferRecv();
-  else if (a === 'rescue') rescueStart(); else if (a === 'gwUp') gDriveWeb('up'); else if (a === 'gwDown') gDriveWeb('down'); else if (a === 'gwMan') gwManual();
-  else if (a === 'gUp') cloudUp('g'); else if (a === 'gDown') cloudDown('g'); else if (a === 'pUp') cloudUp('p'); else if (a === 'pDown') cloudDown('p');
-  else if (a === 'gIn') gChooseLogin().then(() => renderAccCfg()); else if (a === 'gOut') { if (NB.gSignOut) NB.gSignOut(); S.gd = {cid: (S.gd || {}).cid, csec: (S.gd || {}).csec}; saveS(); renderAccCfg(); } else if (a === 'pOut') { S.pc = {}; saveS(); renderAccCfg(); }
+  else if (a === 'pFolder') pPickFolder(); else if (a === 'pIn') pLogin(); else if (a === 'lUp') localBackup(); else if (a === 'lDown') localRestore(); else if (a === 'xSend') xferSend(); else if (a === 'xRecv') xferRecv();
+  else if (a === 'rescue') rescueStart();
+  else if (a === 'pUp') cloudUp('p'); else if (a === 'pDown') cloudDown('p');
+  else if (a === 'pOut') { S.pc = {}; saveS(); renderAccCfg(); }
 }
 function editCatTree(ty, done) {
   const sh = sheet({title: ty === 'out' ? '📂 支出分類' : '💰 收入分類', full: true, foot: '<button class="btn pri" data-a="addP">＋ 新增母分類</button>', onClose() { if (done) done(); }});
@@ -12316,90 +12340,9 @@ function pdfFromJpegs(jpgs, iw, ih) {
 }
 
 /* ============================================================
-   雲端備份：Google 雲端硬碟（App 用手機上的 Google 帳戶登入）、pCloud（帳號密碼登入取得權杖）
+   雲端備份：pCloud（帳號密碼登入取得權杖）；Google 雲端硬碟改在 m_gd.js（手機的 Google 帳戶登入）
    上傳的是整個日日帳本的備份檔（含所有圖片、記帳、資產），放在雲端的「日日帳本備份」資料夾
    ============================================================ */
-const GCB = {}; let gcbN = 0;
-window.__gtok = (id, r) => { const f = GCB[id]; if (f) { delete GCB[id]; f(r || {}); } };
-const gLogged = () => { const g = S.gd || {}; if (g.web && g.rt) return true; try { return !!JSON.parse(NB.gInfo()).email; } catch (e) { return false; } };
-function gTokenAcct() {
-  if (!(IS_APP && NB.gToken)) return Promise.reject(new Error('Google 雲端備份要在 Android App 裡使用'));
-  return new Promise((ok, no) => { const id = 'g' + (++gcbN); GCB[id] = r => { if (r.email) { S.gd = Object.assign(S.gd || {}, {email: r.email}); saveS(); } r.token ? ok(r.token) : no(new Error(r.err || '無法取得授權')); }; NB.gToken(id); setTimeout(() => { if (GCB[id]) { delete GCB[id]; no(new Error('登入逾時，請再試一次')); } }, 120000); });
-}
-/* ---------- Google 用瀏覽器登入（像 pCloud 一樣在網頁登入，支援兩步驟驗證；需要一組「電腦版應用程式」OAuth 用戶端） ---------- */
-const GSCOPE = 'https://www.googleapis.com/auth/drive.file openid email';
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-async function gPost(url, form) { const body = new URLSearchParams(form).toString();
-  let j; try { const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body}); j = await r.json(); }
-  catch (e) { if (!(IS_APP && NB.http)) throw e; const r = await nativeHttp('POST', url, 'application/x-www-form-urlencoded', btoa(unescape(encodeURIComponent(body)))); j = JSON.parse(r.text); }
-  if (j.error) throw new Error('Google 登入：' + (j.error_description || j.error)); return j; }
-function gClientForm() {
-  return new Promise(res => { let done = false; const g = S.gd || {}, sh = sheet({title: '🌐 Google 用瀏覽器登入', full: true, onClose() { if (!done) res(false); }, foot: '<button class="btn pri" data-a="ok">儲存並登入</button>'});
-    sh.body.innerHTML = `<p class="small">Google 不允許 App 自己做登入頁，只能打開手機的瀏覽器登入（跟網頁一樣，可以兩步驟驗證、記住密碼）。這需要你在 Google Cloud 建立一組「電腦版應用程式」的用戶端，只要做一次：</p>
-      <ol class="invSteps"><li>打開 console.cloud.google.com，選或建立一個專案</li><li>「API 和服務 → 程式庫」啟用 <b>Google Drive API</b></li><li>「OAuth 同意畫面」設定好，狀態是「測試」的話把自己的 Gmail 加到測試使用者</li><li>「憑證 → 建立憑證 → OAuth 用戶端 ID」，應用程式類型選 <b>電腦版應用程式</b></li><li>把顯示的「用戶端 ID」和「用戶端密鑰」貼到下面</li></ol>
-      <div class="field"><label>用戶端 ID</label><input id="gcI" value="${esc(g.cid || '')}" placeholder="xxxx.apps.googleusercontent.com"></div><div class="field"><label>用戶端密鑰</label><input id="gcS" value="${esc(g.csec || '')}" placeholder="GOCSPX-…"></div>
-      <div class="small muted">這兩個值只存在這支手機，不會放進備份。</div>`;
-    sh.foot.onclick = () => { const cid = $('#gcI', sh.body).value.trim(), csec = $('#gcS', sh.body).value.trim(); if (!/apps\.googleusercontent\.com$/.test(cid)) { toast('用戶端 ID 不正確'); return; } S.gd = Object.assign(S.gd || {}, {cid, csec}); saveS(); done = true; sh.close(); res(true); }; });
-}
-async function gWebLogin() {
-  if (!(IS_APP && NB.loopStart)) throw new Error('要在 Android App 裡使用');
-  if (!(S.gd || {}).cid && !await gClientForm()) return false;
-  const g = S.gd, ver = b64url(crypto.getRandomValues(new Uint8Array(32))), chal = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver))), st = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  const id = 'L' + Date.now(), port = NB.loopStart(id); if (port < 0) throw new Error('無法開始登入');
-  const redirect = `http://127.0.0.1:${port}`;
-  const q = await new Promise(ok => { window.__loop = (i, v) => { if (i === id) ok(v); }; openUrl(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({client_id: g.cid, redirect_uri: redirect, response_type: 'code', scope: GSCOPE, code_challenge: chal, code_challenge_method: 'S256', state: st, access_type: 'offline', prompt: 'consent select_account'})}`); toast('請在瀏覽器登入 Google，完成後會自動回來', 5000); });
-  const P = new URLSearchParams(q); if (P.get('error')) throw new Error('Google 登入：' + P.get('error')); if (P.get('state') !== st || !P.get('code')) throw new Error('登入沒有完成');
-  busy('完成 Google 登入…');
-  try { const j = await gPost('https://oauth2.googleapis.com/token', {code: P.get('code'), client_id: g.cid, client_secret: g.csec || '', redirect_uri: redirect, grant_type: 'authorization_code', code_verifier: ver});
-    S.gd = Object.assign(S.gd, {rt: j.refresh_token || S.gd.rt, at: j.access_token, exp: Date.now() + (j.expires_in || 3500) * 1000 - 60000, web: 1});
-    try { const u = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers: {Authorization: 'Bearer ' + j.access_token}})).json(); if (u.email) S.gd.email = u.email; } catch (e) {}
-    saveS(); busy(false); buzz(40); toast('✅ 已登入 Google：' + (S.gd.email || '')); if (curTab === 'AccC') renderAccCfg(); return true; } catch (e) { busy(false); throw e; }
-}
-async function gToken() {
-  const g = S.gd || {};
-  if (g.web && g.rt) { if (g.at && Date.now() < g.exp) return g.at;
-    const j = await gPost('https://oauth2.googleapis.com/token', {client_id: g.cid, client_secret: g.csec || '', refresh_token: g.rt, grant_type: 'refresh_token'}); S.gd = Object.assign(g, {at: j.access_token, exp: Date.now() + (j.expires_in || 3500) * 1000 - 60000}); saveS(); return j.access_token; }
-  if (g.cid && IS_APP && NB.loopStart) { if (await gWebLogin()) return S.gd.at; throw new Error('已取消'); }
-  return gTokenAcct();
-}
-function gChooseLogin() {
-  return new Promise(res => { const sh = sheet({title: '☁️ 登入 Google 雲端', html: `<div class="actList"><button data-a="web">🌐 用瀏覽器登入（推薦）<small style="display:block;color:var(--muted)">跟 pCloud 一樣在網頁登入，可以兩步驟驗證；第一次要貼一組 Google Cloud 用戶端</small></button><button data-a="acct">📱 用手機上的 Google 帳戶<small style="display:block;color:var(--muted)">需要在 Google Cloud 登記 Android 用戶端（套件名稱＋SHA-1）</small></button></div>`});
-    sh.body.onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10); sh.close();
-      try { if (t.dataset.a === 'web') res(await gWebLogin()); else { S.gd = Object.assign(S.gd || {}, {web: 0, rt: '', at: ''}); saveS(); await gTokenAcct(); res(true); } } catch (er) { cloudErr('g', er); res(false); } }; });
-}
-async function gFetch(url, opt = {}, retry) {
-  const t = await gToken(); const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({}, opt.headers || {}, {Authorization: 'Bearer ' + t})}));
-  if (r.status === 401 && !retry) { if ((S.gd || {}).web) { S.gd.at = ''; saveS(); } else try { NB.gDrop(t); } catch (e) {} return gFetch(url, opt, true); }
-  if (!r.ok) { let m = r.status + ''; try { const j = await r.json(); m = (j.error && (j.error.message || j.error)) || m; } catch (e) {} throw new Error('Google 雲端：' + m); } return r;
-}
-const GFOLDER = '日日帳本備份', gFolderName = () => (S.gd || {}).folder || GFOLDER;
-/* Google 雲端資料夾：Google 只讓 App 看到它自己建立的資料夾，所以可以選以前建立的，或建立一個新名字的資料夾 */
-async function gPickFolder() {
-  try { busy('讀取 Google 雲端…'); const q = encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and trashed=false`); const j = await (await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&pageSize=100`)).json(); busy(false);
-    const L = j.files || [], sh = sheet({title: '📁 Google 雲端資料夾', html: `<div class="small muted" style="margin:-.2rem 0 .6rem">Google 只允許 App 看到它自己建立的資料夾。建立後會出現在你的雲端硬碟「我的雲端硬碟」裡，可以自己搬到別的資料夾，App 仍然找得到。</div><div class="actList">${L.map(f => `<button data-id="${f.id}" data-n="${esc(f.name)}">📁 ${esc(f.name)}${(S.gd || {}).folderId === f.id ? '　✓' : ''}</button>`).join('')}<button data-a="mk">＋ 建立新資料夾</button></div>`});
-    sh.body.onclick = async e => { const t = e.target.closest('button'); if (!t) return; buzz(10);
-      if (t.dataset.id) { S.gd = Object.assign(S.gd || {}, {folder: t.dataset.n, folderId: t.dataset.id}); saveS(); sh.close(); toast('✅ 之後會備份到「' + t.dataset.n + '」'); if (curTab === 'AccC') renderAccCfg(); return; }
-      const n = ((await askText('新資料夾名稱', '日日帳本備份')) || '').trim(); if (!n) return; busy('建立資料夾…');
-      try { const c = await (await gFetch('https://www.googleapis.com/drive/v3/files?fields=id', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: n, mimeType: 'application/vnd.google-apps.folder'})})).json(); S.gd = Object.assign(S.gd || {}, {folder: n, folderId: c.id}); saveS(); busy(false); sh.close(); toast('✅ 已建立並選擇「' + n + '」'); if (curTab === 'AccC') renderAccCfg(); } catch (er) { busy(false); cloudErr('g', er); } };
-  } catch (e) { busy(false); cloudErr('g', e); }
-}
-async function gFolder() {
-  if ((S.gd || {}).folderId) return S.gd.folderId;
-  const q = encodeURIComponent(`name='${gFolderName()}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const j = await (await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&spaces=drive`)).json(); if (j.files && j.files.length) return j.files[0].id;
-  const c = await (await gFetch('https://www.googleapis.com/drive/v3/files?fields=id', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: gFolderName(), mimeType: 'application/vnd.google-apps.folder'})})).json(); return c.id;
-}
-async function gUpload(blob, name) {
-  const fid = await gFolder();
-  const r = await gFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', {method: 'POST', headers: {'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'application/json', 'X-Upload-Content-Length': String(blob.size)}, body: JSON.stringify({name, parents: [fid], mimeType: 'application/json'})});
-  const loc = r.headers.get('Location'); if (!loc) throw new Error('Google 雲端沒有回傳上傳位址');
-  const t = await gToken(), up = await fetch(loc, {method: 'PUT', headers: {Authorization: 'Bearer ' + t, 'Content-Type': 'application/json'}, body: blob}); if (!up.ok) throw new Error('上傳失敗（' + up.status + '）');
-  /* 只保留最近 10 份 */
-  try { const L = await gList(fid); for (const f of L.slice(10)) await gFetch(`https://www.googleapis.com/drive/v3/files/${f.id}`, {method: 'DELETE'}); } catch (e) {}
-}
-async function gList(fid) { fid = fid || await gFolder(); const q = encodeURIComponent(`'${fid}' in parents and trashed=false`); const j = await (await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&pageSize=50`)).json(); return (j.files || []).map(f => ({id: f.id, name: f.name, size: +f.size || 0, t: Date.parse(f.createdTime)})); }
-async function gGet(f) { return (await gFetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).blob(); }
-
 /* ---------- pCloud ---------- */
 const HCB = {}; let hcbN = 0; window.__http = (id, r) => { const f = HCB[id]; if (f) { delete HCB[id]; f(r || {}); } };
 function nativeHttp(method, url, ctype, b64) { return new Promise((ok, no) => { const id = 'h' + (++hcbN); HCB[id] = r => r.err ? no(new Error(r.err)) : ok(r); NB.http(id, method, url, ctype || '', b64 || ''); setTimeout(() => { if (HCB[id]) { delete HCB[id]; no(new Error('連線逾時')); } }, 300000); }); }
@@ -12484,28 +12427,19 @@ async function pList(fid) { fid = fid || await pFolder(); const j = await pApi('
 async function pGet(f) { const j = await pApi('getfilelink', {fileid: f.id}); return xfetchBlob('https://' + j.hosts[0] + j.path); }
 
 /* ---------- 共用：上傳／還原 ---------- */
-function gUnregHelp(msg) {
-  let gi = {}; try { gi = JSON.parse(NB.gInfo()); } catch (e) {}
-  sheet({title: '☁️ Google 雲端還不能用', full: true, html: `<p>Google 拒絕了這次登入。最常見的原因是這個 App 還沒在 Google Cloud 登記（旅行日記登記的是旅行日記自己，日日帳本要另外登記一次）：</p>
-    <ol class="invSteps"><li>打開 <b>Google Cloud Console</b>（console.cloud.google.com），用旅行日記那個專案即可</li><li>「API 和服務 → 程式庫」確認 <b>Google Drive API</b> 已啟用</li><li>「API 和服務 → 憑證 → 建立憑證 → OAuth 用戶端 ID」，類型選 <b>Android</b></li>
-    <li>套件名稱填：<br><span class="sel">${esc(gi.pkg || 'com.ian.foodmap')}</span></li><li>SHA-1 憑證指紋填：<br><span class="sel" style="word-break:break-all">${esc(gi.sha1 || '')}</span></li><li>如果 OAuth 同意畫面是「測試」狀態，記得把你的 Gmail 加到「測試使用者」</li><li>建立後等 5 分鐘左右，回到這裡再按一次「上傳備份」</li></ol>
-    <div class="small muted">Google 回覆：${esc(msg || '')}</div>`});
-}
 function cloudErr(kind, e) {
   const m = String(e && e.message || e); if (/已取消/.test(m)) { toast('已取消'); return; }
-  /* Google 登入失敗（例如回覆 ERROR、UNREGISTERED）幾乎都是還沒在 Google Cloud 登記這個 App */
-  if (kind === 'g' && (/GERR:|UNREG|unregistered|invalid_?audience|invalid_?client|^ERROR$|授權/i.test(m))) { gUnregHelp(m.replace(/^GERR:/, '')); return; }
   toast('❌ ' + m, 5000);
 }
 async function cloudUp(kind) {
-  try { if (kind === 'p' && !(S.pc || {}).auth && !await pLogin()) return; if (kind === 'g' && !gLogged() && !await gChooseLogin()) return;
+  try { if (kind === 'g') return GDR.act('up'); if (!(S.pc || {}).auth && !await pLogin()) return;
     busy('打包資料和圖片…'); const blob = await makeBackupBlob(), name = backupName(); busy(`上傳到 ${kind === 'g' ? 'Google 雲端' : 'pCloud'}…（${(blob.size / 1048576).toFixed(1)} MB）`);
     if (kind === 'g') await gUpload(blob, name); else await pUpload(blob, name);
     const k = kind === 'g' ? 'gd' : 'pc'; S[k] = Object.assign(S[k] || {}, {last: Date.now()}); saveS(); busy(false); buzz(40); toast(`✅ 已備份到 ${kind === 'g' ? 'Google 雲端' : 'pCloud'}：${name}`, 4500); if (curTab === 'AccC') renderAccCfg();
   } catch (e) { busy(false); cloudErr(kind, e); }
 }
 async function cloudDown(kind) {
-  try { if (kind === 'p' && !(S.pc || {}).auth && !await pLogin()) return; if (kind === 'g' && !gLogged() && !await gChooseLogin()) return;
+  try { if (kind === 'g') return GDR.act('down'); if (!(S.pc || {}).auth && !await pLogin()) return;
     busy('讀取雲端的備份…'); const L = kind === 'g' ? await gList() : await pList(); busy(false);
     if (!L.length) { toast('雲端還沒有備份'); return; }
     const f = await new Promise(res => { let done = false; const sh = sheet({title: '選擇要還原的備份', onClose() { if (!done) res(null); }, html: `<div class="actList">${L.map((x, i) => `<button data-i="${i}">📦 ${esc(x.name.replace(/\.json$/, ''))}<small style="display:block;color:var(--muted)">${new Date(x.t).toLocaleString('zh-TW')}・${(x.size / 1048576).toFixed(1)} MB</small></button>`).join('')}</div>`});
@@ -12514,75 +12448,6 @@ async function cloudDown(kind) {
     if (!await ask(`用「${f.name}」取代這台手機上的所有資料（收藏、點餐、分帳、發票、記帳、資產、食譜、圖片）？`, '還原', true)) return;
     busy('下載備份…'); const j = JSON.parse(await (kind === 'g' ? await gGet(f) : await pGet(f)).text()); busy('還原中…'); await applyBackup(j); busy(false); toast('✅ 還原完成，重新開啟中…', 2000); setTimeout(() => location.reload(), 900);
   } catch (e) { busy(false); cloudErr(kind, e); }
-}
-
-/* ---------- Google 雲端硬碟網頁版：在 App 裡打開 drive.google.com，像瀏覽器一樣登入，不用設定任何用戶端 ----------
-   登入後用網頁的登入狀態直接呼叫雲端硬碟：自動建立「日日帳本備份」資料夾、上傳或列出備份；
-   如果 Google 不讓這樣用，就改開電腦版網頁，用「新增 → 檔案上傳」手動上傳（備份檔會自動選好）。 */
-const GDW_FOLDER = '日日帳本備份', GDW_BASES = ['https://clients6.google.com', 'https://content.googleapis.com', 'https://www.googleapis.com'];
-let gdwSeq = 0; const gdwCb = {};
-window.__gdApi = (id, r) => { const f = gdwCb[id]; delete gdwCb[id]; if (f) f(r); };
-const gdwCall = (method, url, body, upFile, outFile) => new Promise(res => { const id = 'g' + (++gdwSeq); gdwCb[id] = res; NB.gdCall(id, method, url, '', body ? JSON.stringify(body) : '', upFile || '', outFile || ''); });
-/* 找出能用的金鑰和網址，記起來下次直接用 */
-async function gdwProbe(keys) {
-  const tries = []; if (S.gd && S.gd.wk) tries.push([S.gd.wb, S.gd.wk]); keys.forEach(k => GDW_BASES.forEach(b => tries.push([b, k])));
-  let last = '';
-  for (const [b, k] of tries) { const r = await gdwCall('GET', `${b}/drive/v3/about?fields=user(displayName,emailAddress)&key=${k}`);
-    if (r.status === 200) { S.gd = Object.assign(S.gd || {}, {wb: b, wk: k}); try { const u = JSON.parse(r.body).user || {}; S.gd.wEmail = u.emailAddress || u.displayName || ''; } catch (e) { } saveS(); return true; }
-    last = `${r.status} ${String(r.body || '').slice(0, 120)}`; }
-  console.log('[gdw] probe failed', last); return false;
-}
-async function gdwFolder() { const {wb, wk} = S.gd, q = encodeURIComponent(`name='${GDW_FOLDER}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
-  const r = await gdwCall('GET', `${wb}/drive/v3/files?q=${q}&fields=files(id,name)&key=${wk}`); if (r.status !== 200) throw new Error('讀取資料夾失敗 ' + r.status);
-  const f = (JSON.parse(r.body).files || [])[0]; if (f) return f.id;
-  const c = await gdwCall('POST', `${wb}/drive/v3/files?fields=id&key=${wk}`, {name: GDW_FOLDER, mimeType: 'application/vnd.google-apps.folder'}); if (c.status !== 200) throw new Error('建立資料夾失敗 ' + c.status);
-  return JSON.parse(c.body).id; }
-async function gdwPack() { busy('打包資料和圖片…'); const blob = await makeBackupBlob(), CH = 768 * 1024, name = backupName();
-  for (let off = 0, first = true; off < blob.size; off += CH, first = false) { busy(`準備備份檔…${Math.round(off / blob.size * 100)}%`); if (!NB.tmpWrite(name, await blobB64(blob.slice(off, off + CH)), !first)) throw new Error('寫入暫存檔失敗'); }
-  busy(false); return name; }
-async function gdwRestoreFile(fname, size) {
-  const CH = 768 * 1024, parts = []; for (let off = 0; off < size; off += CH) { busy(`讀取備份…${Math.round(off / size * 100)}%`); const b = atob(NB.tmpRead(fname, off, CH)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); parts.push(u); }
-  let j; try { j = JSON.parse(await new Blob(parts).text()); } catch (e) { j = null; } busy(false);
-  if (!j || !j.places) { await alertBox('這個檔案不是日日帳本的備份檔，請選檔名是「日日帳本備份_日期.json」的檔案。'); return; }
-  if (rescueOn()) { placeRescue(j); return; }
-  if (!await ask(`下載好了（${(size / 1048576).toFixed(1)} MB${j.acc ? '、' + (j.acc.recs || []).length + ' 筆記帳' : ''}）。用它取代這台手機上的所有資料嗎？`, '還原', true)) return;
-  busy('還原中…'); await applyBackup(j); busy(false); toast('✅ 還原完成，重新開啟中…', 2000); setTimeout(() => location.reload(), 900); }
-/* 登入完成後：自動建立資料夾，上傳或選一個備份還原 */
-async function gdwRun(mode, keys) {
-  busy('連線 Google 雲端硬碟…');
-  if (!await gdwProbe(keys)) { busy(false); return false; }
-  try { const fid = await gdwFolder(), {wb, wk} = S.gd;
-    if (mode === 'up') { const name = await gdwPack(); busy('上傳到 Google 雲端硬碟…');
-      const r = await gdwCall('POST', `${wb}/upload/drive/v3/files?uploadType=multipart&fields=id,name,size&key=${wk}`, {name, parents: [fid], mimeType: 'application/json'}, name); busy(false);
-      if (r.status !== 200) throw new Error('上傳失敗 ' + r.status); S.gd.webLast = Date.now(); saveS(); buzz(40);
-      await alertBox(`✅ 已上傳到 Google 雲端硬碟「${GDW_FOLDER}」資料夾\n${name}${S.gd.wEmail ? '\n帳號：' + S.gd.wEmail : ''}`); return true; }
-    const q = encodeURIComponent(`'${fid}' in parents and trashed=false`), r = await gdwCall('GET', `${wb}/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=30&fields=files(id,name,size,modifiedTime)&key=${wk}`); busy(false);
-    if (r.status !== 200) throw new Error('列出備份失敗 ' + r.status);
-    const L = (JSON.parse(r.body).files || []).filter(f => /\.json$/i.test(f.name)); if (!L.length) { await alertBox(`Google 雲端硬碟的「${GDW_FOLDER}」資料夾裡還沒有備份檔。`); return true; }
-    const pick = await new Promise(res => { let done = false; const sh = sheet({title: '選擇要還原的備份', onClose() { if (!done) res(null); }});
-      sh.body.innerHTML = L.map((f, i) => `<button class="card setR" data-i="${i}" style="width:100%;text-align:left;margin-bottom:.5rem"><span class="gRi">📦</span><div class="t"><b>${esc(f.name)}</b><small>${new Date(f.modifiedTime).toLocaleString('zh-TW')}・${(f.size / 1048576).toFixed(1)} MB</small></div><span class="chev">›</span></button>`).join('');
-      sh.body.onclick = e => { const t = e.target.closest('[data-i]'); if (!t) return; buzz(8); done = true; sh.close(); res(L[+t.dataset.i]); }; });
-    if (!pick) return true;
-    busy('從 Google 雲端下載備份…'); const d = await gdwCall('GET', `${wb}/drive/v3/files/${pick.id}?alt=media&key=${wk}`, null, '', 'gd_in.json'); busy(false);
-    if (d.status !== 200) throw new Error('下載失敗 ' + d.status); await gdwRestoreFile('gd_in.json', d.size); return true;
-  } catch (e) { busy(false); toast('❌ ' + e.message, 6000); return true; }
-}
-async function gDriveWeb(mode, manual) {
-  if (!(IS_APP && NB.gdWeb)) { window.open('https://drive.google.com/drive/my-drive', '_blank'); return; }
-  const auto = !!NB.gdCall && !manual;
-  let name = '';
-  if (!auto && mode === 'up') { try { name = await gdwPack(); } catch (e) { busy(false); toast('❌ ' + e.message, 5000); return; } }
-  window.__gdWeb = async m => {
-    if (m.login && auto) { NB.pcWebClose(); const ok = await gdwRun(mode, m.keys || []); if (!ok) { await alertBox('Google 不允許直接自動上傳到這個帳號。改用電腦版網頁：' + (mode === 'up' ? '按左上角「＋ 新增 → 檔案上傳」，備份檔會自動選好。' : '找到備份檔，按右鍵選單或「⋮ → 下載」就會自動還原。')); gDriveWeb(mode, true); } return; }
-    if (m.picked) { buzz(30); toast('✅ 已自動選好備份檔，等它上傳完成再按「✕ 關閉」', 5000); return; }
-    if (m.dl === 'start') { busy('從 Google 雲端下載備份…'); return; }
-    if (m.dl === 'err') { busy(false); toast('❌ 下載失敗：' + (m.msg || ''), 6000); return; }
-    if (m.dl === 'ok') { NB.pcWebClose(); try { await gdwRestoreFile('gd_in.json', m.size); } catch (e) { busy(false); toast('❌ ' + e.message, 5000); } }
-  };
-  if (auto && NB.gdLogin && NB.gdLogin() && S.gd && S.gd.wk) { const ok = await gdwRun(mode, []); if (ok) return; }
-  if (auto) NB.gdWeb2('', '登入 Google 帳號，登入完成會自動建立「日日帳本備份」資料夾並' + (mode === 'up' ? '上傳' : '列出備份'), false, true);
-  else if (NB.gdWeb2) NB.gdWeb2(name, mode === 'up' ? '電腦版畫面：按左上角「＋ 新增 → 檔案上傳」，備份檔會自動選好' : '找到備份檔，按「⋮ → 下載」就會自動還原', true, false);
-  else NB.gdWeb(name, mode === 'up' ? '登入後按「＋ 新增 → 檔案上傳」，備份檔會自動選好' : '登入後找到備份檔，按「⋮ → 下載」就會自動還原');
 }
 
 /* ---------- 手機內建儲存：完整備份／還原 ---------- */
@@ -13382,9 +13247,9 @@ const RESCUE = {t: 0};
 const rescueOn = () => { const on = Date.now() - RESCUE.t < 15 * 60e3; RESCUE.t = 0; return on; };
 function rescueStart() {
   const sh = sheet({title: '🔎 從備份找回收藏', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">選一份以前的備份，會列出「備份裡有、現在不見的收藏」和「分類被改掉的店家」，你勾選要補回來的。<b>不會取代或刪除現在的任何資料</b>。</div>
-    <div class="actList"><button data-k="gw">🌐 Google 雲端硬碟（網頁版）</button><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
+    <div class="actList"><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); sh.close(); RESCUE.t = Date.now(); const k = b.dataset.k;
-    if (k === 'gw') gDriveWeb('down'); else if (k === 'g') cloudDown('g'); else if (k === 'p') cloudDown('p'); else importBackup(); };
+    if (k === 'g') GDR.act('down'); else if (k === 'p') cloudDown('p'); else importBackup(); };
 }
 function placeRescue(j) {
   const Bp = (j && j.places) || [], Bc = j.cats || [], bcat = id => Bc.find(c => c.id === id);
@@ -13696,6 +13561,204 @@ function rcFallback(msg) { return new Promise(res => { let done = false; const o
     <button class="optCard" data-o="claude"><span class="ocI">🤖</span><span class="ocT"><b>用 Claude App</b><small>傳給 Claude，複製回覆貼回來</small></span><span class="chev">›</span></button></div>`, onClose() { if (!done) res(null); }});
   sh.body.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; buzz(12); done = true; sh.close(); res(b.dataset.o); }; }); }
 
+/* ============================================================
+   Google 登入＋備份到自己的 Google 雲端硬碟（照「棋樂無窮」的做法）
+   ・Android 用手機內建的 Google 帳戶（AccountManager），不用在 App 裡輸入密碼
+   ・權限只有 drive.file：只看得到本 App 自己建立的檔案
+   ・每支手機各一組檔案（appProperties：app=foodmap、dev=這支手機），不會互相蓋掉
+   ・文字資料一個 gzip 檔（main）；圖片另外打包成數個 pack 檔，只上傳新增或改過的
+   ・記帳多一層保險：每天另外留一份有日期的副本（hist），只留最近 5 份
+   ・還原：先把全部檔案下載並檢查完，再把手機目前的資料另存一份，最後才寫入
+   ============================================================ */
+const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googleapis.com', st: null, W: {}, tk: null, busy: '', gap: 10 * 60e3, PACK: 4 * 1048576, HIST: 5,
+  native: () => IS_APP && !!NB.gTok, can: () => GDR.native(),
+  /* 不放進備份：這個功能自己的狀態（登入、權杖、裝置編號） */ skip: k => k === 'gd',
+  save() { IDB.put('kv', 'gd', GDR.st).catch(() => {}); },
+  info() { try { return JSON.parse(NB.gInfo()); } catch (e) { return {}; } },
+  dev() { const o = GDR.native() ? GDR.info() : {}; return o.dev || 'Android 手機'; },
+  /* ---------- 權杖 ---------- */
+  nat(o) { const f = GDR.W[o.id]; if (f) { delete GDR.W[o.id]; f(o); } },
+  wait: (id, go, ms) => new Promise((res, rej) => { const t = setTimeout(() => { delete GDR.W[id]; rej(GDR.err('TIMEOUT')); }, ms || 180000); GDR.W[id] = o => { clearTimeout(t); o.err ? rej(GDR.err(o.err)) : res(o); }; go(); }),
+  err(raw) { raw = String(raw || ''); const e = new Error(raw), M = (c, t) => { e.code = c; e.message = t; return e; };
+    if (/UNREGISTERED|INVALID_AUDIENCE|INVALID_CLIENT|DEVELOPER|ServiceDisabled/i.test(raw)) { e.raw = raw; return M('REG', 'Google 還不認得這個 App，要先登記一次'); }
+    if (/^CANCEL/.test(raw)) return M('CANCEL', '已取消'); if (/^LOGIN$/.test(raw)) return M('LOGIN', '還沒登入 Google');
+    if (/CONSENT|NeedPermission|BadAuthentication/i.test(raw)) return M('CONSENT', '需要重新允許存取，請按「立即備份」');
+    if (/^NETWORK|Failed to fetch|NetworkError|Load failed/i.test(raw)) return M('NET', '網路連不上 Google'); if (/^TIMEOUT/.test(raw)) return M('NET', 'Google 沒有回應');
+    if (/^NOPICK/.test(raw)) return M('NOPICK', '打不開「選擇帳戶」視窗，請確認有 Google Play 服務'); return M('X', raw || '不明的錯誤'); },
+  async token(ui, bad) { if (GDR.tk && !bad && GDR.tk.x > Date.now()) return GDR.tk.t; if (bad) GDR.tk = null; if (!GDR.native()) throw GDR.err('LOGIN');
+    const id = 't' + uid(), o = await GDR.wait(id, () => NB.gTok(id, !!ui, bad || ''), ui ? 180000 : 25000); GDR.tk = {t: o.token, x: Date.now() + 40 * 60e3}; return o.token; },
+  /* ---------- 呼叫 Google 雲端硬碟（401 換新權杖重試一次） ---------- */
+  async call(method, url, o = {}, ui) { let t = await GDR.token(ui); for (let k = 0; ; k++) { let r; try { r = await fetch(/^https/.test(url) ? url : GDR.API + url, {method, headers: {Authorization: 'Bearer ' + t, ...(o.h || {})}, body: o.b}); } catch (e) { throw GDR.err('NETWORK'); }
+      if (r.status === 401 && !k) { t = await GDR.token(ui, t); continue; } if (r.ok) return r; const x = await r.text().catch(() => ''); let m = ''; try { m = JSON.parse(x).error.message; } catch (e) {}
+      if (r.status === 403 && /has not been used|disabled|accessNotConfigured|SERVICE_DISABLED/i.test(x)) { const e = GDR.err('x'); e.code = 'API'; e.raw = m; e.message = 'Google 專案還沒啟用 Google Drive API'; throw e; }
+      if (r.status === 403 && /storageQuota/i.test(x)) throw GDR.err('你的 Google 雲端硬碟空間滿了'); const e = GDR.err('Google 回應 ' + r.status + (m ? '：' + m : '')); e.http = r.status; throw e; } },
+  js: r => r.json(), Q: q => encodeURIComponent(q),
+  async who(ui) { const o = await GDR.js(await GDR.call('GET', '/drive/v3/about?fields=user(displayName,emailAddress)', {}, ui)); GDR.st.acct = (o.user || {}).emailAddress || GDR.st.acct || ''; GDR.st.nm = (o.user || {}).displayName || ''; },
+  async folder(ui) { if (GDR.st.fid) { try { const f = await GDR.js(await GDR.call('GET', `/drive/v3/files/${GDR.st.fid}?fields=id,trashed`, {}, ui)); if (!f.trashed) return f.id; } catch (e) { if (e.http !== 404) throw e; } }
+    const L = (await GDR.js(await GDR.call('GET', `/drive/v3/files?q=${GDR.Q(`name='${GDR.FN}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`, {}, ui))).files || []; if (L[0]) return GDR.st.fid = L[0].id;
+    const f = await GDR.js(await GDR.call('POST', '/drive/v3/files?fields=id', {h: {'Content-Type': 'application/json'}, b: JSON.stringify({name: GDR.FN, mimeType: 'application/vnd.google-apps.folder'})}, ui)); return GDR.st.fid = f.id; },
+  /* 用 appProperties 找（改名、搬資料夾都找得到）；app=foodmap 跟同一個 Google 專案的其他 App 分開 */
+  async list(ui, kind) { const out = []; let pt = '';
+    do { const j = await GDR.js(await GDR.call('GET', `/drive/v3/files?q=${GDR.Q(`appProperties has { key='app' and value='${GDR.APP}' } and trashed=false`)}&orderBy=${GDR.Q('modifiedTime desc')}&pageSize=200&fields=${GDR.Q('nextPageToken,files(id,name,size,modifiedTime,appProperties)')}${pt ? '&pageToken=' + pt : ''}`, {}, ui)); out.push(...(j.files || [])); pt = j.nextPageToken || ''; } while (pt);
+    return out.filter(f => (f.appProperties || {}).app === GDR.APP && (!kind || ((f.appProperties || {}).kind || 'main') === kind)); },
+  /* ---------- 打包 ---------- */
+  async enc(v) { if (v == null || typeof v !== 'object') return typeof v === 'bigint' ? String(v) : v; const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+    if (v instanceof Blob) return {$t: 'Blob', m: v.type, d: b64(new Uint8Array(await v.arrayBuffer()))}; if (v instanceof ArrayBuffer) return {$t: 'ArrayBuffer', d: b64(new Uint8Array(v))}; if (ArrayBuffer.isView(v)) return {$t: v.constructor.name, d: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength))}; if (v instanceof Date) return {$t: 'Date', d: +v};
+    if (Array.isArray(v)) { const a = []; for (const x of v) a.push(await GDR.enc(x)); return a; } if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return null; const o = {}; for (const k of Object.keys(v)) if (v[k] !== undefined) o[k] = await GDR.enc(v[k]); return o; },
+  dcd(v) { if (v == null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(GDR.dcd); if (v.$t) { const u = () => Uint8Array.from(atob(v.d), c => c.charCodeAt(0)), T = {Uint8Array, Int8Array, Uint8ClampedArray, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array}; if (v.$t === 'Blob') return new Blob([u()], {type: v.m || ''}); if (v.$t === 'ArrayBuffer') return u().buffer; if (v.$t === 'Date') return new Date(v.d); if (T[v.$t]) return new T[v.$t](u().buffer); return null; } const o = {}; for (const k of Object.keys(v)) o[k] = GDR.dcd(v[k]); return o; },
+  zip: async s => { const b = new Blob([s]); return window.CompressionStream ? new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob() : b; },
+  unzip: async b => { const u = new Uint8Array(await b.slice(0, 2).arrayBuffer()); if (u[0] !== 31 || u[1] !== 139) return b.text(); if (!window.DecompressionStream) throw new Error('這個瀏覽器太舊，解不開備份檔'); return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text(); },
+  /* 筆數和金額：顯示在備份清單上，也用來檢查還原有沒有少 */
+  num(acc, imgN) { const R = ((acc || DB.acc || {}).recs) || []; return {recs: R.length, amt: Math.round(R.reduce((a, r) => a + (+r.amt || 0), 0) * 100) / 100, img: imgN}; },
+  fresh: async () => !((DB.acc || {}).recs || []).length && !(await IDB.keys('places')).length && !Object.keys(DB.invs || {}).length && !(await IDB.keys('imgs')).length,
+  /* 文字資料：kv 的每一項＋收藏地點＋食譜；S 裡的登入狀態不放 */
+  async text(imgs, packs) { const kv = {}; for (const k of await IDB.keys('kv')) { if (GDR.skip(k)) continue; let v = await IDB.get('kv', k); if (k === 'S' && v) { v = Object.assign({}, v); delete v.pc; delete v.gd; } kv[k] = await GDR.enc(v); }
+    const places = await GDR.enc(await IDB.all('places')), recipes = await GDR.enc(await IDB.all('recipes')), acc = await IDB.get('kv', 'acc');
+    return {app: GDR.APP, fmt: 1, v: APP_VER, t: Date.now(), dev: GDR.st.dev, nm: GDR.dev(), n: GDR.num(acc, Object.keys(imgs).length), kv, places, recipes, imgs, packs}; },
+  /* ---------- 上傳 ---------- */
+  async upFile(id, meta, blob, mime, ui) {
+    const r = await GDR.call(id ? 'PATCH' : 'POST', `/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=resumable&fields=id`, {h: {'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(blob.size)}, b: JSON.stringify(meta)}, ui), loc = r.headers.get('Location');
+    if (!loc) throw GDR.err('Google 沒有回傳上傳位址'); return GDR.js(await GDR.call('PUT', loc, {h: {'Content-Type': mime}, b: blob}, ui)); },
+  ap: (kind, x) => Object.assign({app: GDR.APP, dev: GDR.st.dev, nm: GDR.dev().slice(0, 40), kind, v: APP_VER}, x || {}),
+  /* 圖片：沒上傳過或大小變了的才打包上傳。順序是先傳圖片、最後才更新文字檔，中途斷線舊的備份還是完整的 */
+  async upImgs(fid, ui) { const st = GDR.st, im = st.im = st.im || {}, pk = st.pk = st.pk || {}, keys = await IDB.keys('imgs'), have = new Set(keys);
+    const mine = new Set((await GDR.list(ui, 'pack')).filter(f => f.appProperties.dev === st.dev).map(f => f.appProperties.pk)); for (const p of Object.keys(pk)) if (!mine.has(p)) { delete pk[p]; for (const k of Object.keys(im)) if (im[k][0] === p) delete im[k]; }
+    for (const k of Object.keys(im)) if (!have.has(k)) delete im[k];
+    let parts = [], meta = [], size = 0, sent = 0; const todo = []; for (const k of keys) { const r = await IDB.get('imgs', k); if (!r || !r.buf) continue; const L = r.buf.byteLength; if (!im[k] || im[k][2] !== L) todo.push(k); }
+    const flush = async () => { if (!parts.length) return; const p = 'p' + uid(), blob = new Blob(parts, {type: 'application/octet-stream'}); GDR.prog(`上傳圖片 ${sent}/${todo.length}`);
+      const f = await GDR.upFile('', Object.assign({name: `日日帳本圖片_${p}.bin`, parents: [fid], appProperties: GDR.ap('pack', {pk: p})}), blob, 'application/octet-stream', ui); pk[p] = f.id; meta.forEach(([k, o, l, t, w, h]) => { im[k] = [p, o, l, t, w, h]; }); GDR.save(); parts = []; meta = []; size = 0; };
+    for (const k of todo) { const r = await IDB.get('imgs', k); if (!r || !r.buf) continue; meta.push([k, size, r.buf.byteLength, r.type || 'image/jpeg', r.w || 0, r.h || 0]); parts.push(r.buf); size += r.buf.byteLength; sent++; if (size >= GDR.PACK) await flush(); }
+    await flush(); const out = {}; for (const k of keys) if (im[k]) out[k] = {p: im[k][0], o: im[k][1], l: im[k][2], t: im[k][3], w: im[k][4], h: im[k][5]}; return out; },
+  prog(t) { GDR.pt = t; GDR.draw(); },
+  async up(ui) { if (GDR.busy) return; GDR.busy = 'up'; GDR.pt = ''; GDR.draw(); const rev = GDR.rev, st = GDR.st;
+    try { if (!st.acct || ui) await GDR.who(ui); const fid = await GDR.folder(ui), imgs = await GDR.upImgs(fid, ui), packs = {}; Object.values(imgs).forEach(x => { packs[x.p] = st.pk[x.p]; });
+      GDR.prog('上傳資料'); const j = await GDR.text(imgs, packs), b = await GDR.zip(JSON.stringify(j)), meta = {name: `日日帳本備份_${GDR.dev().replace(/[^\w一-龥 -]/g, '')}.json.gz`, appProperties: GDR.ap('main', {n: [j.n.recs, j.n.amt, j.n.img].join(',')})};
+      let id = st.bid; if (id) { try { const f = await GDR.js(await GDR.call('GET', `/drive/v3/files/${id}?fields=id,trashed`, {}, ui)); if (f.trashed) id = ''; } catch (e) { if (e.http !== 404) throw e; id = ''; } }
+      if (!id) { const f = (await GDR.list(ui, 'main')).find(f => f.appProperties.dev === st.dev); if (f) id = f.id; } if (!id) meta.parents = [fid];
+      const f = await GDR.upFile(id, meta, b, 'application/gzip', ui); st.bid = f.id; st.last = Date.now(); st.sz = b.size + Object.values(imgs).reduce((a, x) => a + (x.l || 0), 0); st.err = ''; st.fail = 0; if (GDR.rev === rev) st.dirty = 0; st.used = Object.keys(packs); GDR.save();
+      await GDR.keep(fid, ui).catch(e => console.warn('hist', e)); return true;
+    } catch (e) { st.err = e.code === 'CANCEL' ? '' : e.message; st.ecode = e.code || ''; GDR.save(); throw e; } finally { GDR.busy = ''; GDR.pt = ''; GDR.draw(); } },
+  /* 每天一份有日期的副本，只留最近 5 份；沒有任何備份在用的圖片包才刪 */
+  async keep(fid, ui) { const st = GDR.st, day = ymd(new Date()); st.hp = st.hp || {};
+    if (st.hday !== day) { const c = await GDR.js(await GDR.call('POST', `/drive/v3/files/${st.bid}/copy?fields=id`, {h: {'Content-Type': 'application/json'}, b: JSON.stringify({name: `日日帳本備份_${day}_${GDR.dev().replace(/[^\w一-龥 -]/g, '')}.json.gz`, parents: [fid], appProperties: GDR.ap('hist', {day, n: ''})})}, ui)); st.hp[c.id] = st.used || []; st.hday = day; GDR.save(); }
+    const H = (await GDR.list(ui, 'hist')).filter(f => f.appProperties.dev === st.dev).sort((a, b) => String(b.appProperties.day).localeCompare(String(a.appProperties.day)) || b.modifiedTime.localeCompare(a.modifiedTime));
+    for (const f of H.slice(GDR.HIST)) { await GDR.call('DELETE', `/drive/v3/files/${f.id}`, {}, ui).catch(() => {}); delete st.hp[f.id]; }
+    const live = new Set(H.slice(0, GDR.HIST).map(f => f.id)); Object.keys(st.hp).forEach(k => { if (!live.has(k)) delete st.hp[k]; });
+    const used = new Set([...(st.used || []), ...Object.values(st.hp).flat()]);
+    for (const p of Object.keys(st.pk || {})) if (!used.has(p)) { await GDR.call('DELETE', `/drive/v3/files/${st.pk[p]}`, {}, ui).catch(() => {}); delete st.pk[p]; for (const k of Object.keys(st.im || {})) if (st.im[k][0] === p) delete st.im[k]; }
+    GDR.save(); },
+  /* ---------- 下載：全部抓完、檢查過，才開始動手機裡的資料 ---------- */
+  async fetchAll(f) { GDR.prog('下載資料'); const j = JSON.parse(await GDR.unzip(await (await GDR.call('GET', `/drive/v3/files/${f.id}?alt=media`, {}, true)).blob()));
+    if (j.app !== GDR.APP || !j.kv) throw new Error('這不是日日帳本的備份檔'); const imgs = {}, P = {}; Object.entries(j.imgs || {}).forEach(([k, x]) => { (P[x.p] = P[x.p] || []).push([k, x]); });
+    let i = 0; for (const p of Object.keys(P)) { i++; GDR.prog(`下載圖片 ${i}/${Object.keys(P).length}`); const fid = (j.packs || {})[p]; if (!fid) throw new Error('備份裡少了一包圖片，請改選別的備份'); const buf = await (await GDR.call('GET', `/drive/v3/files/${fid}?alt=media`, {}, true)).arrayBuffer();
+      for (const [k, x] of P[p]) { if (x.o + x.l > buf.byteLength) throw new Error('圖片檔不完整，請改選別的備份'); imgs[k] = {buf: buf.slice(x.o, x.o + x.l), type: x.t || 'image/jpeg', w: x.w, h: x.h}; } }
+    const kv = {}; for (const k of Object.keys(j.kv)) if (!GDR.skip(k)) kv[k] = GDR.dcd(j.kv[k]); const n = GDR.num(kv.acc, Object.keys(imgs).length);
+    if (j.n && (n.recs !== j.n.recs || Math.abs(n.amt - j.n.amt) > 0.005 || n.img !== j.n.img)) throw new Error('備份內容對不起來（筆數或金額不一致），沒有還原');
+    return {kv, places: GDR.dcd(j.places || []), recipes: GDR.dcd(j.recipes || []), imgs, n, t: j.t}; },
+  /* ---------- 合併：同一筆（同一個 id、同一張發票號碼）只留一份，兩邊獨有的都留著；兩邊都有的以這支手機為準 ---------- */
+  /* 同一筆的判斷：一般用 id（發票用號碼）；異動紀錄用「時間＋動作＋哪一筆」；商家用名稱 */
+  KEYF: {'acc.log': x => 'L' + x.t + '|' + x.k + '|' + x.id + '|' + (x.s || ''), 'acc.payees': x => x.name != null ? 'm' + x.name : x.n != null ? 'm' + x.n : null},
+  key(x, path) { if (!x || typeof x !== 'object' || Array.isArray(x)) return null; const f = GDR.KEYF[path]; if (f) return f(x); return x.id != null ? 'i' + x.id : x.no != null ? 'n' + x.no : null; },
+  mix(a, b, path = '', d = 0) { if (a == null) return b; if (b == null) return a;
+    if (Array.isArray(a) && Array.isArray(b)) { const ka = a.map(x => GDR.key(x, path)), kb = b.map(x => GDR.key(x, path));
+      if ((a.length || b.length) && ka.every(Boolean) && kb.every(Boolean)) { const m = new Map(a.map((x, i) => [ka[i], i])), out = a.slice();
+        b.forEach((x, i) => { const k = kb[i]; if (!m.has(k)) { m.set(k, out.length); out.push(x); } else { const o = out[m.get(k)]; if (Array.isArray(x.subs) && Array.isArray(o.subs)) out[m.get(k)] = Object.assign({}, o, {subs: GDR.mix(o.subs, x.subs, path + '.subs', d + 1)}); } });
+        return path === 'acc.log' ? out.sort((x, y) => (x.t || 0) - (y.t || 0)) : out; }
+      if (a.every(x => typeof x !== 'object') && b.every(x => typeof x !== 'object')) { const s = new Set(a.map(String)); return a.concat(b.filter(x => !s.has(String(x)) && s.add(String(x)))); }
+      return a.length ? a : b; }   /* 設定類的清單（沒有編號）：以這支手機為準 */
+    if (typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b) && d < 8) { const o = Object.assign({}, a);
+      for (const k of Object.keys(b)) { if (!(k in a) || a[k] == null) { o[k] = b[k]; continue; } if (GDR.key(a[k]) && !Array.isArray(a[k])) continue; /* 同一張發票、同一筆：整筆以這支手機為準，不拼湊 */ o[k] = GDR.mix(a[k], b[k], path ? path + '.' + k : k, d + 1); }
+      return o; }
+    return a; },
+  /* 收藏地點：同一個 id，或同一個 Google 地點／同名同位置的，只留一份 */
+  placeKey: p => p.gid ? 'g' + p.gid : 'n' + String(p.name || '').trim() + '@' + (+p.lat || 0).toFixed(4) + ',' + (+p.lng || 0).toFixed(4),
+  /* ---------- 寫入 ---------- */
+  async apply(D, mode) { const old = (await IDB.keys('kv')).filter(k => !GDR.skip(k)); await sleep(200);
+    if (mode === 'all') { for (const s of ['places', 'recipes', 'imgs']) await IDB.clear(s); for (const k of old) if (!(k in D.kv)) await IDB.del('kv', k);
+      for (const k of Object.keys(D.kv)) { let v = D.kv[k]; if (k === 'S') v = Object.assign({}, S_DEF, v || {}, {pc: S.pc, onboard: true}); await IDB.put('kv', k, v); }
+      for (const p of D.places) await IDB.put('places', p.id, p); for (const r of D.recipes) await IDB.put('recipes', r.id, r); for (const k of Object.keys(D.imgs)) await IDB.put('imgs', k, D.imgs[k]); }
+    else { for (const k of Object.keys(D.kv)) { if (k === 'S') { const cur = Object.assign({}, S); for (const q of Object.keys(D.kv.S || {})) if (cur[q] === undefined || cur[q] === '' || cur[q] === null) cur[q] = D.kv.S[q]; await IDB.put('kv', 'S', cur); continue; }
+        const cur = old.includes(k) ? await IDB.get('kv', k) : null; await IDB.put('kv', k, cur == null ? D.kv[k] : GDR.mix(cur, D.kv[k], k)); }
+      const mine = await IDB.all('places'), ids = new Set(mine.map(p => p.id)), pk = new Set(mine.map(GDR.placeKey)); for (const p of D.places) { if (ids.has(p.id) || pk.has(GDR.placeKey(p))) continue; ids.add(p.id); pk.add(GDR.placeKey(p)); await IDB.put('places', p.id, p); }
+      const rids = new Set(await IDB.keys('recipes')); for (const r of D.recipes) if (!rids.has(r.id)) await IDB.put('recipes', r.id, r);
+      const iks = new Set(await IDB.keys('imgs')); for (const k of Object.keys(D.imgs)) if (!iks.has(k)) await IDB.put('imgs', k, D.imgs[k]); }
+    GDR.st.dirty = 1; await IDB.put('kv', 'gd', GDR.st); },
+  /* 還原前先把手機目前的資料存成檔案（下載資料夾），還原失敗可以用「從手機還原」救回來 */
+  async safety() { if (await GDR.fresh()) return 'empty'; GDR.prog('先備份手機目前的資料'); const d = new Date(), p = n => String(n).padStart(2, '0'), nm = `日日帳本_還原前自動備份_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+    const blob = await makeBackupBlob(); await saveFile(nm, blob); return nm; },
+  async down(f, mode) { GDR.busy = 'down'; GDR.draw(); let D, saved = '';
+    try { D = await GDR.fetchAll(f);
+      if (typeof rescueOn === 'function' && rescueOn()) { const imgs = {}; for (const k of Object.keys(D.imgs)) imgs[k] = {type: D.imgs[k].type, w: D.imgs[k].w, h: D.imgs[k].h, d: await blobB64(new Blob([D.imgs[k].buf]))}; placeRescue({app: 'shiguang', places: D.places, cats: (D.kv.cats || []), imgs, t: D.t}); return; }
+      try { saved = await GDR.safety(); } catch (e) { if (!await ask(`沒辦法先把手機目前的資料另存一份（${e.message}）。\n還是要繼續還原嗎？`, '繼續還原', true)) return; }
+      GDR.prog('寫入手機'); await GDR.apply(D, mode);
+    } catch (e) { if (D && saved && saved !== 'empty') e.message += `\n\n手機原本的資料已另存在「下載」資料夾的 ${saved}，可以到「備份與換機 → 從手機還原」救回來。`; throw e; }
+    finally { GDR.busy = ''; GDR.pt = ''; GDR.draw(); }
+    IDB.put = () => Promise.resolve(); IDB.del = () => Promise.resolve(); IDB.clear = () => Promise.resolve();   /* 接著重新開啟，避免舊畫面把資料寫回去 */
+    toast(`✅ 還原完成（記帳 ${D.n.recs} 筆、圖片 ${D.n.img} 張），重新開啟中…`, 3000); if (!GDR.noLoad) setTimeout(() => location.reload(), 1200); }
+};
+window.GDR = GDR;
+/* 有資料變動就記下來，等一下自動備份 */
+GDR.rev = 0; { const p0 = IDB.put, d0 = IDB.del, c0 = IDB.clear, hit = (st, k) => { if (st === 'kv' && GDR.skip(k)) return; GDR.rev++; if (GDR.st && !GDR.st.dirty) { GDR.st.dirty = 1; GDR.save(); } GDR.soon(); };
+  IDB.put = function (st, k, ...a) { hit(st, k); return p0.call(this, st, k, ...a); }; IDB.del = function (st, k) { hit(st, k); return d0.call(this, st, k); }; IDB.clear = function (st) { hit(st, ''); return c0.call(this, st); }; }
+GDR.soon = () => { if (GDR.tm || !GDR.st || !GDR.st.acct || GDR.st.auto === false || !GDR.native()) return; GDR.tm = setTimeout(() => { GDR.tm = null; GDR.auto(); }, Math.max(45e3, (GDR.st.last || 0) + GDR.gap - Date.now())); };
+/* 自動備份：不跳視窗，失敗只記在設定頁；網路不通 5 分鐘後再試，其他錯誤 30 分鐘後再試 */
+GDR.auto = async () => { const s = GDR.st; if (!s || !s.acct || s.auto === false || !s.dirty || GDR.busy || !GDR.native()) return; if (navigator.onLine === false) { s.err = '網路連不上 Google'; s.ecode = 'NET'; GDR.draw(); return GDR.soon(); }
+  if (Date.now() - (s.last || 0) < GDR.gap || document.hidden) return GDR.soon(); if ((s.fail || 0) > Date.now() - (s.ecode === 'NET' ? 5 : 30) * 60e3) return GDR.soon();
+  try { await GDR.up(false); } catch (e) { s.fail = Date.now(); GDR.save(); GDR.soon(); console.info('自動備份', e.message); } };
+
+/* ---------- 登入、登出 ---------- */
+GDR.fail = e => { if (e.code === 'CANCEL') return toast('已取消'); if (e.code === 'REG' || e.code === 'API') return GDR.guide(e); if (e.code === 'NET') return toast('⚠️ 網路連不上 Google，等一下會自動再試', 4000); alertBox('⚠️ ' + e.message); };
+GDR.login = async () => { try { if (!GDR.can()) return toast(IS_APP ? '請先更新到最新版 App' : 'Google 備份要在 Android App 裡使用', 4000); const old = GDR.st.acct, o = await GDR.wait('pick', () => NB.gPick());
+    if (o.acct !== old) Object.assign(GDR.st, {fid: '', bid: '', last: 0, err: '', im: {}, pk: {}, hp: {}, hday: '', used: []}); GDR.tk = null; GDR.busy = 'login'; GDR.draw(); try { await GDR.who(true); } finally { GDR.busy = ''; }
+    GDR.st.auto = GDR.st.auto !== false; GDR.save(); GDR.draw(); await GDR.after(); }
+  catch (e) { if (e.code !== 'CANCEL' && GDR.native() && !GDR.st.last) { NB.gOut(); GDR.st.acct = ''; GDR.save(); } GDR.draw(); GDR.fail(e); } };
+/* 剛登入：雲端有別支手機的備份就先讓你選要不要還原，沒有就馬上備份一次 */
+GDR.after = async () => { toast('✅ 已登入 ' + GDR.st.acct, 3000); const L = (await GDR.list(true, 'main')).filter(f => f.appProperties.dev !== GDR.st.dev); if (L.length) return GDR.pick(L, true); await GDR.up(true); toast('✅ 已備份到你的 Google 雲端硬碟', 3500); };
+GDR.out = async () => { if (!await ask('要登出 Google 嗎？\n手機裡的資料會保留，只是不再自動備份；雲端上的備份也不會刪掉。', '登出')) return; if (GDR.native()) NB.gOut(); GDR.tk = null; Object.assign(GDR.st, {acct: '', nm: '', fid: '', bid: '', last: 0, err: ''}); GDR.save(); GDR.draw(); toast('已登出'); };
+GDR.ago = t => { const m = Math.round((Date.now() - t) / 60e3); return !t ? '還沒備份過' : m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 1440 ? Math.round(m / 60) + ' 小時前' : Math.round(m / 1440) + ' 天前'; };
+GDR.kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+GDR.when = s => new Date(s).toLocaleString('zh-TW', {hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+/* 選一個備份還原：每支手機最新的一份在上面，每天的副本在下面 */
+GDR.pick = async (L, first) => { const H = first ? [] : L.filter(f => f.appProperties.kind === 'hist'), M = L.filter(f => (f.appProperties.kind || 'main') === 'main'), A = M.concat(H);
+  const sh = sheet({title: '從雲端還原', foot: first ? '<button class="btn block" data-gdf="skip">先不要，直接備份這支手機</button>' : ''});
+  const row = (f, i) => { const p = f.appProperties || {}, n = String(p.n || '').split(','); return `<button class="gdxF" data-i="${i}"><span class="gdxFi">${p.kind === 'hist' ? '🗓️' : '📦'}</span><span class="gdxFt"><b>${esc(p.nm || f.name)}${p.dev === GDR.st.dev ? '（這支手機）' : ''}</b><small>${p.kind === 'hist' ? esc(p.day || '') + ' 的副本' : GDR.when(f.modifiedTime)}${n.length === 3 ? `・記帳 ${n[0]} 筆・圖片 ${n[2]} 張` : ''}</small></span><span class="chev">›</span></button>`; };
+  sh.body.innerHTML = A.length ? `<div class="small muted" style="margin:-.2rem 0 .6rem">${first ? '找到以前的備份，選一個還原到這支手機。' : '選一個備份還原到這支手機。'}</div>${M.map((f, i) => row(f, i)).join('')}${H.length ? `<div class="gdxH">每天的副本（最近 ${GDR.HIST} 份）</div>${H.map((f, i) => row(f, M.length + i)).join('')}` : ''}` : '<div class="empty">雲端上還沒有備份</div>';
+  if (first) sh.foot.onclick = async () => { sh.close(); try { await GDR.up(true); toast('✅ 已備份到你的 Google 雲端硬碟', 3500); } catch (e) { GDR.fail(e); } };
+  sh.body.onclick = async e => { const b = e.target.closest('[data-i]'); if (!b || GDR.busy) return; buzz(10); const f = A[+b.dataset.i], mode = (typeof RESCUE !== 'undefined' && RESCUE.t && Date.now() - RESCUE.t < 15 * 60e3) ? 'rescue' : (await GDR.fresh()) ? 'all' : await GDR.how(); if (!mode) return; sh.close();
+    try { await GDR.down(f, mode === 'rescue' ? 'mix' : mode); } catch (x) { GDR.fail(x); } }; };
+GDR.how = () => new Promise(res => { let v = ''; const sh = sheet({title: '這支手機裡也有資料', onClose() { res(v); }}); sh.body.innerHTML = `<div class="gdxHow">${[['mix', '🧩', '合併兩邊（建議）', '同一筆只留一份，兩邊獨有的都留著'], ['all', '📥', '完全換成雲端的', '手機目前的資料會被取代，適合換手機']].map(x => `<button class="gdxF" data-v="${x[0]}"><span class="gdxFi">${x[1]}</span><span class="gdxFt"><b>${x[2]}</b><small>${x[3]}</small></span><span class="chev">›</span></button>`).join('')}</div><div class="small muted" style="margin-top:.5rem">還原前會先把手機目前的資料另存到「下載」資料夾。</div>`;
+  sh.body.onclick = e => { const b = e.target.closest('[data-v]'); if (b) { buzz(10); v = b.dataset.v; sh.close(); } }; });
+/* Google 還不認得這個 App、或還沒啟用 Drive API：教學＋可以複製的值 */
+GDR.guide = e => { const I = GDR.info(), api = e.code === 'API', sh = sheet({title: api ? '先啟用 Google Drive API' : '先到 Google 登記一次', full: true}), cp = (n, v) => `<div class="gdxK"><small>${n}</small><b>${esc(v || '')}</b><button class="btn sm" data-cp="${esc(v || '')}">複製</button></div>`;
+  sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">只有第一次要做，做完就能登入。</div><ol class="invSteps">${api ? '<li>打開下面的連結，左上角選這個 App 用的專案</li><li>按「啟用」</li><li>等幾分鐘再回來登入</li>' : '<li>打開下面的連結（棋樂無窮的專案）</li><li>按「建立用戶端」，類型選 Android</li><li>填入下面的套件名稱和 SHA-1</li><li>建立後等 5～10 分鐘再回來登入</li>'}</ol>${api ? '' : cp('套件名稱', I.pkg || 'com.ian.foodmap') + cp('SHA-1 憑證指紋', I.sha1)}<button class="btn pri block" data-go style="margin-top:.8rem">打開 Google Cloud ↗</button><div class="small muted" style="margin-top:.8rem;overflow-wrap:anywhere">Google 的訊息：${esc(e.raw || e.message)}</div>`;
+  sh.body.onclick = x => { const c = x.target.closest('[data-cp]'); if (c) { buzz(8); copyText(c.dataset.cp); } else if (x.target.closest('[data-go]')) openUrl(api ? 'https://console.cloud.google.com/apis/library/drive.googleapis.com?project=538382545014' : 'https://console.cloud.google.com/auth/clients?project=538382545014'); }; };
+/* 帳號那一列：換帳號、登出 */
+GDR.acct = () => { const s = GDR.st, sh = sheet({title: 'Google 帳號'}); sh.body.innerHTML = `<div class="gdxU" style="margin-bottom:.8rem"><span class="gdxA">${esc((s.nm || s.acct || 'G')[0]).toUpperCase()}</span><span class="gdxUt"><b>${esc(s.nm || s.acct)}</b><small>${esc(s.acct)}</small></span></div><div class="gdxB"><button class="btn" data-g="sw">換帳號</button><button class="btn danger" data-g="out">登出</button></div>`;
+  sh.body.onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; buzz(10); sh.close(); if (b.dataset.g === 'sw') GDR.login(); else GDR.out(); }; };
+
+/* ---------- 設定頁的卡片 ---------- */
+GDR.G = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+GDR.card = () => { const s = GDR.st || {}, B = GDR.busy;
+  if (!GDR.can()) return `<div class="gdxC"><div class="gdxTop"><span class="gdxI">☁️</span><span class="gdxUt"><b>備份到 Google 雲端</b><small>${IS_APP ? '請先更新到最新版 App' : '要在 Android App 裡使用'}</small></span></div></div>`;
+  if (!s.acct) return `<div class="gdxC"><div class="gdxTop"><span class="gdxI">☁️</span><span class="gdxUt"><b>備份到 Google 雲端</b><small>換手機也能全部還原</small></span></div><button class="gdxL" data-gd="in" ${B ? 'disabled' : ''}>${GDR.G}<span>${B ? '登入中…' : '使用 Google 登入'}</span></button></div>`;
+  const st = B === 'up' ? ['run', '備份中…', GDR.pt || ''] : B === 'down' ? ['run', '還原中…', GDR.pt || ''] : B === 'list' ? ['run', '讀取雲端…', ''] : s.err ? ['bad', s.err, s.last ? '上次成功 ' + GDR.ago(s.last) : ''] : s.last ? ['ok', s.dirty ? '已備份，有新資料待備份' : '已備份', GDR.ago(s.last) + (s.sz ? '・' + GDR.kb(s.sz) : '')] : ['bad', '還沒備份過', ''];
+  return `<div class="gdxC"><button class="gdxU" data-gd="acct"><span class="gdxA">${esc((s.nm || s.acct || 'G')[0]).toUpperCase()}</span><span class="gdxUt"><b>${esc(s.nm || s.acct)}</b><small>${esc(s.acct)}</small></span><span class="chev">›</span></button>
+    <div class="gdxS ${st[0]}"><span class="gdxSi">${st[0] === 'ok' ? '✓' : st[0] === 'run' ? '<i class="spin"></i>' : '!'}</span><b>${esc(st[1])}</b><span>${esc(st[2])}</span></div>
+    <div class="gdxB"><button class="btn pri" data-gd="up" ${B ? 'disabled' : ''}>立即備份</button><button class="btn" data-gd="down" ${B ? 'disabled' : ''}>還原</button></div>
+    <button class="gdxR" data-gd="auto" role="switch" aria-checked="${s.auto !== false}"><span class="gdxUt"><b>自動備份</b><small>有新資料時，至少隔 10 分鐘存一次</small></span><span class="sw2 ${s.auto === false ? '' : 'on'}"></span></button></div>`; };
+GDR.draw = () => { $$('.gdBox').forEach(b => { b.innerHTML = GDR.card(); }); };
+GDR.act = async k => { if (!GDR.st) return; if (k === 'in') return GDR.login(); if (k === 'acct') return GDR.acct(); if (k === 'auto') { GDR.st.auto = GDR.st.auto === false; GDR.save(); GDR.draw(); GDR.soon(); return; } if (GDR.busy) return;
+  if ((k === 'up' || k === 'down') && !GDR.st.acct) return GDR.login();
+  try { if (k === 'up') { await GDR.up(true); toast('✅ 已備份到你的 Google 雲端硬碟', 3500); }
+    else if (k === 'down') { GDR.busy = 'list'; GDR.draw(); let L; try { L = await GDR.list(true); } finally { GDR.busy = ''; GDR.draw(); } GDR.pick(L.filter(f => ['main', 'hist'].includes(f.appProperties.kind || 'main'))); } }
+  catch (e) { GDR.draw(); GDR.fail(e); } };
+document.addEventListener('click', e => { const b = e.target.closest('[data-gd]'); if (b) { e.stopPropagation(); buzz(10); GDR.act(b.dataset.gd); } });
+/* ---------- 開 App 時 ---------- */
+GDR.boot = async () => { const s = await IDB.get('kv', 'gd').catch(() => null); GDR.st = s && typeof s === 'object' ? s : {}; if (!GDR.st.dev) { GDR.st.dev = uid() + uid(); GDR.save(); }
+  if (S.gd) { delete S.gd; saveS(); }   /* 舊版（網頁登入）留下的設定 */
+  if (GDR.native() && GDR.st.acct) { try { if (!GDR.info().acct) GDR.st.acct = ''; } catch (e) {} } GDR.draw();
+  setTimeout(GDR.auto, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(GDR.auto, 4000); }); };
+
 /* ---------- 啟動 ---------- */
 (async function main() {
   try { const t = JSON.parse(localStorage.getItem('fm.theme') || 'null'); if (t) Object.assign(S, t); } catch (e) {}
@@ -13703,6 +13766,7 @@ function rcFallback(msg) { return new Promise(res => { let done = false; const o
   try { localStorage.removeItem('fm.otaFail'); } catch (e) {}
   try { await loadAll(); } catch (e) { console.error(e); }
   try { await loadAcc(); } catch (e) { console.error(e); }
+  try { await GDR.boot(); } catch (e) { console.error(e); }
   applyTheme(); modeUI(); initViewer(); initChips(); initSearch(); initCard(); initFav(); initRec(); initMeal(); try { wayMigrate(); } catch (e) {} try { fixZuoBei(); } catch (e) {} try { menuQtyFix(); } catch (e) {} try { xcatMig(); } catch (e) {} try { noteFix52(); } catch (e) {} try { menuSlashFix(); } catch (e) {} try { truckFix56(); } catch (e) {} try { mealNoteFix62(); } catch (e) {} try { akApply(); } catch (e) {} try { accSnap(); } catch (e) {} initShop(); initInv(); initAcc(); initSet();
   $('#tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buzz(8); showTab(b.dataset.tab); } });
   $('#fb3d').onclick = () => { if (!M.map) return; const to3 = M.map.getPitch() <= 5; S.map3d = to3; saveS(); buzz(10); M.map.easeTo({pitch: to3 ? 55 : 0, duration: 500}); };
