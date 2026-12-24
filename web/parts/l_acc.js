@@ -133,6 +133,12 @@ function accHealth() { const I = [], has = id => !!accAcct(id), me = accMe();
     Object.keys(r.part || {}).forEach(p => { if (partSum(r, p) > Math.abs(accOwe0(r, p)) + 0.5) I.push({r, t, m: `${aWho(p).name} 的部分還款比原本欠的還多`}); });
     if (isPool(r)) { if (+r.pool.total > 0 && (+r.amt || 0) > +r.pool.total + 0.005) I.push({r, t, m: `合資：我出的 ${money(r.amt)} 比總金額 ${money(r.pool.total)} 還多`});
       if (poolAdv(r) && !has(r.pool.into)) I.push({r, t, m: `合資：大家給的 ${money(poolAdv(r))} 沒有選收進哪個帳戶`}); } });
+  /* 舊版留下的結清帳差：還款那筆不見了，或結清後金額被改過 */
+  (DB.acc.settles || []).forEach(st => { const L = st.recs.map(id => DB.acc.recs.find(x => x.id === id)).filter(Boolean); if (!L.length) return;
+    const tr = DB.acc.recs.find(x => x.settle === st.id), sum = r2(L.reduce((a, x) => a + stAmt(st, x), 0)), who = `${st.d.slice(5).replace('-', '/')} 和 ${aWho(st.p).name} 的結清`, add = m => I.push({r: tr || L[0], t: logRecTxt(tr || L[0]), m});
+    if (Math.abs(st.amt) >= .005 && !tr) add(`${who}：還款 ${money(Math.abs(st.amt))} 那筆不見了，帳戶沒算到。請到「📜 對帳紀錄」整批還原後重新結清`);
+    else if (Math.abs(sum - st.amt) > .5) add(`${who}：結清 ${money(Math.abs(st.amt))}，但紀錄現在是 ${money(Math.abs(sum))}（結清後改過金額）。請到「📜 對帳紀錄」整批還原後重新結清`);
+    else if (tr && Math.abs((+tr.amt || 0) - Math.abs(st.amt)) > .5) add(`${who}：結清 ${money(Math.abs(st.amt))}，還款那筆是 ${money(tr.amt)}`); });
   return I; }
 /* 看異動紀錄（可以只看某個帳戶）；刪掉的紀錄可以復原 */
 function accLogView(acctId) { const sh = sheet({title: acctId ? '📜 異動紀錄・' + (accAcct(acctId) || {}).n : '📜 異動紀錄', full: true}); let q = '';
@@ -197,10 +203,11 @@ function accLink(alias, main) { if (!alias || !main || alias === main) return []
   const bak = JSON.stringify(DB.acc), left = (r, p) => (r.settled || {})[p] ? 0 : accOwe(r, p), total = () => DB.acc.accts.reduce((t, a) => t + acctBal(a), 0);
   const want = new Map(DB.acc.recs.map(r => [r.id, r2(left(r, alias) + left(r, main))])), bal = total();
   accLinkDo(alias, main);
-  const bad = DB.acc.recs.filter(r => want.has(r.id) && (Math.abs(left(r, main) - want.get(r.id)) > .011 || partSum(r, main) > Math.abs(accOwe0(r, main)) + .011));
+  const lost = new Set(); DB.acc.settles.forEach(st => { if (st.p === main) st.recs.forEach(id => { const x = DB.acc.recs.find(y => y.id === id); if (x && (x.settled || {})[main] !== st.id) lost.add(id); }); });   /* 兩邊分別結清過同一筆 */
+  const bad = DB.acc.recs.filter(r => want.has(r.id) && (lost.has(r.id) || Math.abs(left(r, main) - want.get(r.id)) > .011 || partSum(r, main) > Math.abs(accOwe0(r, main)) + .011));
   if (!bad.length && Math.abs(total() - bal) <= .011) return [];
   const L = bad.map(logRecTxt); Object.keys(DB.acc).forEach(k => delete DB.acc[k]); Object.assign(DB.acc, JSON.parse(bak)); accSnap(); saveAcc(); return L.length ? L : ['帳戶餘額']; }
-const accLinkFail = L => alertBox(`這兩個名字有些紀錄的還款和欠款方向相反，合併後金額會對不起來：\n${L.slice(0, 4).join('\n')}${L.length > 4 ? `\n…共 ${L.length} 筆` : ''}\n\n請先刪掉那幾筆的部分還款，或到「📜 對帳紀錄」改回未結清，再合併。`);
+const accLinkFail = L => alertBox(`這兩個名字有些紀錄分別結清過、或還款方向相反，合併後金額會對不起來：\n${L.slice(0, 4).join('\n')}${L.length > 4 ? `\n…共 ${L.length} 筆` : ''}\n\n請先到「📜 對帳紀錄」把那幾筆改回未結清（或刪掉部分還款），再合併。`);
 function accLinkDo(alias, main) { const A = DB.acc, f = id => id === alias ? main : id, u = accSameName(alias);
   (A.sameN = A.sameN || {})[alias] = u ? u.name : alias; (A.sameI = A.sameI || {})[alias] = u ? u.icon : '👤'; accSame()[alias] = main; Object.keys(accSame()).forEach(k => { if (accSame()[k] === alias) accSame()[k] = main; });
   /* 先把舊結清「當時的金額」記下來，合併後才不會被重新算過 */
