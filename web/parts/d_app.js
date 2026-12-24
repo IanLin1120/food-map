@@ -45,7 +45,7 @@ function initRec() {
 function newRecipe() {
   const sh = sheet({title: '新增食譜 · 選擇模板', html: `<div class="setC">
     <button class="setR" data-t="std" style="width:100%;text-align:left"><span style="font-size:1.6rem">📝</span><span class="t"><b>一般食譜</b><small>食材表（食材／數量）＋ 製作步驟。適合一道完整的料理。</small></span><span class="muted">›</span></button>
-    <button class="setR" data-t="ratio" style="width:100%;text-align:left"><span style="font-size:1.6rem">⚖️</span><span class="t"><b>份量比例表</b><small>同一道料理，一人份、兩人份…各自的用量並排對照，例如電鍋蒸飯的米水比例。步驟可以不填、之後再補。</small></span><span class="muted">›</span></button>
+    <button class="setR" data-t="ratio" style="width:100%;text-align:left"><span style="font-size:1.6rem">⚖️</span><span class="t"><b>份量比例表</b><small>不同份量的用量並排對照；步驟可之後再補。</small></span><span class="muted">›</span></button>
     <button class="setR" data-t="scan" style="width:100%;text-align:left"><span style="font-size:1.6rem">📷</span><span class="t"><b>掃描朋友分享的食譜</b><small>掃對方給的食譜 QR Code（畫面或圖片都可以）。</small></span><span class="muted">›</span></button>
     <button class="setR" data-t="link" style="width:100%;text-align:left"><span style="font-size:1.6rem">🔗</span><span class="t"><b>貼上食譜連結</b><small>朋友從日日帳本傳來的食譜連結。</small></span><span class="muted">›</span></button></div>`});
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; sh.close(); const t = b.dataset.t;
@@ -170,6 +170,7 @@ function renderSet() {
     <button class="setR" data-a="guide_share" style="width:100%;text-align:left"><span class="gRi">📡</span><div class="t"><b>線上點餐・分享菜單</b><small>連結／QR Code 讓大家各自點餐、菜單圖片</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_remind" style="width:100%;text-align:left"><span class="gRi">🔔</span><div class="t"><b>常用紀錄提醒</b><small>每月固定日期、記帳後隔多久、自動算日期</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_custom" style="width:100%;text-align:left"><span class="gRi">⚙️</span><div class="t"><b>自訂分類・帳戶・名單</b><small>新增・編輯分類、帳戶、帳戶種類、食譜分類</small></div><span class="chev">›</span></button>
+    <button class="setR" data-a="guide_pool" style="width:100%;text-align:left"><span class="gRi">👛</span><div class="t"><b>合資消費</b><small>大家湊錢買，只記我出的部分</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_owe" style="width:100%;text-align:left"><span class="gRi">🤝</span><div class="t"><b>欠款・代還款・部分還款</b><small>誰欠誰、幫別人還、先還一部分</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_map" style="width:100%;text-align:left"><span class="gRi">🗺️</span><div class="t"><b>地圖・收藏・菜單</b><small>找地點、收藏、菜單辨識</small></div><span class="chev">›</span></button>
     <button class="setR" data-a="guide_inv" style="width:100%;text-align:left"><span class="gRi">🎫</span><div class="t"><b>資產・發票</b><small>帳戶、條碼、掃描、記帳</small></div><span class="chev">›</span></button>
@@ -231,7 +232,7 @@ function initSet() {
     else if (a === 'mcheck') openMenuCheck(); else if (a === 'ncheck') netInfoCheck(); else if (a === 'relay') relaySetup(() => renderSet()); else if (a.startsWith('guide_')) openGuide(a.slice(6)); else if (a === 'mealSet') openMealSettings();
     else if (a === 'rec') { buzz(15); showTab('Rec'); } else if (a === 'car') { buzz(15); carPage(); } else if (a === 'acc') { buzz(15); enterAcc(); } else if (a === 'accLock') { buzz(10); await AccLock.toggle(); renderSetKeep(); } else if (a === 'guideFood') openGuide('food'); else if (a === 'guideAcc') openGuide('acc'); else if (a === 'guideShop') openGuide('shop'); else if (a === 'guideInv') openGuide('inv');
     else if (a === 'cats') openCats('place'); else if (a === 'rcats') openCats('recipe'); else if (a.indexOf('off') === 0) Off.act(a); else if (a === 'exp') exportBackup(); else if (a === 'imp') importBackup(); else if (a === 'welcome') welcome();
-    else if (a === 'wipe') { if (await ask('確定要清除「所有」收藏、菜單、食譜與設定嗎？\n這個動作無法復原，建議先匯出備份。', '全部清除', true) && await ask('再確認一次：真的要全部清除嗎？', '清除', true)) { for (const s of ['kv', 'places', 'recipes', 'imgs']) await IDB.clear(s).catch(() => {}); try { localStorage.clear(); } catch (er) {} location.reload(); } } });
+    else if (a === 'wipe') { if (await ask('清除「所有」資料？無法復原，建議先匯出備份。', '全部清除', true) && await ask('再確認一次：真的要全部清除嗎？', '清除', true)) { for (const s of ['kv', 'places', 'recipes', 'imgs']) await IDB.clear(s).catch(() => {}); try { localStorage.clear(); } catch (er) {} location.reload(); } } });
 }
 function renderSetKeep() { const o = $('#outA') ? $('#outA').innerHTML : ''; renderSet(); if ($('#outA')) $('#outA').innerHTML = o; }
 async function testG() { if (!S.gkey) return '<span class="no">請先貼上金鑰</span>';
@@ -245,7 +246,7 @@ async function testA() { if (!S.aikey) return '<span class="no">請先貼上金�
 function aiUsageCard() {
   if (!S.aikey) return ''; const m = S.aiM || {}, rows = [['Flash-Lite', m.lite], ['Flash', m.flash]].filter(x => x[1]);
   const log = AILOG.list();
-  return `<div class="setR col"><div class="t"><b>今天的 AI 用量</b><small>每天 ${AIQ.resetAt()} 重置（太平洋時間午夜）。Google 沒有提供查詢剩餘額度的方式，這裡是這支手機自己記錄的次數；上限是免費版的常見額度，碰到 Google 的額度錯誤時會改用 Google 回報的數字。同一個 Gemini 專案在其他地方用掉的次數不會算進來。</small></div>
+  return `<div class="setR col"><div class="t"><b>今天的 AI 用量</b><small>每天 ${AIQ.resetAt()} 重置；這是本機自己記的次數，僅供參考。</small></div>
     ${rows.length ? rows.map(([n, id]) => { const l = AIQ.lim(id), u = Math.min(AIQ.used(id), l), bl = AIQ.blocked(id), pct = Math.min(100, Math.round((bl ? l : u) / l * 100)); return `<div class="quota"><div class="row"><b class="grow">${n}</b><span class="small">${bl ? '<span style="color:var(--danger)">今天已用完</span>' : `已用 ${u} / ${AIQ.limKnown(id) ? '' : '約 '}${l} 次・剩 ${AIQ.left(id)}`}</span></div><div class="prog"><i style="width:${pct}%;${bl || pct > 85 ? 'background:var(--danger)' : ''}"></i></div></div>`; }).join('') : '<div class="small muted">按上方「測試金鑰」後會顯示可用的模型。</div>'}
     <div class="row wrap"><button class="btn sm" data-a="aiStudio">在 AI Studio 看正式用量 ↗</button>${log.length ? '<button class="btn sm" data-a="aiLog">查看最近 AI 紀錄</button>' : ''}</div>
     <div id="aiLogBox" class="hide aiLog">${log.map(x => `<div class="${x.ok ? '' : 'bad'}"><b>${x.ok ? '✔' : '✘'} ${esc(x.kind)}</b>${x.place ? '・' + esc(x.place) : ''}<br><span class="muted">${new Date(x.t).toLocaleString('zh-TW', {hour12: false}).slice(5, -3)}・${esc(x.model ? aiShort(x.model) : '')}・${Math.round((x.ms || 0) / 1000)} 秒${x.ok ? '・' + (x.n || 0) + ' 項' : ''}</span>${x.err ? '<br>' + esc(x.err) : ''}${x.note ? '<br>' + esc(x.note) : ''}</div>`).join('')}</div></div>`;
@@ -256,21 +257,21 @@ const mock = (url, inner, g) => `<div class="mock"><div class="bar ${g ? 'g' : '
 const TUT = {
   maps: {title: 'Google 地圖搜尋金鑰 · 圖文教學', key: 'gkey', steps: [
     {t: '這把金鑰是做什麼的？', h: mock('日日帳本', '<div class="inp">🔍 HEN厚食早午餐</div><div class="card2"><b>HEN厚食早午餐</b><div class="lbl">早午餐餐廳 · 距離 350 公尺</div></div><div class="card2">🕒 星期一: 06:00 – 13:00<div class="lbl">營業時間自動帶入</div></div>', 1) +
-      '<p>填入 <b>Google Maps 金鑰</b>後，搜尋地點就會和 Google 地圖一樣準確，加入收藏時還會<b>自動帶入地址、營業時間、電話</b>。</p><div class="callout">💡 如果你已經在<b>行跡導航</b>設定過 Google 金鑰，直接把同一把金鑰貼過來就可以了，不用重新申請——請直接跳到最後一步。</div><div class="callout warn">Google 會要求綁定信用卡做身分驗證，並提供每月免費用量；一般個人使用通常不會超過。實際收費方式請以 Google 官方說明為準。</div>'},
+      '<p>填入金鑰後搜尋更準，並<b>自動帶入地址、時間、電話</b>。</p><div class="callout">💡 <b>行跡導航</b>的金鑰可直接貼用，跳到最後一步。</div><div class="callout warn">要綁信用卡驗證；有免費額度，收費以 Google 說明為準。</div>'},
     {t: '建立一個專案', url: 'https://console.cloud.google.com/projectcreate', btn: '開啟 Google Cloud Console', h: mock('console.cloud.google.com/projectcreate', '<b>新增專案</b><div class="lbl">專案名稱</div><div class="inp">MyFoodMap</div><div class="lbl">位置</div><div class="inp">無機構</div><span class="b hl">建立<span class="tap">👆</span></span><span class="b o">取消</span>') +
       '<p>按下方按鈕開啟 Google Cloud Console，用你的 Google 帳號登入。</p><ul><li>「專案名稱」隨意取，例如 <b>MyFoodMap</b></li><li>按「<b>建立</b>」，等右上角通知顯示完成</li></ul>'},
     {t: '設定帳單帳戶', url: 'https://console.cloud.google.com/billing', btn: '開啟「帳單」頁面', h: mock('console.cloud.google.com/billing', '<b>帳單</b><div class="card2">這個專案沒有帳單帳戶<br><span class="b hl">連結帳單帳戶<span class="tap">👆</span></span></div><div class="lbl">依畫面指示填寫國家、付款資料（信用卡）</div>') +
-      '<p>Google 地圖平台必須先有帳單帳戶才能使用。</p><ul><li>按「<b>連結帳單帳戶</b>」或「建立帳單帳戶」</li><li>依畫面填寫付款資料完成驗證</li></ul><div class="callout">建議在「預算與快訊」設定一個小額預算提醒，用量異常時會寄信通知你。</div>'},
+      '<p>Google 地圖平台必須先有帳單帳戶才能使用。</p><ul><li>按「<b>連結帳單帳戶</b>」或「建立帳單帳戶」</li><li>依畫面填寫付款資料完成驗證</li></ul><div class="callout">建議設小額預算提醒。</div>'},
     {t: '啟用 Places API (New)', url: 'https://console.cloud.google.com/apis/library/places.googleapis.com', btn: '開啟 Places API (New) 頁面', h: mock('console.cloud.google.com/apis/library/places.googleapis.com', '<div class="row" style="gap:.6rem"><span style="font-size:1.8rem">📍</span><div><b>Places API (New)</b><div class="lbl" style="margin:0">Google Enterprise API</div></div></div><span class="b hl">啟用<span class="tap">👆</span></span><span class="b o">試用這個 API</span>') +
       '<p>確認畫面上方選到的是剛剛建立的專案，然後按「<b>啟用</b>」。</p><div class="callout warn">請認明名稱是 <b>Places API (New)</b>，不是舊版的「Places API」。</div>'},
     {t: '建立 API 金鑰', url: 'https://console.cloud.google.com/apis/credentials', btn: '開啟「憑證」頁面', h: mock('console.cloud.google.com/apis/credentials', '<b>憑證</b><div><span class="b hl">＋ 建立憑證<span class="tap">👆</span></span></div><div class="card2">▸ <b>API 金鑰</b> ← 選這個<div class="lbl" style="margin:0">▸ OAuth 用戶端 ID　▸ 服務帳戶</div></div><div class="lbl">已建立的 API 金鑰</div><div class="key">AIzaSyD••••••••••••••••••••••••••• 📋</div>') +
       '<ul><li>按上方「<b>＋ 建立憑證</b>」→ 選「<b>API 金鑰</b>」</li><li>畫面會出現一串以 <b>AIza</b> 開頭的文字，按 📋 <b>複製</b>起來</li></ul>'},
     {t: '（建議）限制金鑰用途', url: 'https://console.cloud.google.com/apis/credentials', btn: '開啟「憑證」頁面', h: mock('console.cloud.google.com/apis/credentials/key', '<b>應用程式限制</b><div class="chk on"><i></i>無</div><b>API 限制</b><div class="chk on"><i></i>限制金鑰</div><div class="card2 hl"><div class="chk on"><i></i>Places API (New)</div></div><span class="b">儲存</span>') +
-      '<p>點一下剛建立的金鑰名稱進入設定：</p><ul><li>「應用程式限制」選「<b>無</b>」</li><li>「API 限制」選「<b>限制金鑰</b>」，只勾選 <b>Places API (New)</b></li><li>按「儲存」</li></ul><div class="callout">這樣即使金鑰外流，也只能拿來做地點搜尋。與行跡導航共用金鑰的話，記得保留那邊需要的 API。</div>'},
+      '<p>點一下剛建立的金鑰名稱進入設定：</p><ul><li>「應用程式限制」選「<b>無</b>」</li><li>「API 限制」選「<b>限制金鑰</b>」，只勾選 <b>Places API (New)</b></li><li>按「儲存」</li></ul><div class="callout">外流也只能搜地點；與行跡導航共用要保留它的 API。</div>'},
     {t: '把金鑰貼到這裡', paste: true, h: '<p>把剛剛複製的金鑰貼到下面，按「測試金鑰」確認可以使用。</p>'}]},
   ai: {title: 'AI 圖片辨識金鑰 · 圖文教學', key: 'aikey', steps: [
     {t: '這把金鑰是做什麼的？', h: mock('日日帳本', '<div class="row" style="gap:.5rem;align-items:stretch"><div class="card2" style="flex:1;text-align:center;margin:0">🖼️<div class="lbl" style="margin:0">菜單照片</div></div><div style="align-self:center">➜ ✨ ➜</div><div class="card2" style="flex:1.4;margin:0;font-size:.72rem"><b>品項｜品名｜價格</b><br>漢堡｜熱狗蛋｜$40<br>吐司｜玉米蛋｜$35</div></div>', 1) +
-      '<p><b>Gemini 金鑰</b>讓 App 可以用 Google 的 AI 把<b>菜單照片</b>轉成「品項／品名／價格」表格，也能把<b>食譜截圖</b>轉成食材表與步驟。</p><div class="callout">Google AI Studio 提供免費額度，申請不需要信用卡，個人使用通常很夠用。免費額度與規則以 Google 官方說明為準。</div><div class="callout warn">辨識時，圖片會傳送到 Google 的 AI 服務處理。</div>'},
+      '<p><b>Gemini 金鑰</b>讓 App 可以用 Google 的 AI 把<b>菜單照片</b>轉成「品項／品名／價格」表格，也能把<b>食譜截圖</b>轉成食材表與步驟。</p><div class="callout">有免費額度、不用信用卡；規則以 Google 說明為準。</div><div class="callout warn">辨識時，圖片會傳送到 Google 的 AI 服務處理。</div>'},
     {t: '開啟 Google AI Studio', url: 'https://aistudio.google.com/apikey', btn: '開啟 Google AI Studio', h: mock('aistudio.google.com/apikey', '<b>API keys</b><div class="lbl">用 Google 帳號登入，第一次使用請勾選同意條款</div><span class="b hl">🔑 Create API key<span class="tap">👆</span></span><div class="ln" style="width:70%"></div><div class="ln" style="width:45%"></div>') +
       '<p>按下方按鈕開啟 Google AI Studio 並登入 Google 帳號。</p><ul><li>按右上角「<b>Create API key</b>（建立 API 金鑰）」</li><li>如果詢問專案，選剛才建立的專案，或讓它自動建立新專案</li></ul>'},
     {t: '複製金鑰', url: 'https://aistudio.google.com/apikey', btn: '開啟 Google AI Studio', h: mock('aistudio.google.com/apikey', '<b>API key created</b><div class="key">AIzaSyB••••••••••••••••••••••••</div><span class="b hl">Copy<span class="tap">👆</span></span>') +
@@ -302,7 +303,7 @@ function welcome() {
       <button data-g="set"><i>⚙️</i><b>設定・備份</b><small>上鎖、備份換機、金鑰</small><span>看說明 ›</span></button></div>
     <div class="h3">🔑 建議先完成的設定</div>
     <div class="row wrap" style="gap:.5rem"><button class="btn olive grow" data-t="ai">AI 辨識金鑰教學</button><button class="btn grow" data-t="maps">Google 搜尋金鑰教學</button></div>
-    <div class="small muted" style="margin-top:.6rem">不設定也可以先使用；之後隨時能到「設定」頁完成，或在「設定 → 使用說明」再看一次。</div>`;
+    <div class="small muted" style="margin-top:.6rem">可先不設定，之後到「設定」再補。</div>`;
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-g],[data-t]'); if (!b) return; if (b.dataset.g) openGuide(b.dataset.g); else openTutorial(b.dataset.t); }); sh.foot.onclick = () => sh.close();
 }
 
@@ -315,7 +316,7 @@ async function saveFile(name, blob) {
 /* 整個日日帳本打包成一個 JSON（含所有圖片）：本機匯出、雲端備份共用 */
 /* 備份內容：收藏地點、菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、所有分類與設定、所有圖片；
    自己輸入的 Google Maps／AI 金鑰也一起備份（傳給別人時可以不帶）。只有雲端登入狀態和記帳密碼不備份（綁在這支手機）。 */
-const BACKUP_WHAT = '收藏地點與菜單、點餐、分帳、發票、記帳（常用紀錄、帳戶、對帳、商家）、資產、購物清單、食譜、分類、所有設定、API 金鑰和所有圖片';
+const BACKUP_WHAT = '全部紀錄、設定和圖片';
 const BACKUP_LS = ['fm.style', 'fm.cqLim'];
 async function makeBackupBlob(opt = {}) {
   const Sx = Object.assign({}, S); delete Sx.gkey; delete Sx.aikey; delete Sx.pc; delete Sx.gd;
@@ -341,7 +342,7 @@ async function backupBeforeRestore() {
   const d = new Date(), p = n => String(n).padStart(2, '0'), nm = `日日帳本_還原前自動備份_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
   busy('先把手機目前的資料另存一份…');
   try { await saveFile(nm, await makeBackupBlob()); busy('還原中…'); return nm; }
-  catch (e) { busy(false); if (!await ask(`還原前另存目前資料失敗（${e.message}）。\n不另存就繼續還原，目前手機上的資料會被取代、無法救回。確定要繼續？`, '仍要還原', true)) throw new Error('已取消'); busy('還原中…'); return ''; }
+  catch (e) { busy(false); if (!await ask(`還原前另存目前資料失敗（${e.message}）。\n不另存就還原，目前資料無法救回，確定繼續？`, '仍要還原', true)) throw new Error('已取消'); busy('還原中…'); return ''; }
 }
 /* 用備份取代目前的資料（本機匯入、雲端還原共用） */
 async function applyBackup(j, keepCloud) {
@@ -398,7 +399,7 @@ function shareRecipe(r) {
   const sh = sheet({title: `📤 分享「${r.title || '食譜'}」`}); sh.body.innerHTML = `<div class="shareCh">
     <button class="card" data-s="img"><i>🖼️</i><b>圖片</b><small>整份食譜做成一張圖</small></button><button class="card" data-s="qr"><i>🔳</i><b>QR Code</b><small>給朋友掃，或存成圖片</small></button>
     <button class="card" data-s="link"><i>🔗</i><b>傳送連結</b><small>LINE、訊息都能傳</small></button><button class="card" data-s="txt"><i>📋</i><b>複製文字</b><small>貼到任何地方</small></button></div>
-    <div class="small muted" style="margin-top:.7rem">QR Code 和連結裡就是食譜內容，不會上傳到任何地方；封面照片只會放在「圖片」裡。朋友用日日帳本掃描或打開連結，就能直接加入他的食譜。</div>`;
+    <div class="small muted" style="margin-top:.7rem">食譜就在 QR Code／連結裡，不上傳（封面只在「圖片」裡）。</div>`;
   sh.body.onclick = async e => { const b = e.target.closest('[data-s]'); if (!b) return; buzz(10); const k = b.dataset.s; sh.close();
     if (k === 'txt') { copyText(recText(r)); return; }
     if (k === 'img') { recShareImg(r); return; }

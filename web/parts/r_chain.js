@@ -11,7 +11,7 @@ function chainDiff(A, B) { const a = {}, b = {}; (A || []).filter(r => r.t !== '
   const add = Object.keys(b).filter(k => !a[k]).map(k => b[k]), del = Object.keys(a).filter(k => !b[k]).map(k => a[k]), chg = Object.keys(b).filter(k => a[k] && String(a[k].p) !== String(b[k].p)).map(k => ({r: b[k], o: a[k].p}));
   return {add, del, chg, n: add.length + del.length + chg.length}; }
 async function chainApply(p, ch) { const old = p.menu || []; if (!(ch.menu || []).length) { chainWeb(p); return false; }
-  if (old.length && !(p.menuSrc && p.menuSrc.kind === 'chain') && !await ask(`這家店目前有 ${old.length} 列菜單，要換成${ch.name}的整理菜單嗎？\n（含套餐、配餐、換飲料補差價）`, '換成新菜單')) return false;
+  if (old.length && !(p.menuSrc && p.menuSrc.kind === 'chain') && !await ask(`這家店目前有 ${old.length} 列菜單，要換成${ch.name}的整理菜單嗎？\n（含套餐與換飲料）`, '換成新菜單')) return false;
   p.menu = groupMenu(ch.menu.map(r => Object.assign({}, r))); p.chain = ch.id; p.menuSrc = {kind: 'chain', t: Date.now(), ver: chainData().ver, chain: ch.id}; if (!p.menuUrl) p.menuUrl = ch.url; await savePlace(p);
   toast(`✅ 已套用${ch.name}菜單（${chainVer(chainData().ver)} 整理，${ch.menu.filter(r => r.t === 'item').length} 個品項）`, 3500); return true; }
 /* 一鍵檢查：下載 GitHub 上最新的整理版，和目前的菜單比對 */

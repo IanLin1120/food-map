@@ -44,7 +44,7 @@ function pLoginForm() {
     sh.body.innerHTML = `<div class="field"><label>pCloud 帳號（Email）</label><input id="pcE" type="email" autocomplete="username" value="${esc(pc.email || '')}"></div><div class="field"><label>密碼</label><input id="pcP" type="password" autocomplete="current-password" value="${pc.pw ? esc(pwDec(pc.pw)) : ''}"></div>
       <button class="ckRow ${keep ? 'on' : ''}" data-a="keep"><span class="acCk"></span>記住帳號密碼（只存在這支手機，登入過期時自動重新登入）</button>
       <div class="lbl">帳號所在的資料中心</div><div class="dkSeg" style="grid-template-columns:1fr 1fr"><button data-h="api.pcloud.com" class="${host === 'api.pcloud.com' ? 'on' : ''}">美國</button><button data-h="eapi.pcloud.com" class="${host !== 'api.pcloud.com' ? 'on' : ''}">歐洲</button></div>
-      <div class="small muted" style="margin-top:.7rem">有開兩步驟驗證的帳號，按登入後會請你輸入驗證碼，並把這支手機設為信任裝置，之後不用再輸入。不確定資料中心的話，先選美國，登入失敗再換歐洲。</div>`;
+      <div class="small muted" style="margin-top:.7rem">兩步驟驗證只需輸入一次；資料中心先選美國，失敗換歐洲。</div>`;
     sh.body.onclick = e => { const t = e.target.closest('button'); if (!t) return; buzz(8); if (t.dataset.h) { host = t.dataset.h; $$('[data-h]', sh.body).forEach(b => b.classList.toggle('on', b === t)); } else if (t.dataset.a === 'keep') { keep = !keep; t.classList.toggle('on', keep); } };
     sh.foot.onclick = async () => { const em = $('#pcE', sh.body).value.trim(), pw = $('#pcP', sh.body).value; if (!em || !pw) { toast('請輸入帳號和密碼'); return; } busy('登入 pCloud…');
       try { busy(false); const auth = await pDoLogin(host, em, pw, true); S.pc = {auth, host, email: em, keep, pw: keep ? pwEnc(pw) : ''}; saveS(); toast('✅ 已登入 pCloud'); done = true; sh.close(); res(true); if ($('#accCBody')) renderAccCfg(); }
@@ -117,7 +117,7 @@ function localRestore() { importBackup(); }
 /* ---------- 快速換機：同一個 Wi-Fi，舊手機顯示 QR Code，新手機掃描後直接把整個日日帳本（含圖片）傳過去 ---------- */
 async function xferSend() {
   if (!(IS_APP && NB.xferStart)) { toast('快速換機要在 Android App 裡使用'); return; }
-  const withKeys = !(S.gkey || S.aikey) || await ask('要連同你的 Google Maps／AI 金鑰一起傳嗎？\n傳給自己的新手機：選「一起傳」\n傳給別人：選「不要」，對方要用自己的金鑰', '一起傳', false, '不要');
+  const withKeys = !(S.gkey || S.aikey) || await ask('金鑰要一起傳嗎？\n自己的新手機：一起傳\n傳給別人：不要', '一起傳', false, '不要');
   try { busy('打包資料和圖片…'); const blob = await makeBackupBlob({noKeys: !withKeys}); const CH = 768 * 1024; let off = 0, first = true;
     while (off < blob.size) { busy(`準備傳送…${Math.round(off / blob.size * 100)}%`); const b64 = await blobB64(blob.slice(off, off + CH)); if (!NB.tmpWrite('xfer_out.json', b64, !first)) throw new Error('寫入暫存檔失敗'); first = false; off += CH; }
     const info = JSON.parse(NB.xferStart()); busy(false); if (info.err || !info.ip) throw new Error(info.err || '找不到這支手機的 Wi-Fi 位址，請先連上 Wi-Fi');

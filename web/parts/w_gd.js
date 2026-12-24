@@ -136,7 +136,7 @@ const GDR = {APP: 'foodmap', FN: '日日帳本備份', API: 'https://www.googlea
       if (typeof rescueOn === 'function' && rescueOn()) { const imgs = {}; for (const k of Object.keys(D.imgs)) imgs[k] = {type: D.imgs[k].type, w: D.imgs[k].w, h: D.imgs[k].h, d: await blobB64(new Blob([D.imgs[k].buf]))}; placeRescue({app: 'shiguang', places: D.places, cats: (D.kv.cats || []), imgs, t: D.t}); return; }
       try { saved = await GDR.safety(); } catch (e) { if (!await ask(`沒辦法先把手機目前的資料另存一份（${e.message}）。\n還是要繼續還原嗎？`, '繼續還原', true)) return; }
       GDR.prog('寫入手機'); await GDR.apply(D, mode);
-    } catch (e) { if (D && saved && saved !== 'empty') e.message += `\n\n手機原本的資料已另存在「下載」資料夾的 ${saved}，可以到「備份與換機 → 從手機還原」救回來。`; throw e; }
+    } catch (e) { if (D && saved && saved !== 'empty') e.message += `\n\n原資料另存於「下載」：${saved}，可用「從手機還原」救回。`; throw e; }
     finally { GDR.busy = ''; GDR.pt = ''; GDR.draw(); }
     IDB.put = () => Promise.resolve(); IDB.del = () => Promise.resolve(); IDB.clear = () => Promise.resolve();   /* 接著重新開啟，避免舊畫面把資料寫回去 */
     toast(`✅ 還原完成（記帳 ${D.n.recs} 筆、圖片 ${D.n.img} 張），重新開啟中…`, 3000); if (!GDR.noLoad) setTimeout(() => location.reload(), 1200); }
@@ -159,7 +159,7 @@ GDR.login = async () => { try { if (!GDR.can()) return toast(IS_APP ? '請先更
   catch (e) { if (e.code !== 'CANCEL' && GDR.native() && !GDR.st.last) { NB.gOut(); GDR.st.acct = ''; GDR.save(); } GDR.draw(); GDR.fail(e); } };
 /* 剛登入：雲端有別支手機的備份就先讓你選要不要還原，沒有就馬上備份一次 */
 GDR.after = async () => { toast('✅ 已登入 ' + GDR.st.acct, 3000); const L = (await GDR.list(true, 'main')).filter(f => f.appProperties.dev !== GDR.st.dev); if (L.length) return GDR.pick(L, true); await GDR.up(true); toast('✅ 已備份到你的 Google 雲端硬碟', 3500); };
-GDR.out = async () => { if (!await ask('要登出 Google 嗎？\n手機裡的資料會保留，只是不再自動備份；雲端上的備份也不會刪掉。', '登出')) return; if (GDR.native()) NB.gOut(); GDR.tk = null; Object.assign(GDR.st, {acct: '', nm: '', fid: '', bid: '', last: 0, err: ''}); GDR.save(); GDR.draw(); toast('已登出'); };
+GDR.out = async () => { if (!await ask('要登出 Google 嗎？\n手機和雲端的資料都保留，只停止自動備份。', '登出')) return; if (GDR.native()) NB.gOut(); GDR.tk = null; Object.assign(GDR.st, {acct: '', nm: '', fid: '', bid: '', last: 0, err: ''}); GDR.save(); GDR.draw(); toast('已登出'); };
 GDR.ago = t => { const m = Math.round((Date.now() - t) / 60e3); return !t ? '還沒備份過' : m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 1440 ? Math.round(m / 60) + ' 小時前' : Math.round(m / 1440) + ' 天前'; };
 GDR.kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 GDR.when = s => new Date(s).toLocaleString('zh-TW', {hour12: false, month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});

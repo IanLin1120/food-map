@@ -43,7 +43,7 @@ function prList() {
     return G.map(g => ({g, L: S0.filter(n => { const gs = prStoreGroups(n); return g.id === '_' ? !gs.length : gs.some(z => z.id === g.id); })})).filter(s => s.L.length); };
   const F = () => (S.prFold = S.prFold || {}), isOpen = id => !!F()[id];   /* 預設收合，點分類打開 */
   const draw = () => { const SC = sections(), top = sh.body.scrollTop, allOpen = SC.length && SC.every(s => isOpen(s.g.id));
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">記一筆先選<b>消費方式</b>、再選<b>店家</b>，會自動帶入這裡設定的付款方式。同一間店可以設定好幾種消費方式（例如現場消費用現金、Foodpanda 用轉帳）。點一列可以修改或刪除，按住店名或一列可以拖曳排序。</div>
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">選<b>消費方式</b>和<b>店家</b>就自動帶付款方式。點一列修改，按住拖曳。</div>
       ${SC.length ? `<div class="pyTop"><span class="small muted grow">共 ${stores().length} 間店・${prRules().length} 種付款方式</span><button class="btn sm" data-a="foldAll">${allOpen ? '⊟ 全部收合' : '⊞ 全部展開'}</button></div>
       <div class="prSecs">${SC.map(s => { const op = isOpen(s.g.id), nb = s.L.filter(n => prRules().some(x => x.payee === n && prBad(x))).length;
         return `<div class="prSec ${op ? 'open' : ''}" data-g="${s.g.id}"><button class="pyCH prSH" data-fold="${s.g.id}" style="--c:${s.g.color}"><span>${esc(s.g.icon)}</span><b>${esc(s.g.name)}</b>${nb ? '<span class="prWarn">⚠️</span>' : ''}<em>${s.L.length}</em><i class="psCv">▾</i></button>
@@ -98,7 +98,7 @@ function prEdit(x0) {
       if (!y0.payee) { toast('請選擇店家'); return; } if (!y0.way) { toast('請選擇消費方式'); return; }
       const ac = accAcct(y0.acct); if (!ac) { toast('請選擇付款帳戶'); return; } if (ac.kind === 'pay' && !accAcct(y0.fund)) { toast('行動支付請選「實際從哪裡扣款」'); return; } if (ac.kind !== 'pay') y0.fund = '';
       const C = prClash(y0), bad = C.filter(y => prDiff(y0, y));
-      if (bad.length) { await alertBox(`「${y0.payee}」的「${y0.way}」已經設定成「${bad.map(prPayTxt).join('」「')}」，現在又設定成「${prPayTxt(y0)}」。\n\n同一間店、同一種消費方式有兩種付款方式，記帳時會不知道實際要使用哪一種付款方式，請重新調整（換一種消費方式，或回清單把舊的那一種修改或刪除）。`); return; }
+      if (bad.length) { await alertBox(`「${y0.payee}」的「${y0.way}」已經設定成「${bad.map(prPayTxt).join('」「')}」，現在又設定成「${prPayTxt(y0)}」。\n\n同店同消費方式只能一種付款方式，請換消費方式或改舊的。`); return; }
       if (C.length) { await alertBox(`已經有一模一樣的設定：「${y0.payee}・${y0.way} → ${prPayTxt(y0)}」，不用再新增。`); return; }
       const L = prRules(), i = L.findIndex(y => y.id === y0.id);
       if (i >= 0) L[i] = y0; else { const j = L.map(y => y.payee).lastIndexOf(y0.payee); if (j >= 0) L.splice(j + 1, 0, y0); else L.push(y0); }   /* 新的一種放在同一間店的最後面 */
@@ -117,7 +117,7 @@ function placeCatEdit(pl) {
     const draw = () => { const G = payGroups(), shopG = G.filter(g => g.shop);
       sh.body.innerHTML = `<div class="lbl">主分類<small class="muted">（地圖、收藏頁顯示在這個分類）</small></div><div class="pgPick">${shopG.map(g => `<button data-main="${g.id}" class="${g.id === main ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}</button>`).join('')}</div>
         <div class="lbl" style="margin-top:.9rem">也放在這些分類<small class="muted">（可以多選，記帳選商家時這些分類裡也看得到）</small></div><div class="pgPick">${G.filter(g => g.id !== main).map(g => `<button data-x="${g.id}" class="${xs.includes(g.id) ? 'on' : ''}" style="--c:${g.color}">${esc(g.icon)} ${esc(g.name)}${g.shop ? '' : '<small>記帳</small>'}</button>`).join('')}<button data-a="newG" class="add">＋ 新分類</button></div>
-        <div class="small muted" style="margin-top:.8rem">例如「小明麵店」主分類放「午餐」，再勾「晚餐」：記帳先選「晚餐」再選商家時，也會看到這間店。</div>`; };
+        <div class="small muted" style="margin-top:.8rem">勾多個分類，各分類都找得到這間店。</div>`; };
     draw();
     sh.body.addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; buzz(8);
       if (t.dataset.main) { main = t.dataset.main; xs = xs.filter(id => id !== main); draw(); }
@@ -133,7 +133,7 @@ function placeCatEdit(pl) {
    依收藏分類列出所有店家，點一間店設定主分類和「也放在這些分類」 */
 function storeCatManage() {
   return new Promise(res => { let q = ''; const open = new Set(); const sh = sheet({title: '🏪 店家分類', full: true, onClose() { res(); }});
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點店家設定它放在哪些分類。一間店可以同時放在好幾個分類（例如午餐、晚餐都放），記一餐選餐別後就會在那些分類看到它。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="scQ" type="search" placeholder="搜尋店家…"></div><div id="scL"></div>`;
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">點店家設定分類，可放好幾個。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="scQ" type="search" placeholder="搜尋店家…"></div><div id="scL"></div>`;
     const tags = p => [p.cat].concat(p.cats2 || []).map((id, i) => { const c = DB.cats.find(x => x.id === id) || payGroups().find(g => g.id === id); return c ? `<i style="--c:${c.color}">${i ? '' : '★ '}${esc(c.icon)} ${esc(c.name)}</i>` : ''; }).join('');
     const draw = () => { const hit = p => !q || (p.name + ' ' + (p.addr || '')).toLowerCase().includes(q), secs = DB.cats.concat([UNCAT]).map(c => ({c, ps: placesIn(c.id).filter(hit)})).filter(x => x.ps.length);
       $('#scL', sh.body).innerHTML = secs.map(({c, ps}) => { const on = q || open.has(c.id || ''); return `<div class="psSec ${on ? 'open' : ''}" style="--c:${c.color}"><button class="psSH" data-cat="${c.id || ''}"><span>${esc(c.icon)}</span><b>${esc(c.name)}</b><em>${ps.length}</em></button>${on ? `<div class="psPL">${ps.map(p => `<button class="psP" data-id="${p.id}"><b>${esc(p.name)}</b><span class="prTags" style="margin-top:.3rem">${tags(p)}</span></button>`).join('')}</div>` : ''}</div>`; }).join('') || '<div class="empty">找不到符合的店家</div>'; };

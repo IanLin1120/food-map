@@ -69,7 +69,7 @@ function carEdit(c0, kind) { return new Promise(res => { const isNew = !c0, c = 
 
 /* ---------- 零件更換週期 ---------- */
 function carPartsManage(c) { return listManage({title: `🧩 ${c.n || CAR_K[c.k][0]}・零件更換週期`, items: () => c.parts, icon: p => esc(p.i || '🔩'), name: p => p.n, sub: p => [p.km ? `每 ${carNum(p.km)} 公里` : '', p.mo ? `每 ${p.mo} 個月` : ''].filter(Boolean).join('・') || '沒有設定週期',
-  tip: '設定每個零件多久要換一次（公里或月份，先到先提醒）。保養、維修記帳的品項名稱有包含零件名稱，就會從那次開始重新計算。按住 ☰ 拖曳排序。',
+  tip: '設定更換週期（公里或月）；記帳品項含零件名就重新計算。',
   onEdit: async p => { const v = await carPartEdit(p); if (!v) return; if (v.del) c.parts.splice(c.parts.indexOf(p), 1); else Object.assign(p, v); saveAcc(); },
   onAdd: async () => { const v = await carPartEdit(null); if (v && !v.del) { c.parts.push(Object.assign({id: 'cp' + uid()}, v)); saveAcc(); } }, addLabel: '＋ 新增零件', onSort: (f, t) => { moveItem(c.parts, f, t); saveAcc(); }}); }
 function carPartEdit(p) { return new Promise(res => { const d = p ? Object.assign({}, p) : {n: '', i: '🔩', km: 5000, mo: 0};
@@ -85,14 +85,14 @@ function carPartEdit(p) { return new Promise(res => { const d = p ? Object.assig
 /* ---------- 保養・維修品項清單（機車、汽車分開；記帳輸入品項也用同一份） ---------- */
 function carListsPick(k) { return new Promise(res => { let kk = k || (carCur() || {}).k || 'moto';
   const sh = sheet({title: '📋 保養・維修清單', full: true, onClose() { res(); }});
-  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">記帳時「輸入品項」選保養或維修，就能從這裡快速選名稱，金額會自動帶入。機車、汽車的清單和金額分開記。</div>
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">記帳「輸入品項」可從這裡快選；機車、汽車分開。</div>
       <div class="crKind sm">${Object.entries(CAR_K).map(([k2, [n, i]]) => `<button data-k="${k2}" class="${kk === k2 ? 'on' : ''}"><i>${i}</i><b>${n}</b></button>`).join('')}</div>
       ${['maint', 'fix'].map(m => { const L = carItemsOf(kk, m); return `<button class="crLC card" data-m="${m}"><span class="crLI">${CAR_T[m][0]}</span><span class="grow"><b>${CAR_K[kk][0]}${CAR_T[m][1]}清單</b><small>${L.length} 個品項：${esc(L.slice(0, 4).map(x => x.n).join('、'))}${L.length > 4 ? '…' : ''}</small></span><span class="chev">›</span></button>`; }).join('')}`; };
   draw();
   sh.body.onclick = async e => { const b = e.target.closest('[data-k],[data-m]'); if (!b) return; buzz(8); if (b.dataset.k) { kk = b.dataset.k; draw(); return; } await carItemsManage(kk, b.dataset.m); draw(); }; }); }
 function carItemsManage(k, m) { const L = carItemsOf(k, m);
   return listManage({title: `${CAR_T[m][0]} ${CAR_K[k][0]}${CAR_T[m][1]}清單`, items: () => L, icon: () => CAR_T[m][0], name: x => x.n, sub: x => +x.p ? `預設 ${money(x.p)}` : '沒有預設金額',
-    tip: `記帳「輸入品項」選${CAR_T[m][1]}時，會依這個順序列出來。每次記帳會自動記住最新的金額，也可以先在這裡填好。按住 ☰ 拖曳排序。`,
+    tip: `記帳「輸入品項」選${CAR_T[m][1]}的順序；自動記最新金額，拖 ☰ 排序。`,
     onEdit: async x => { const v = await carItemEdit(x, m); if (!v) return; if (v.del) L.splice(L.indexOf(x), 1); else Object.assign(x, v); saveAcc(); },
     onAdd: async () => { const v = await carItemEdit(null, m); if (v && !v.del) { if (L.some(y => y.n === v.n)) { toast('清單裡已經有「' + v.n + '」'); return; } L.push(Object.assign({id: 'ci' + uid()}, v)); saveAcc(); } }, addLabel: '＋ 新增品項', onSort: (f, t) => { moveItem(L, f, t); saveAcc(); }}); }
 function carItemEdit(x, m) { return new Promise(res => { const sh = sheet({title: (x ? '編輯' : '新增') + CAR_T[m][1] + '品項', foot: `${x ? '<button class="btn danger" data-a="del" style="flex:0 0 auto">刪除</button>' : ''}<button class="btn pri" data-a="ok">儲存</button>`, onClose() { res(null); }});

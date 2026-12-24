@@ -12,7 +12,7 @@ function whenPick(cur, title = '🕒 點餐時間') {
     const at = (dayAdd, H, M) => { const x = new Date(); x.setDate(x.getDate() + dayAdd); x.setHours(H, M, 0, 0); return x; };
     const QQ = [['⚡', '現在', null], ['🌤️', '今天中午', at(0, 12, 0)], ['🌙', '今天晚上', at(0, 18, 0)], ['🌅', '明天早上', at(1, 7, 30)], ['🌤️', '明天中午', at(1, 12, 0)], ['🌙', '明天晚上', at(1, 18, 0)]];
     const sh = sheet({title, foot: '<button class="btn pri block" data-a="ok">確定</button>', onClose() { if (!done) res(null); }});
-    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">可以先把餐點訂好，設定實際要點餐的時間（例如今天晚上、明天中午）。選別天的話，這一餐會移到那一天。</div>
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">設定實際點餐時間；選別天，這餐就移到那天。</div>
       <div class="lbl">快速選</div><div class="prQ n3">${QQ.map((q, i) => `<button data-q="${i}" class="${q[2] ? (+q[2] === +d ? 'on' : '') : (d === null ? 'on' : '')}"><i>${q[0]}</i><b>${q[1]}</b><small>${q[2] ? `${q[2].getMonth() + 1}/${q[2].getDate()} ${hm2(q[2])}` : '不指定'}</small></button>`).join('')}</div>
       <div class="lbl">自訂日期時間</div><div class="prC"><button class="btn" data-a="d">📅 ${ymd(d || new Date()).replace(/-/g, '/')}（${MWD[(d || new Date()).getDay()]}）</button><button class="btn" data-a="t">🕒 ${hm2(d || new Date())}</button></div>
       <div class="rmNext card"><div><small>點餐時間</small><b>${d ? whenTxt(d) : '現在（不指定）'}</b></div></div>`; };

@@ -458,7 +458,7 @@ function netInfoCheck() {
   let running = false, stop = false; const found = {}, st = {};
   const sh = sheet({title: '🌐 檢查所有店家網路資訊', full: true, foot: '<div class="grow ordTot" id="niT"></div><button class="btn pri" data-a="go" style="flex:0 0 auto">開始檢查</button>', onClose() { stop = true; }});
   const draw = () => { const todo = L.filter(need), anyF = Object.keys(found).length;
-    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">幫每間店找電話、網站、Instagram、Facebook。已經有的不會動，只補沒有的；找到的結果會先列出來，勾選後才帶入。${S.gkey ? '' : '<br>⚠️ 沒有 Google Maps 金鑰，電話和網站找不到。'}${canWeb ? '' : '<br>⚠️ Instagram、Facebook 要在 App 裡才能在背景搜尋。'}</div>
+    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">找電話、網站、IG、FB；只補缺的，勾選後才帶入。${S.gkey ? '' : '<br>⚠️ 沒有 Google Maps 金鑰，電話和網站找不到。'}${canWeb ? '' : '<br>⚠️ Instagram、Facebook 要在 App 裡才能在背景搜尋。'}</div>
       <div class="niSum card"><span><b>${L.length}</b><small>間店</small></span><span><b>${todo.length}</b><small>缺資料</small></span><span><b>${anyF}</b><small>找到新資料</small></span></div>
       ${L.map(p => { const f = found[p.id], s = st[p.id];
         return `<div class="niR ${f ? 'has' : ''}" data-id="${p.id}"><div class="niH"><b class="grow">${esc(p.name)}</b><span class="niS">${s || (need(p) ? '缺 ' + ['phone', 'ig', 'fb'].filter(k => !p[k]).map(k => SOC_N[k]).join('、') : '✓ 齊全')}</span></div>
@@ -521,7 +521,7 @@ function openMenuCheck(tab) {
   const item = x => { const m = x.p.menuSrc || {}; return `<label class="mcR"><input type="checkbox" data-id="${x.p.id}" ${sel.has(x.p.id) ? 'checked' : ''}><div class="grow"><b>${esc(x.p.name)}</b><small>${x.iss.length ? x.iss.map(esc).join('<br>') : '沒發現明顯問題'}${m.t ? `<br><span class="muted">上次辨識：${new Date(m.t).toLocaleDateString('zh-TW')}${m.model ? '・' + esc(aiShort(m.model.split('、')[0])) : ''}・${autoAlbums(x.p).length} 個版本 / ${autoAlbums(x.p).reduce((a, b) => a + b.imgs.length, 0)} 張圖</span>` : ''}</small></div><span class="mcS" id="mcs-${x.p.id}"></span></label>`; };
   const draw = () => { sh.foot.style.display = mode === 'claude' ? 'none' : ''; const tabs = `<div class="seg mcTabs"><button data-tab="claude" class="${mode === 'claude' ? 'on' : ''}">🤖 Claude 建立進度</button><button data-tab="gem" class="${mode === 'gem' ? 'on' : ''}">✨ Gemini 檢查</button></div>`;
     if (mode === 'claude') { sh.body.innerHTML = tabs + drawCl(); return; }
-    sh.body.innerHTML = tabs + gemQ() + `<div class="small muted" style="margin-bottom:.7rem">程式會檢查每家店的表格有沒有常見的辨識錯誤。勾選的店家會用每個區域<b>最新的菜單圖片</b>重新辨識，並<b>直接取代</b>舊表格（圖片不會刪除）。</div>
+    sh.body.innerHTML = tabs + gemQ() + `<div class="small muted" style="margin-bottom:.7rem">勾選的店用<b>最新菜單圖</b>重新辨識，<b>取代</b>舊表格。</div>
       <div class="lbl">辨識模型</div><div class="tplRow" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button data-m="flash" class="${model === 'flash' ? 'on' : ''}"><b>Flash</b><small>較準・每天約 20 次</small></button><button data-m="lite" class="${model === 'lite' ? 'on' : ''}"><b>Flash-Lite</b><small>較快・每天約 500 次</small></button></div>
       ${bad.length ? `<div class="msH"><b class="grow">⚠️ 可能有問題（${bad.length}）</b><button class="btn sm" data-a="all">全選</button><button class="btn sm" data-a="none">全不選</button></div>${bad.map(item).join('')}` : '<div class="empty" style="padding:1rem">🎉 沒有找到明顯有問題的菜單表格</div>'}
       ${ok.length ? `<div class="msH" style="margin-top:1rem"><b class="grow">✅ 沒發現問題（${ok.length}）</b></div><div class="small muted" style="margin:-.2rem 0 .5rem">也可以勾選，用最新規則重新辨識</div>${ok.map(item).join('')}` : ''}`;
@@ -546,7 +546,7 @@ const menuDone = (p, msg) => { buzz(40); toast(msg, 4500); document.dispatchEven
 function pickAlbums(p, prefer) {
   const L = albumsOf(p), best = new Set(); const seenR = new Set(); L.forEach(a => { const r = a.rg || ''; if (!seenR.has(r)) { seenR.add(r); best.add(a.id); } });
   const sh = sheet({title: '要辨識哪些菜單版本？', full: true, foot: '<button class="btn pri" data-a="go">開始辨識</button>'}); const sel = new Set(best);
-  const render = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">每個區域會各自產生一份表格，表格上方可以切換區域。已預先勾選每個區域最新的版本。</div>` + L.map(a => `<button class="res alb ${sel.has(a.id) ? 'on' : ''}" data-id="${a.id}"><span class="rIc">${sel.has(a.id) ? '✅' : '⬜'}</span><span class="grow"><b>${esc(a.name)}</b><small>${a.rg ? '📍 ' + esc(a.rg) + '・' : '不分區・'}${a.imgs.length} 張・${dateName(a.t)}</small></span></button>`).join('');
+  const render = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">每區一份表格，已勾選最新版本。</div>` + L.map(a => `<button class="res alb ${sel.has(a.id) ? 'on' : ''}" data-id="${a.id}"><span class="rIc">${sel.has(a.id) ? '✅' : '⬜'}</span><span class="grow"><b>${esc(a.name)}</b><small>${a.rg ? '📍 ' + esc(a.rg) + '・' : '不分區・'}${a.imgs.length} 張・${dateName(a.t)}</small></span></button>`).join('');
     const b = $('[data-a="go"]', sh.foot); b.disabled = !sel.size; b.textContent = sel.size ? `開始辨識（${sel.size} 個版本）` : '請至少選一個版本'; };
   render(); sh.body.addEventListener('click', e => { const b = e.target.closest('.alb'); if (!b) return; const id = b.dataset.id; if (sel.has(id)) sel.delete(id); else sel.add(id); render(); });
   sh.foot.onclick = () => { if (!sel.size) return; sh.close(); aiMenu(p, prefer, L.filter(a => sel.has(a.id))); };
@@ -601,9 +601,9 @@ async function claudeMenu(p) {
   const render = () => { const v = ($('#clT', sh.body) || {}).value || '';
     sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">在 <b>Claude 官方 App</b> 裡辨識，免費版或付費方案都可以，不需要 API 金鑰。分兩步：</div>${cqHtml()}
       ${L.length > 1 ? `<div class="h3">要辨識哪個版本？</div><div class="clAl">${L.map(a => `<button class="chip ${a === al ? 'on' : ''}" data-al="${a.id}">${a.rg ? '【' + esc(a.rg) + '】' : ''}${esc(a.name)}（${a.imgs.length} 張）</button>`).join('')}</div>` : ''}
-      <div class="clStep"><b>①</b><div class="grow"><b>傳給 Claude</b><small>會把 ${al.imgs.length} 張菜單照片和辨識指令一起傳到 Claude App（指令也會複製好；如果輸入框是空的，長按貼上），在 Claude 按送出。</small>
+      <div class="clStep"><b>①</b><div class="grow"><b>傳給 Claude</b><small>傳 ${al.imgs.length} 張照片到 Claude，按送出（輸入框空的就長按貼上）。</small>
         <button class="btn olive block" data-a="send">${sent ? '↻ 再傳一次' : '📤 傳到 Claude App'}</button><button class="btn sm block" data-a="cp" style="margin-top:.4rem">📋 只複製辨識指令</button></div></div>
-      <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>等 Claude 回覆完，按程式碼區塊右上角的「複製」，回到這裡。回到 App 時會自動貼上，也可以按下面的按鈕。</small>
+      <div class="clStep"><b>②</b><div class="grow"><b>貼回結果</b><small>回覆完按程式碼區塊的「複製」，回來自動貼上。</small>
         <textarea id="clT" rows="7" placeholder="品項|分類|品名|價格…">${esc(v)}</textarea><button class="btn sm block" data-a="paste" style="margin-top:.4rem">📋 貼上</button><div id="clN" class="small muted" style="margin-top:.4rem"></div></div></div>
       ${LLM.can() ? `<div class="clStep"><b>📱</b><div class="grow"><b>沒有網路？用離線 AI</b><small>${LLM.ready() ? '在手機上直接辨識（比較慢，菜單很長時可能不完整，請核對），結果會填進上面的框' : '要先到「設定 → 離線 AI」下載模型'}</small><button class="btn block" data-a="local" ${LLM.ready() ? '' : 'disabled'}>📱 用離線 AI 辨識</button></div></div>` : ''}`;
     count(); };
@@ -634,7 +634,7 @@ async function claudeMenu(p) {
   sh.foot.onclick = async () => { const t = $('#clT', sh.body).value, rows0 = parseMenu(t); if (!rows0.length) return;
     const g = al.rg || '', pk = pickRegionRows(rows0, g), rows = pk.rows, regs = new Set([g]); const got = new Set(rows.map(r => r.g || '')); if (got.size && !got.has('')) regs.delete(''); got.forEach(x => regs.add(x));
     const old = (p.menu || []).filter(r => regs.has(r.g || '')); let replace = true;
-    if (old.length) replace = await ask(`目前表格${g ? '「' + g + '」' : ''}已有 ${old.length} 個品項。\n按「刪掉舊的、換成新的」＝換成這次 Claude 的辨識結果。\n按「取消」＝保留舊表格，把新結果加在後面。`, '刪掉舊的、換成新的');
+    if (old.length) replace = await ask(`目前表格${g ? '「' + g + '」' : ''}已有 ${old.length} 個品項。\n「換成新的」＝取代\n「取消」＝加在後面`, '刪掉舊的、換成新的');
     if (!DB.places.includes(p)) return;
     p.menu = groupMenu(replace ? (p.menu || []).filter(r => !regs.has(r.g || '')).concat(rows) : (p.menu || []).concat(rows));
     const rs = [...regs].filter(Boolean); if (rs.length && !rs.includes(p.rgSel)) p.rgSel = rs[0];
@@ -664,11 +664,11 @@ function webMenu(p) {
   const canShare = IS_APP && !!NB.sharedTake;
   const u0 = p.menuUrl || (isMenuSite(p.web) ? p.web : '');
   const ch = chainOf(p);
-  const sh = sheet({title: '上網找菜單 · ' + p.name, html: `<div class="setC">${ch && (ch.menu || []).length ? `<button class="setR" data-a="chain" style="width:100%;text-align:left"><span style="font-size:1.5rem">🍔</span><span class="t"><b>套用${esc(ch.name)}整理菜單（推薦）</b><small>照${esc(ch.name)}線上點餐的方式：主餐→單點或套餐→配餐飲料，換飲料補差價都算好。${chainVer(chainData().ver)} 整理，之後按「🔄 檢查新菜單」一鍵比對更新。</small></span><span class="muted">›</span></button>` : ''}${ch && (ch.pages || []).length ? `<button class="setR" data-a="chainWeb" style="width:100%;text-align:left"><span style="font-size:1.5rem">🌐</span><span class="t"><b>從${esc(ch.name)}官網讀取最新菜單（AI）</b><small>App 在背景打開官網 ${ch.pages.length} 頁，優惠券、1+1 自由配會逐一點開讀出可以選的組合，再和現在的菜單比對。要 Gemini 金鑰，大約 1～3 分鐘。</small></span><span class="muted">›</span></button>` : ch && ch.app ? `<div class="small muted" style="padding:.3rem .2rem .6rem">📱 ${esc(ch.app)}。可以在麥當勞 App 截圖菜單畫面，再用「菜單圖檔 AI 辨識」帶入。</div>` : ''}
-    <button class="setR" data-a="net" style="width:100%;text-align:left"><span style="font-size:1.5rem">🔎</span><span class="t"><b>在網路上搜尋最新菜單</b><small>App 在背景用瀏覽器搜尋「${esc(brandName(p.name))} 菜單」，點搜尋結果就會抓出網頁裡的菜單圖片或文字，挑選後存成菜單（可標北中南區域）。</small></span><span class="muted">›</span></button>
-    <button class="setR" data-a="url" style="width:100%;text-align:left"><span style="font-size:1.5rem">🔗</span><span class="t"><b>讀取線上點餐網頁（最新菜單）</b><small>例如「你訂」、iChef、店家官網的點餐頁。App 會開啟網頁讀出所有品項與價格，再用 AI 整理成表格；網址會記住，之後一鍵更新。${u0 ? '<br>✅ 已有網址：' + esc(u0) : p.web ? '<br>Google 地圖上的網站：' + esc(p.web) : ''}</small></span><span class="muted">›</span></button>
-    <button class="setR" data-a="gm" style="width:100%;text-align:left"><span style="font-size:1.5rem">📲</span><span class="t"><b>到 Google 地圖的「菜單」截圖（推薦）</b><small>打開這家店的 Google 地圖，在「菜單」分頁截圖，再用「分享」傳回日日帳本，會自動存進這家店的菜單。${canShare ? '' : '<br>⚠️ 需要 APK v1.4.0 以上才能用「分享」傳回；舊版請截圖後用「管理圖檔」從相簿加入。'}</small></span><span class="muted">›</span></button>
-    <button class="setR" data-a="gp" style="width:100%;text-align:left"><span style="font-size:1.5rem">🖼️</span><span class="t"><b>Google 地圖首頁相片</b><small>Google 只開放每家店最多 10 張首頁相片（拿不到「菜單」分頁），不一定有菜單。AI 會先幫忙挑。${S.gkey ? '' : '<br>⚠️ 需要先設定 Google Maps 金鑰。'}</small></span><span class="muted">›</span></button>
+  const sh = sheet({title: '上網找菜單 · ' + p.name, html: `<div class="setC">${ch && (ch.menu || []).length ? `<button class="setR" data-a="chain" style="width:100%;text-align:left"><span style="font-size:1.5rem">🍔</span><span class="t"><b>套用${esc(ch.name)}整理菜單（推薦）</b><small>照${esc(ch.name)}線上點餐方式整理（${chainVer(chainData().ver)}），可「🔄 檢查新菜單」更新。</small></span><span class="muted">›</span></button>` : ''}${ch && (ch.pages || []).length ? `<button class="setR" data-a="chainWeb" style="width:100%;text-align:left"><span style="font-size:1.5rem">🌐</span><span class="t"><b>從${esc(ch.name)}官網讀取最新菜單（AI）</b><small>讀官網 ${ch.pages.length} 頁再比對，要 Gemini 金鑰，約 1～3 分鐘。</small></span><span class="muted">›</span></button>` : ch && ch.app ? `<div class="small muted" style="padding:.3rem .2rem .6rem">📱 ${esc(ch.app)}。可以在麥當勞 App 截圖菜單畫面，再用「菜單圖檔 AI 辨識」帶入。</div>` : ''}
+    <button class="setR" data-a="net" style="width:100%;text-align:left"><span style="font-size:1.5rem">🔎</span><span class="t"><b>在網路上搜尋最新菜單</b><small>搜尋「${esc(brandName(p.name))} 菜單」，挑圖片或文字存成菜單。</small></span><span class="muted">›</span></button>
+    <button class="setR" data-a="url" style="width:100%;text-align:left"><span style="font-size:1.5rem">🔗</span><span class="t"><b>讀取線上點餐網頁（最新菜單）</b><small>你訂、iChef、官網點餐頁；網址會記住，可一鍵更新。${u0 ? '<br>✅ 已有網址：' + esc(u0) : p.web ? '<br>Google 地圖上的網站：' + esc(p.web) : ''}</small></span><span class="muted">›</span></button>
+    <button class="setR" data-a="gm" style="width:100%;text-align:left"><span style="font-size:1.5rem">📲</span><span class="t"><b>到 Google 地圖的「菜單」截圖（推薦）</b><small>在 Google 地圖「菜單」分頁截圖，分享回日日帳本。${canShare ? '' : '<br>⚠️ 需要 APK v1.4.0 以上才能用「分享」傳回；舊版請截圖後用「管理圖檔」從相簿加入。'}</small></span><span class="muted">›</span></button>
+    <button class="setR" data-a="gp" style="width:100%;text-align:left"><span style="font-size:1.5rem">🖼️</span><span class="t"><b>Google 地圖首頁相片</b><small>最多 10 張首頁相片，不一定有菜單。${S.gkey ? '' : '<br>⚠️ 需要先設定 Google Maps 金鑰。'}</small></span><span class="muted">›</span></button>
     <button class="setR" data-a="web" style="width:100%;text-align:left"><span style="font-size:1.5rem">🌐</span><span class="t"><b>AI 網路文字搜尋</b><small>⚠️ 只有「已開通付費」的 Gemini 專案能用，免費金鑰一定會失敗。</small></span><span class="muted">›</span></button></div>`});
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; sh.close(); const a = b.dataset.a; if (a === 'chainWeb') chainWeb(p); else if (a === 'chain') chainApply(p, ch).then(ok => { if (ok && typeof renderMeal === 'function') renderMeal(); }); else if (a === 'net') netMenuSearch(p); else if (a === 'url') urlMenuSheet(p); else if (a === 'gm') gmMenuGuide(p); else if (a === 'gp') gPhotoPicker(p); else webTextMenu(p); });
 }
@@ -707,7 +707,7 @@ function netMenuSearch(p) {
   const regsKnown = rgSorted([...new Set((p.albums || []).map(a => a.rg).filter(Boolean))]);
   const head = () => `<div class="keyBox" style="margin-bottom:.7rem"><input id="nq" value="${esc(q)}" placeholder="例如：麻古 菜單" enterkeyhint="search"><button class="btn sm pri" data-a="s">搜尋</button></div>`;
   const viewResults = (msg) => { page = null; sh.title('搜尋最新菜單');
-    sh.body.innerHTML = head() + (msg || (results.length ? `<div class="small muted" style="margin-bottom:.5rem">點一個結果，App 會在背景打開它，抓出裡面的菜單圖片或文字。官方網站的「菜單」頁通常最新。</div>` + results.map((r, i) => `<button class="res" data-a="open" data-i="${i}"><span class="rIc">${/官方|官網|official/i.test(r.t) ? '⭐' : '🌐'}</span><span class="grow"><b>${esc(r.t)}</b><small>${esc(r.d)}</small></span></button>`).join('') : '<div class="empty">輸入關鍵字後按「搜尋」</div>'));
+    sh.body.innerHTML = head() + (msg || (results.length ? `<div class="small muted" style="margin-bottom:.5rem">點結果抓菜單；官網的菜單頁通常最新。</div>` + results.map((r, i) => `<button class="res" data-a="open" data-i="${i}"><span class="rIc">${/官方|官網|official/i.test(r.t) ? '⭐' : '🌐'}</span><span class="grow"><b>${esc(r.t)}</b><small>${esc(r.d)}</small></span></button>`).join('') : '<div class="empty">輸入關鍵字後按「搜尋」</div>'));
     if (!(IS_APP && NB.pageRead)) sh.body.insertAdjacentHTML('beforeend', `<div class="callout warn small">${IS_APP ? '需要安裝 APK v1.6.0 以上才能在背景搜尋。' : '網頁版沒辦法在背景開啟其他網站，請在 Android App 裡使用。'}</div>`); };
   const search = async () => { q = ($('#nq', sh.body) || {}).value || q; viewResults('<div class="empty"><div class="spin"></div>在背景用 Google 搜尋中…</div>');
     try { let pg = null, gErr = ''; results = [];
@@ -793,8 +793,8 @@ function urlMenuSheet(p) {
   sh.body.innerHTML = `<div class="field"><label>點餐網頁網址</label><div class="keyBox"><input id="uU" type="url" value="${esc(u0)}" placeholder="https://order.nidin.shop/menu/…" autocomplete="off"><button class="btn sm" data-a="paste">貼上</button></div></div>
     ${p.web && p.web !== u0 ? `<div class="small muted" style="margin:-.4rem 0 .8rem">Google 地圖上這家店的網站：<a href="#" data-a="useWeb">${esc(p.web)}</a>（點一下帶入）</div>` : ''}
     <div class="row wrap" style="margin-bottom:.8rem"><button class="btn sm" data-a="find">🔍 用 Google 搜尋這家店的點餐網頁</button>${u0 ? '<button class="btn sm" data-a="open">在瀏覽器打開看看 ↗</button>' : ''}</div>
-    <div class="callout small">💡 找網址的方法：按「用 Google 搜尋」，或在 Google 地圖店家頁的「線上點餐／訂購」、店家 Facebook／LINE 官方帳號裡找到點餐連結，複製後貼到上面。<br>網頁的菜單會隨時更新，網址記住後，之後按表格下方的「重新讀取最新菜單」就能更新。</div>
-    ${canDeep() ? `<button class="setR menuTg" id="uDeep" type="button" style="width:100%;text-align:left;margin:.2rem 0 .8rem"><span class="gRi">🔍</span><div class="t"><b>逐一點開每個品項</b><small>讀出每個品項的尺寸價格、甜度、溫度和加料區（例如你訂）。品項多的話要幾分鐘，在背景進行</small></div><span class="sw2 ${p.menuDeep !== false ? 'on' : ''}"></span></button>` : IS_APP ? '<div class="small muted" style="margin:-.2rem 0 .8rem">💡 更新到 APK v3.54 以上，可以逐一點開每個品項讀取尺寸和加料。</div>' : ''}
+    <div class="callout small">💡 網址可在 Google 地圖「線上點餐」或店家粉專找到。<br>網址會記住，可按「重新讀取最新菜單」更新。</div>
+    ${canDeep() ? `<button class="setR menuTg" id="uDeep" type="button" style="width:100%;text-align:left;margin:.2rem 0 .8rem"><span class="gRi">🔍</span><div class="t"><b>逐一點開每個品項</b><small>讀出尺寸、甜度、加料等；品項多要幾分鐘</small></div><span class="sw2 ${p.menuDeep !== false ? 'on' : ''}"></span></button>` : IS_APP ? '<div class="small muted" style="margin:-.2rem 0 .8rem">💡 更新到 APK v3.54 以上，可以逐一點開每個品項讀取尺寸和加料。</div>' : ''}
     ${IS_APP && NB.pageText ? '' : '<div class="callout warn small">' + (IS_APP ? '需要安裝 APK v1.5.0 以上才能讀取點餐網頁。' : '網頁版沒辦法讀取其他網站的內容，請在 Android App 裡使用。') + '</div>'}`;
   sh.body.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a, inp = $('#uU', sh.body);
     if (a === 'useWeb') { e.preventDefault(); inp.value = p.web; }
@@ -806,7 +806,7 @@ function urlMenuSheet(p) {
 }
 async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.menuDeep !== false;
   if (!S.aikey) { needAiKey(); return; } if (AIJ.jobs[p.id]) { toast('這間店的 AI 工作還在進行中'); return; }
-  let replace = true; if ((p.menu || []).length) { replace = await ask(`目前表格已有 ${p.menu.length} 個品項。\n按「刪掉舊的、換成新的」＝整份表格換成網頁上的最新菜單。\n按「取消」＝保留舊表格，把新結果加在後面。`, '刪掉舊的、換成新的'); }
+  let replace = true; if ((p.menu || []).length) { replace = await ask(`目前表格已有 ${p.menu.length} 個品項。\n「換成新的」＝整份取代\n「取消」＝加在後面`, '刪掉舊的、換成新的'); }
   const t0 = Date.now(); AIJ.set(p.id, {kind: 'url', msg: '開啟點餐網頁中…'}); toast('已在背景讀取點餐網頁，完成後會自動帶入表格', 3000);
   let pg, rows = [], err = '', model = '';
   try { let body = '';
@@ -830,13 +830,13 @@ async function urlMenu(p, url, deep) { if (deep == null) deep = canDeep() && p.m
 /* 到 Google 地圖「菜單」分頁截圖 → 分享回來（Google 沒有開放菜單分頁的資料給其他 App，所以用截圖＋分享） */
 function gmMenuGuide(p) {
   const sh = sheet({title: '從 Google 地圖拿菜單', full: true, foot: '<button class="btn pri" data-a="go">打開「' + esc(p.name) + '」的 Google 地圖</button>'});
-  sh.body.innerHTML = `<div class="tut"><p>Google 沒有開放「菜單」分頁的照片給其他 App 讀取，所以請照下面的步驟截圖傳回來（大約 30 秒）：</p>
+  sh.body.innerHTML = `<div class="tut"><p>菜單分頁的照片要自己截圖傳回（約 30 秒）：</p>
     <div class="steps">
       <div><b>1</b><span>按下方按鈕打開 Google 地圖，在店家頁面點上方的「<b>菜單</b>」分頁。</span></div>
       <div><b>2</b><span>點開菜單照片，放大到整張菜單看得清楚的大小。</span></div>
       <div><b>3</b><span><b>截圖</b>（通常是 電源鍵＋音量下）。菜單很長或有好幾張，就每張各截一次。</span></div>
-      <div><b>4</b><span>在截圖預覽按「<b>分享</b>」→ 選「<b>日日帳本</b>」。也可以截完全部後，到相簿一次選多張分享。</span></div>
-      <div><b>5</b><span>回到日日帳本會問你要存到哪一家店（已經幫你選好「${esc(p.name)}」），存好就能按 AI 辨識。</span></div></div>
+      <div><b>4</b><span>截圖預覽按「<b>分享</b>」→「<b>日日帳本</b>」（可多張）。</span></div>
+      <div><b>5</b><span>存到「${esc(p.name)}」後按 AI 辨識。</span></div></div>
     <div class="callout">💡 30 分鐘內陸續分享回來的截圖，會自動放進同一個菜單版本。</div>
     ${IS_APP && NB.sharedTake ? '' : '<div class="callout warn">這個版本還不能接收「分享」。請安裝 APK v1.4.0，或截圖後到「管理圖檔」→「新增版本」從相簿選擇。</div>'}</div>`;
   sh.foot.onclick = () => { Share.expect(p.id); sh.close(); const u = gmUrl(p); if (IS_APP && NB.openNav) NB.openNav('com.google.android.apps.maps', u, u); else openUrl(u); };
@@ -875,7 +875,7 @@ var Share = {
         for (const b of blobs) a.imgs.push(await imgStore(b)); a.t = Math.max(a.t, Date.now() - 1); await savePlace(p); this.expect(p.id); }
       catch (er) { busy(false); toast('❌ ' + er.message); return; }
       busy(false); sh.close(); refreshAll(); buzz(30); toast(`已存進「${p.name}」的菜單（${blobs.length} 張）`, 3000); openPlace(p.id, true);
-      if (S.aikey && !AIJ.jobs[p.id] && await ask('要現在用 AI 把菜單辨識成表格嗎？（在背景執行）\n如果還有其他菜單截圖要傳，可以先按取消，全部傳完再辨識。', '開始辨識')) aiMenu(p); };
+      if (S.aikey && !AIJ.jobs[p.id] && await ask('現在用 AI 辨識成表格嗎？\n還有截圖要傳就先按取消。', '開始辨識')) aiMenu(p); };
   }
 };
 async function gPhotoPicker(p) {
@@ -885,7 +885,7 @@ async function gPhotoPicker(p) {
   const foot = () => { const b = $('[data-a="save"]', sh.foot); b.disabled = !sel.size; b.textContent = sel.size ? `存成新的菜單版本（${sel.size} 張）` : '先點選菜單相片'; };
   try { L = await gPhotoList(p); if (sh.closed) return; if (!L.length) { sh.body.innerHTML = '<div class="empty"><span class="big">🖼️</span>Google 地圖上沒有這家店的相片</div>'; return; }
     const th = await Promise.all(L.map(x => gPhotoUri(x.name, 480).catch(() => ''))); if (sh.closed) return; L.forEach((x, i) => x.th = th[i]);
-    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">點選是菜單的相片（可多選），再按下方按鈕。相片來自 Google 地圖，著作權屬於上傳者。</div><div id="aiPick" class="small" style="margin-bottom:.6rem"></div>
+    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">勾選是菜單的相片；著作權屬上傳者。</div><div id="aiPick" class="small" style="margin-bottom:.6rem"></div>
       <div class="gpGrid">${L.map((x, i) => `<button class="gp" data-i="${i}">${x.th ? `<img src="${esc(x.th)}" alt="" loading="lazy">` : '<span>無法顯示</span>'}<i>✓</i>${x.by ? `<small>${esc(x.by)}</small>` : ''}</button>`).join('')}</div>`;
     foot();
     if (S.aikey) autoPick(); }
@@ -930,7 +930,7 @@ function openAlbums(p, onChange) {
   const sh = sheet({title: '菜單圖檔 · ' + p.name, full: true, foot: '<button class="btn pri" data-a="new">＋ 新增版本（新菜單）</button>', onClose() { onChange && onChange(); }});
   const add = async (al) => { const fs = await pickImages(true); if (!fs.length) return false; busy('處理圖片中…'); try { for (const f of fs) al.imgs.push(await imgStore(f)); } catch (e) { toast('❌ ' + e.message); } busy(false); return true; };
   const render = async () => { const L = albumsOf(p); const th = await Promise.all(L.map(a => Promise.all(a.imgs.map(imgURL))));
-    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">每次菜單改版就「新增版本」，舊菜單會保留。按住左邊 ⠿ 拖曳，或按 ▲▼，可以自訂版本順序（最上面＝最新版本）。連鎖店北中南價格不同時，把各區菜單分成不同版本並設定「區域」，表格就能切換區域。打開菜單圖檔時先顯示最新版本，往左滑是較舊的版本。版本名稱可以自己改（例如 2026 春季、第 3 版）。</div>` +
+    sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">改版就「新增版本」；拖 ⠿ 或按 ▲▼ 排序，最上面＝最新。</div>` +
       (L.map((a, i) => `<div class="album" data-id="${a.id}"><div class="row"><span class="aGrip" aria-label="拖曳排序">⠿</span><span class="vTag" style="background:${i ? '#8a7a66' : '#5f9a5a'}">${i ? '舊' : '最新'}</span><input class="grow" data-k="name" value="${esc(a.name)}" maxlength="24" aria-label="版本名稱"><button class="ic sm" data-a="up" ${i ? '' : 'disabled'} aria-label="往上">▲</button><button class="ic sm" data-a="dn" ${i < L.length - 1 ? '' : 'disabled'} aria-label="往下">▼</button><button class="ic" data-a="del" style="color:var(--danger)" aria-label="刪除這個版本">🗑</button></div>
         <div class="small muted" style="margin:.25rem 0 .4rem">建立於 ${dateName(a.t)} · ${a.imgs.length} 張</div>
         <div class="rgPick"><span>區域</span>${['', ...rgSorted(REGIONS), ...(a.rg && !REGIONS.includes(a.rg) ? [a.rg] : [])].map(r => `<button data-a="rg" data-v="${esc(r)}" class="${(a.rg || '') === r ? 'on' : ''}">${r ? esc(r) : '不分區'}</button>`).join('')}</div>
@@ -1057,7 +1057,7 @@ function openPlace(id, toMenu) {
   }
   function tableHtml() {
     const rows = p.menu || []; if (!rows.length && !editT) return `<div class="empty" style="padding:1.2rem"><span class="muted">還沒有菜單表格。<br>可以用菜單照片「✨ Gemini 辨識」、「🤖 Claude 辨識」、「🌐 上網找菜單」，或手動建立。</span><div style="margin-top:.7rem"><button class="btn sm" data-a="tEdit">✎ 手動建立表格</button></div></div>`;
-    if (editT) return `${curReg() ? `<div class="callout small" style="margin:0 0 .5rem">正在編輯「${esc(curReg())}」的菜單（不分區的品項也會顯示）。</div>` : ''}<div class="small muted" style="margin-bottom:.4rem">類型：品項＝有價格的餐點；選項＝組合式菜單可挑選的東西（分類寫「步驟（選幾種）」，例如：主食（選一））；加購＝加購區、加價。</div>
+    if (editT) return `${curReg() ? `<div class="callout small" style="margin:0 0 .5rem">正在編輯「${esc(curReg())}」的菜單（不分區的品項也會顯示）。</div>` : ''}<div class="small muted" style="margin-bottom:.4rem">品項＝餐點；選項＝組合可挑的（分類如「主食（選一）」）；加購＝加價。</div>
       <table class="mtable edit"><thead><tr><th style="width:4.6rem">類型</th><th style="width:26%">分類</th><th>品名</th><th style="width:18%" class="p">價格</th><th></th></tr></thead><tbody>${rows.map((r, i) => !inReg(r) ? '' : `<tr><td><select data-i="${i}" data-k="t">${[['item', '品項'], ['opt', '選項'], ['add', '加購'], ['note', '說明']].map(([v, l]) => `<option value="${v}" ${TY(r) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td><td><input data-i="${i}" data-k="c" value="${esc(r.c)}"></td><td><input data-i="${i}" data-k="n" value="${esc(r.n)}"></td><td><input data-i="${i}" data-k="p" value="${esc(r.p)}" inputmode="decimal" style="text-align:right"></td><td class="x"><button class="ic" data-a="tDel" data-i="${i}" style="color:var(--danger);width:2rem;height:2rem">✕</button></td></tr>`).join('')}</tbody></table>
       <div class="row wrap" style="margin-top:.6rem"><button class="btn sm" data-a="tAdd">＋ 新增一列</button><button class="btn sm danger" data-a="tClear">清空表格</button><span class="grow"></span><button class="btn sm pri" data-a="tEdit">完成</button></div>`;
     const RR = rows.filter(inReg), cs = cats(), nO = RR.filter(r => TY(r) === 'opt').length, nA = RR.filter(r => TY(r) === 'add').length, regs = regsOf(), cr = curReg();
@@ -1129,7 +1129,7 @@ function editPlace(src, isNew, done) {
   function fill() { sh.body.innerHTML = `
     <div class="field"><label>名稱</label><input id="eN" value="${esc(d.name)}" placeholder="例如：HEN厚食早午餐"></div>
     <div class="field"><label>主要分類（旗子顏色會跟著它）</label><div class="catPick" id="eC">${catHtml()}</div></div>
-    <div class="field"><label>也放在這些分類（可以複選，例如午餐、晚餐都會去）</label><div class="catPick also" id="eC2">${cat2Html()}</div><div class="small muted" style="margin-top:.3rem">同一個地點放在好幾個分類，各分類都找得到它，但總數只算一次。</div></div>
+    <div class="field"><label>也放在這些分類（可以複選，例如午餐、晚餐都會去）</label><div class="catPick also" id="eC2">${cat2Html()}</div><div class="small muted" style="margin-top:.3rem">放多個分類也只算一次。</div></div>
     <div class="field"><label>地址</label><div class="apRow"><input id="eA" value="${esc(d.addr)}" placeholder="地址"><button class="btn" data-a="relo">📍 依地址定位</button></div>${(() => { const tw = posTown(d.lat, d.lon), at = addrTown(d.addr); return tw ? `<div class="small ${at && (tw.c !== at.c || tw.t !== at.t) ? 'eWarn' : 'muted'}" style="margin-top:.3rem">${at && (tw.c !== at.c || tw.t !== at.t) ? `⚠️ 地圖上的位置在 <b>${esc(tw.c + tw.t)}</b>，和地址的 ${esc(at.c + at.t)} 不一樣，按「📍 依地址定位」修正` : `📍 地圖位置：${esc(tw.c + tw.t)}`}</div>` : ''; })()}</div>
     <div class="field"><label>營業時間（每行一天）</label><textarea id="eH" rows="7" placeholder="星期一: 06:00 – 13:00&#10;星期二: 06:00 – 13:00&#10;…">${esc((d.hours || []).join('\n'))}</textarea>
       ${S.gkey ? '<button class="btn sm olive" data-a="g" style="margin-top:.4rem">🔄 從 Google 地圖帶入地址、營業時間、電話</button>' : '<div class="small muted" style="margin-top:.3rem">設定 Google Maps 金鑰後，可以自動從 Google 帶入營業時間。<button class="btn sm" data-a="key">看教學</button></div>'}</div>
@@ -1156,7 +1156,7 @@ function editPlace(src, isNew, done) {
     if (!isNew && !isTruck(src) && d.addr && d.addr !== (src.addr || '') && !d._moved) { busy('依新地址找位置…'); let g = null; try { g = await geoAddrChk(d.addr); } catch (er) {} busy(false);
       if (g && !plNear(src, g, 2e-4)) { const k = await choose3('📍 地址改了', `要把地圖上的旗子也移到新地址嗎？\n找到的位置：${g.got ? g.got.c + g.got.t : ''}${g.ok ? '' : `\n⚠️ 和地址寫的 ${g.want ? g.want.c + g.want.t : ''} 不一樣`}`, [{k: 'mv', t: '移到新地址', pri: 1}, {k: 'keep', t: '只改地址文字，位置不動'}]); if (!k) return;
         if (k === 'mv') { d.lat = g.lat; d.lon = g.lon; ['gid', 'gurl', 'rating', 'ratingN'].forEach(x => delete d[x]); } }
-      else if (!g) toast('找不到新地址的位置，旗子先留在原地（可以按「📍 依地址定位」再試）', 4000); }
+      else if (!g) toast('新地址找不到，旗子先不動（可再按「📍 依地址定位」）', 4000); }
     delete d._moved;
     if (isNew) { const dup = placeDupOf(d); if (dup) { const tw = posTown(dup.lat, dup.lon); const k = await choose3('⚠️ 已經收藏過了', `「${dup.name}」已經在收藏裡了\n${dup.addr || ''}${tw ? '（地圖位置：' + tw.c + tw.t + '）' : ''}\n\n同一家店收藏兩次，收藏頁會出現兩筆。`, [{k: 'open', t: '打開原本那一筆', pri: 1}, {k: 'add', t: '還是要新增（不同分店）'}]); if (!k) return;
         if (k === 'open') { sh.close(); openPlace(dup.id); return; } } }
@@ -1187,7 +1187,7 @@ function editCat(cat, done, kind) {
   sh.body.innerHTML = `<div class="row" style="justify-content:center;margin:.3rem 0 1.4rem;height:3.2rem">${K.flag ? '<div style="position:relative;width:3rem;height:3rem"><div class="pin" id="cPrev" style="position:absolute;left:.6rem;bottom:.2rem"><div class="base"></div><div class="pole"></div><div class="knob"></div><div class="flag"></div></div></div>' : ''}<span class="chip on" id="cChip"></span></div>
     <div class="field"><label>分類名稱</label><input id="cN" value="${esc(d.name)}" placeholder="${K.ph}" maxlength="12"></div>
     <div class="field"><label>圖示</label><div class="emoGs" id="cE">${emoGroupsHtml(CAT_EMOJI_G, d.icon)}</div><div class="row" style="margin-top:.5rem"><span class="small muted" style="white-space:nowrap">或自己輸入：</span><input id="cI" value="${esc(d.icon)}" maxlength="4" style="width:5rem;text-align:center;font-size:1.2rem"></div></div>
-    ${K.flag ? `<button class="setR menuTg" id="cM" type="button" style="width:100%;text-align:left;margin:.2rem 0 .8rem"><span class="gRi">📋</span><div class="t"><b>這類店家有菜單</b><small>吃的、喝的店才需要；停車場、加油站、超市、服飾店這類不用開，店家頁就只顯示消費紀錄</small></div><span class="sw2 ${catMenu(d) ? 'on' : ''}"></span></button>` : ''}
+    ${K.flag ? `<button class="setR menuTg" id="cM" type="button" style="width:100%;text-align:left;margin:.2rem 0 .8rem"><span class="gRi">📋</span><div class="t"><b>這類店家有菜單</b><small>吃喝店才需要；其他店只顯示消費紀錄</small></div><span class="sw2 ${catMenu(d) ? 'on' : ''}"></span></button>` : ''}
     <div class="field"><label>${K.color}</label><div class="swGrid" id="cS">${CAT_COLORS.map(c => `<button class="sw" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}<label class="sw" style="--c:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red);background:var(--c)" title="自訂顏色"><input type="color" id="cC" value="${/^#[0-9a-f]{6}$/i.test(d.color) ? d.color : '#a2613a'}"></label></div></div>`;
   const upd = () => { if (K.flag) { $('#cPrev', sh.body).style.setProperty('--c', d.color); $('#cPrev .flag', sh.body).textContent = d.icon; } const ch = $('#cChip', sh.body); ch.style.setProperty('--c', d.color); ch.textContent = d.icon + ' ' + (d.name || '分類名稱');
     $$('#cE button', sh.body).forEach(b => b.classList.toggle('on', b.dataset.e === d.icon)); $$('#cS .sw[data-c]', sh.body).forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === d.color.toLowerCase())); };

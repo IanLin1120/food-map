@@ -252,7 +252,7 @@ async function gPlaces(q, c, o) {
 const G_DETAIL = 'id,displayName,formattedAddress,location,regularOpeningHours.weekdayDescriptions,nationalPhoneNumber,rating,userRatingCount,googleMapsUri,websiteUri';
 /* 從 Google 帶入名稱、地址、營業時間、電話、評分 */
 async function gFill(p, force) {
-  if (isTruck(p)) throw new Error('移動餐車不在固定位置，不從 Google 帶入資料（會帶到附近店家的電話和營業時間）');
+  if (isTruck(p)) throw new Error('餐車不固定位置，不帶入 Google 資料');
   let d = null;
   if (p.gid) { d = await jfetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(p.gid)}?languageCode=zh-TW&regionCode=TW`, {headers: gHead(G_DETAIL)}, 12000); gThrow(d);
     /* 記著的 Google 地點離旗子太遠（例如以前加到別家分店）：不用它，改在旗子附近重新找 */
@@ -356,7 +356,7 @@ async function placeNetFind(p, step) { const f = {};
 function addrPlace(q0, done) {
   let loc = null, seq = 0; const st = {name: '', addr: String(q0 || '').trim(), net: true};
   const sh = sheet({title: '📮 用地址自訂店家', full: true, foot: '<button class="btn pri block" data-a="ok">下一步：選收藏分類</button>'});
-  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">有些店家沒在 Google 地圖建立名稱，搜尋店名會找不到。打<b>完整地址</b>找到位置，再自己取店名就能收藏。</div>
+  const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .8rem">搜不到店名？打<b>完整地址</b>定位，再自己取名收藏。</div>
       <div class="field"><label>店家名稱</label><input id="apN" value="${esc(st.name)}" placeholder="例如：巷口阿姨早餐"></div>
       <div class="field"><label>完整地址</label><div class="apRow"><input id="apA" value="${esc(st.addr)}" placeholder="例如：苗栗縣頭份市中正路 100 號"><button class="btn" data-a="find">🔍 找位置</button></div></div>
       <div class="apLoc card ${loc ? 'ok' : ''}">${loc ? `<span class="apI">📍</span><span class="grow"><b>找到位置</b><small>${esc(loc.addr || st.addr)}</small></span>` : `<span class="apI">🗺️</span><span class="grow"><b>還沒找位置</b><small>輸入地址後按「🔍 找位置」，或直接按下一步自動找</small></span>`}</div>
@@ -391,7 +391,7 @@ function truckEdit(p0, done) {
   const draw = () => { const top = sh.body.scrollTop; sh.body.innerHTML = `${isNew ? `<div class="field"><label>名稱</label><input id="tkN" value="${esc(p.name)}" placeholder="例如：阿伯雞蛋糕餐車" maxlength="30"></div>` : ''}${`
       <div class="field"><label>分類（可以複選，第一個選的是旗子顏色）</label><div class="catPick also" id="tkC">${DB.cats.map(c => { const k = [p.cat, ...(p.cats2 || [])].filter(Boolean).indexOf(c.id); return `<button data-c="${c.id}" class="${k >= 0 ? 'on' : ''}" style="--c:${c.color}">${k === 0 ? '🚩 ' : k > 0 ? '✓ ' : ''}${esc(c.icon)} ${esc(c.name)}</button>`; }).join('')}</div></div>`}
     <div class="lbl">遇到它的地點<span class="muted small">（可以加好幾個）</span></div>
-    <div class="small muted" style="margin:-.1rem 0 .55rem">輸入完整地址，App 會幫你定位。每個地點地圖上都會插一支 🚚，最近一次遇到的最明顯。</div>
+    <div class="small muted" style="margin:-.1rem 0 .55rem">輸入完整地址定位；最近遇到的 🚚 最明顯。</div>
     ${p.spots.map((s, i) => `<div class="tkRow card" data-id="${s.id}"><div class="tkRH"><b>📍 地點 ${i + 1}</b>${s.lat != null ? '<span class="tkOk">✓ 已定位</span>' : s.addr ? '<span class="tkNo">儲存時定位</span>' : ''}<span class="grow"></span>${p.spots.length > 1 ? '<button class="btn sm ghost" data-a="del">刪除</button>' : ''}</div>
       <div class="tkIn"><input class="tkA" value="${esc(tkLabel(s))}" placeholder="輸入店名、地標或地址搜尋" enterkeyhint="search" autocomplete="off"><button class="btn sm" data-a="me" aria-label="用我現在的位置">📍 現在位置</button></div><div class="tkRes"></div>
       <div class="tkIn"><input class="tkNt" value="${esc(s.note || '')}" placeholder="備註，例如 週二、四晚上" maxlength="30"></div>

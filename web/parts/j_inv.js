@@ -301,7 +301,7 @@ async function lookupSeller(id) {
 async function importInvCsv(file) {
   const buf = new Uint8Array(await file.arrayBuffer()); let t;
   try { t = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (e) { t = new TextDecoder('big5').decode(buf); }
-  const res = parseInvCsv(t); if (!res.length) { toast('❌ 這個檔案裡找不到發票（請用財政部電子發票平台下載的「載具消費明細」CSV）', 5000); return; }
+  const res = parseInvCsv(t); if (!res.length) { toast('❌ 找不到發票（要用財政部平台的「載具消費明細」CSV）', 5000); return; }
   let nN = 0, nU = 0; res.forEach(v => { const r = invPut(v); if (r === 'new') nN++; else if (r) nU++; });
   invChanged(); const last = res.map(v => v.date).filter(Boolean).sort().pop(); if (last) { const d = ymdDate(last); Inv.ym = [d.getFullYear(), d.getMonth()]; renderInv(); }
   buzz(40); toast(`✅ 匯入 ${res.length} 張發票（新增 ${nN}、更新 ${nU}）`, 4000);
@@ -322,10 +322,10 @@ function parseInvCsv(t) {
 
 /* ---------- App 內開財政部電子發票平台，自己登入後讀取頁面（實驗性） ---------- */
 function openInvWeb() {
-  if (!(IS_APP && NB.invWeb)) { const sh = sheet({title: '🌐 載具發票'}); sh.body.innerHTML = `<p>這個功能需要在 App 裡使用（要用 App 內的瀏覽器打開財政部網站，再讀取頁面）。</p><p class="small muted">也可以到財政部電子發票整合服務平台下載「載具消費明細」CSV，再按「📄 匯入 CSV」。</p>`; return; }
+  if (!(IS_APP && NB.invWeb)) { const sh = sheet({title: '🌐 載具發票'}); sh.body.innerHTML = `<p>這個功能要在 App 裡使用。</p><p class="small muted">或從財政部平台下載 CSV，按「📄 匯入 CSV」。</p>`; return; }
   const sh = sheet({title: '🌐 讀取載具發票（實驗性）', foot: '<button class="btn pri" data-a="go">打開財政部網站</button>'});
-  sh.body.innerHTML = `<ol class="invSteps"><li>按下面的按鈕，會在 App 裡打開<b>財政部電子發票整合服務平台</b></li><li>用你的<b>手機條碼＋驗證碼</b>登入（帳密只在財政部網站上輸入，日日帳本不會儲存）</li><li>進到「消費發票查詢」，打開想要的發票明細</li><li>按上面的 <b>📥 讀取這一頁</b>，頁面上的發票和品項就會存進發票區</li></ol>
-    <div class="gTip">💡 發票列表頁可以一次讀到多張發票的表頭（日期、店家、金額）；要品項的話請打開那張發票的明細頁再讀一次。網站改版可能會讀不到，這時可以改用「📄 匯入 CSV」。</div>`;
+  sh.body.innerHTML = `<ol class="invSteps"><li>打開<b>財政部電子發票平台</b></li><li>用<b>手機條碼＋驗證碼</b>登入（本 App 不存帳密）</li><li>進到「消費發票查詢」，打開想要的發票明細</li><li>按 <b>📥 讀取這一頁</b> 存進發票區</li></ol>
+    <div class="gTip">💡 列表頁讀表頭，明細頁讀品項；讀不到改用 CSV。</div>`;
   sh.foot.onclick = e => { if (!e.target.closest('[data-a="go"]')) return; sh.close(); NB.invWeb('https://www.einvoice.nat.gov.tw/'); };
 }
 function invFromWeb(j) {
@@ -382,7 +382,7 @@ function openInvDetail(no) {
         ${Math.abs(sum - numP(v.total)) > 0.5 && v.total ? `<div class="blWarn" style="margin:.5rem 0 0">⚠️ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計 ${money(sum)} 和消費金額不同${v.src === 'qr' ? '（右邊 QR 可能沒掃到，可以再掃一次）' : ''}</div>` : `${ds.length || od.length || fe.length || its.some(x => +x.amt < 0) ? `<div class="blOk" style="margin:.5rem 0 0">✅ 品項${ds.length || od.length || fe.length ? '加減折扣和費用後' : ''}合計和消費金額一致</div>` : ''}`}`
         : `<div class="empty" style="padding:1rem">這張發票還沒有品項明細<br><span class="small">按「＋ 品項」手動輸入，或用截圖、協助工具補上</span></div>`}
       <button class="btn block" data-a="fromBill" style="margin-top:.8rem">📥 用消費明細的內容取代品項和折扣</button>
-      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${money(ar.amt)}</span><b>打開 ›</b></button>` : false ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
+      ${(() => { const ar = invAccRec(v); return ar ? `<button class="invLink card" data-a="openAcc"><span>✓ 已記帳：${esc(ar.d.slice(5).replace('-', '/'))} ${esc(ar.payee || '')} ${isPool(ar) ? '合資・我出 ' : ''}${money(ar.amt)}</span><b>打開 ›</b></button>` : false ? `<button class="invLink card" data-a="open"><span>✓ 以前的分帳：${dayLabel(billKey(b))} ${esc(billStore(b) || '')}</span><b>打開 ›</b></button>` : ''; })()}`;
     $('[data-a="split"]', sh.foot).textContent = invAccRec(v) ? '📒 打開記帳' : '📒 記成一筆帳'; };
   draw();
   const save = () => { invChanged(); draw(); };
@@ -555,7 +555,7 @@ function pickInvFor(b) {
   const k = billKey(b), tot = numP(billCalc(b).computed), bt = numP(b.total), st = billStore(b);
   const score = v => (v.date === k ? 4 : 0) + (Math.abs(numP(v.total) - (bt || tot)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), st) ? 2 : 0) + (b.inv === v.no ? 10 : 0);
   return new Promise(res => { let q = '', done = false; const sh = sheet({title: '🧾 選擇要套用的發票', full: true, onClose() { if (!done) res(null); }});
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">會保留發票號碼、店家統編、日期、時間和消費金額，只把品項、折扣、整單折扣和費用換成這筆明細的內容。同一天、同金額、同店家的排在最前面。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="piQ" type="search" placeholder="搜尋店家、品項或發票號碼"></div><div id="piL"></div>`;
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">只換品項和折扣，發票號碼、金額保留。最相符的排最前面。</div><div class="searchBox" style="margin-bottom:.7rem"><input id="piQ" type="search" placeholder="搜尋店家、品項或發票號碼"></div><div id="piL"></div>`;
     const draw = () => { const L = invList().filter(v => !q || (invSeller(v) + ' ' + v.no + ' ' + (v.items || []).map(x => x.n).join(' ')).toLowerCase().includes(q)).sort((x, y) => score(y) - score(x) || (y.date || '').localeCompare(x.date || '')).slice(0, 80);
       $('#piL', sh.body).innerHTML = L.map(v => { const sc = score(v); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-no="${v.no}"><div class="invL"><b>${esc(invSeller(v))}</b><small>${v.date ? dayLabel(v.date) : '沒有日期'}・${invNoFmt(v.no)}・${(v.items || []).length ? (v.items || []).length + ' 項' : '沒有明細'}</small>${sc >= 7 ? '<span class="chip">很可能是這張</span>' : ''}</div><div class="invR"><b>${money(v.total)}</b></div></button>`; }).join('') || '<div class="empty">沒有發票</div>'; };
     draw(); $('#piQ', sh.body).oninput = e => { q = e.target.value.trim().toLowerCase(); draw(); };
@@ -565,16 +565,16 @@ function pickInvFor(b) {
 function pickBillFor(v) {
   const hasIt = r => r.bill && (r.bill.items || []).length, noteOnly = r => !hasIt(r) && r.type === 'out' && String(r.note || '').trim() && (r.util || /^[💧💡📱⛽]/u.test(r.note) || /加油|中油|台塑|水費|電費|電話/.test((r.payee || '') + r.note));   /* 帳單、加油這類只有備註文字的也能帶入 */
   const all = (DB.acc && DB.acc.recs || []).filter(r => hasIt(r) || noteOnly(r));
-  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(r.amt) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || (r.bill ? billStore(r.bill) : '')) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
+  const score = r => (r.d === v.date ? 4 : 0) + (Math.abs(numP(poolTotal(r)) - numP(v.total)) < 0.5 ? 3 : 0) + (sameSeller(invSeller(v), r.payee || (r.bill ? billStore(r.bill) : '')) ? 2 : 0) + (r.inv === v.no ? 10 : 0);
   return new Promise(res => { let done = false; const sh = sheet({title: '📥 選擇消費明細', full: true, onClose() { if (!done) res(null); }});
     const L = all.sort((x, y) => score(y) - score(x) || (y.d + (y.t || '')).localeCompare(x.d + (x.t || ''))).slice(0, 80);
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">從記帳裡選一筆紀錄：有品項的會取代這張發票的品項和折扣；帳單、加油這類只有備註的，會把備註文字帶進發票。兩邊也會連在一起</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || (r.bill ? billStore(r.bill) : '') || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${hasIt(r) ? (r.bill.items || []).length + ' 項' : '備註'}${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .6rem">帶入品項（沒品項的帶備註），兩邊會連結。</div>` + (L.map(r => { const sc = score(r); return `<button class="invC card piC ${sc >= 7 ? 'best' : ''}" data-id="${r.id}"><div class="invL"><b>${esc(r.payee || (r.bill ? billStore(r.bill) : '') || '消費明細')}</b><small>${dayLabel(r.d)}${r.t ? ' ' + esc(r.t) : ''}・${hasIt(r) ? (r.bill.items || []).length + ' 項' : '備註'}${r.inv && r.inv !== v.no ? '・已連到別張發票' : ''}</small>${sc >= 7 ? '<span class="chip">很可能是這筆</span>' : ''}</div><div class="invR"><b>${money(r.amt)}</b></div></button>`; }).join('') || '<div class="empty">記帳裡還沒有品項明細<br><span class="small">用「＋ 記一筆 → 上傳明細」記下的帳會出現在這裡</span></div>');
     sh.body.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (!t) return; buzz(10); done = true; sh.close(); const r = all.find(x => x.id === t.dataset.id); res(r ? (hasIt(r) ? Object.assign({}, r.bill, {_rec: r.id}) : {_rec: r.id, _note: r.note}) : null); }); });
 }
 async function applyBillToInv(b, v, paper) {
   /* 傳統發票（paper）：沒有金額和店名，連消費金額、店家一起帶入；電子發票照舊保留 */
-  const pr = b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(pr.amt) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
-  if (!await ask(paper ? `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n品項、折扣、消費金額 ${money(ptot)}、店家名稱、消費日期和時間都會帶入，發票號碼保留。` : `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n店家名稱、消費日期、時間也會改成記帳的；發票號碼、統編和消費金額保留。`, paper ? '帶入' : '取代')) return false;
+  const pr = b._rec ? (DB.acc.recs || []).find(x => x.id === b._rec) : null, ptot = paper ? (pr ? numP(poolTotal(pr)) : (c => c.total != null ? c.total : c.computed)(billCalc(b)))   /* 有手動改過總額就用總額，跟分帳、記帳算的一樣 */ : 0;
+  if (!await ask(paper ? `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項帶入傳統發票 ${invNoFmt(v.no)}？\n金額 ${money(ptot)}、店名、日期時間一起帶入，號碼保留。` : `用「${(pr && pr.payee) || billStore(b) || '消費明細'}」的 ${(b.items || []).length} 個品項取代發票 ${invNoFmt(v.no)} 的品項和折扣？\n店名、日期時間改用記帳的；號碼、金額保留。`, paper ? '帶入' : '取代')) return false;
   if (paper) v.total = Math.round(ptot * 100) / 100;
   /* 店名、時間：發票上沒有的（電子發票 QR Code 只有統編、沒有時間）就用記帳那筆的 */
   /* 店家名稱、消費日期、時間一律用記帳那筆的（發票上的公司全名例如「○○股份有限公司頭份分公司」留在 corp 備查） */
@@ -604,10 +604,10 @@ function openInvSettings() {
   const draw = () => { const n = invList().length;
     sh.body.innerHTML = `<div class="msSec"><div class="msH"><b class="grow">📱 手機條碼</b><button class="btn sm" data-a="car">${DB.scfg.carrier ? '✎ 修改' : '＋ 設定'}</button></div><div class="small muted">${DB.scfg.carrier ? esc(DB.scfg.carrier) + '（顯示在發票區最上面，結帳時給店員掃）' : '還沒設定'}</div>${DB.scfg.carrier ? '<button class="btn sm" data-a="carDel" style="margin-top:.5rem">移除手機條碼</button>' : ''}</div>
       ${IS_APP && NB.invApps ? `<div class="msSec"><div class="msH"><b class="grow">🤖 協助工具</b><button class="btn sm" data-a="accHelp">說明／設定</button></div><div class="small muted">按「🤖 協助工具」時自動打開：<b>${esc(((invAppList().apps || []).find(x => x.pkg === DB.scfg.invApp) || {}).label || '自動（發票大師）')}</b></div><button class="btn sm" data-a="accApp" style="margin-top:.5rem">更換要打開的 App</button></div>` : ''}
-      <div class="msSec"><div class="msH"><b class="grow">🏪 店家名稱對照</b></div><div class="small muted" style="margin-bottom:.4rem">掃 QR Code 只會拿到統編，App 會自動查經濟部公示資料；查不到或想改名可以在這裡改</div>
+      <div class="msSec"><div class="msH"><b class="grow">🏪 店家名稱對照</b></div><div class="small muted" style="margin-bottom:.4rem">依統編自動查店名；查不到可在這裡改</div>
         ${Object.entries(DB.scfg.sellers || {}).map(([id, nm]) => `<div class="msR" data-id="${id}"><b class="grow">${esc(nm)}<small class="muted" style="display:block;font-weight:500">${id}</small></b><button class="btn sm" data-a="sRen">✎</button></div>`).join('') || '<div class="small muted">還沒有</div>'}</div>
       <div class="msSec"><div class="msH"><b class="grow">🧾 發票紀錄</b></div><div class="small muted">共 ${n} 張，會一起放進「設定 → 匯出備份」。</div>${n ? '<button class="btn sm danger" data-a="wipe" style="margin-top:.6rem">清除所有發票</button>' : ''}</div>
-      <div class="gTip">ℹ️ 用手機條碼直接連動載具、把紙本發票存進載具，需要財政部核發的電子發票 API 帳號（目前只開放給營業人或組織，並要求資安認證），所以這裡改用掃描 QR Code、匯入 CSV 和 App 內讀取網站的方式。</div>`; };
+      <div class="gTip">ℹ️ 個人無法直接連動載具，請用掃碼、CSV 或讀取網站。</div>`; };
   draw();
   sh.body.addEventListener('click', async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
     if (a === 'accApp') { await pickInvApp(true); draw(); return; } if (a === 'accHelp') { openInvAcc(true); return; }
@@ -687,11 +687,11 @@ async function openInvAcc(setup) {
     sh.body.innerHTML = `<div class="accSt ${on ? 'on' : ''}">${on ? '✅ 協助工具已開啟' : '⚠️ 還沒開啟協助工具'}</div>
       <ol class="invSteps">
         <li>${on ? '<s>開啟協助工具</s>（已完成）' : '按下面的「⚙️ 協助工具設定」→ 找到「<b>日日帳本 發票讀取</b>」→ 開啟'}</li>
-        <li>之後在發票區按「🤖 協助工具」，會<b>自動打開發票大師</b>，畫面上出現一顆綠色圓形按鈕 🧾（可以拖曳）</li>
+        <li>按「🤖 協助工具」開啟<b>發票大師</b>，會出現 🧾 按鈕</li>
         <li>打開<b>發票列表</b>或<b>發票明細</b>，按一下 🧾：
           <div class="accBtns">明細頁 → 讀這一張<br>列表頁 → 自動往下捲到底，讀出全部發票<br>讀完可以選「🔁 也讀取每張明細」，自動一張張打開讀品項<br>沒有發票號碼 → 會跳出「未偵測到發票號碼」</div></li>
-        <li>按「✓ 返回日日帳本」，讀到的發票自動存進發票區，同一張不會重複</li></ol>
-      <div class="gTip">🔒 只有你按 🧾 時才會讀取畫面上的文字，讀到的內容只存在這支手機裡，不會上傳。不用時可以到協助工具設定關掉。</div>`; };
+        <li>按「✓ 返回日日帳本」，自動存入且不重複</li></ol>
+      <div class="gTip">🔒 按 🧾 才讀取，資料只存手機、不上傳。</div>`; };
   draw();
   sh.foot.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; buzz(10);
     if (t.dataset.a === 'set') { NB.invAccSettings(); return; }
@@ -703,7 +703,7 @@ function invPullAcc() {
   if (!(IS_APP && NB.invInbox)) return; let raw = ''; try { raw = NB.invInbox(); } catch (e) { return; } if (!raw) return;
   let arr; try { arr = JSON.parse(raw); } catch (e) { return; } const all = {};
   (arr || []).forEach(rec => (rec.pages || []).forEach(lines => invParseLines(lines).forEach(v => { const o = all[v.no]; if (!o) all[v.no] = v; else { Object.keys(v).forEach(k => { if ((o[k] == null || o[k] === '') && v[k] !== '') o[k] = v[k]; }); if (v.items && v.items.length) o.items = v.items; } })));
-  const L = Object.values(all); if (!L.length) { toast('協助工具讀到的畫面裡沒有發票，請在發票明細或列表畫面按讀取', 4000); return; }
+  const L = Object.values(all); if (!L.length) { toast('畫面裡沒有發票，請在發票明細或列表頁讀取', 4000); return; }
   let nNew = 0; L.forEach(v => { if (invPut(v) === 'new') nNew++; if (v.sellerId && v.seller) { DB.scfg.sellers = DB.scfg.sellers || {}; if (!DB.scfg.sellers[v.sellerId]) DB.scfg.sellers[v.sellerId] = v.seller; } else if (v.sellerId) lookupSeller(v.sellerId); });
   saveScfg(); invChanged(); buzz(40); const wi = L.filter(v => v.items && v.items.length).length;
   const lastD = L.map(v => v.date).filter(Boolean).sort().pop(); if (lastD) { const d = ymdDate(lastD); Inv.ym = [d.getFullYear(), d.getMonth()]; }

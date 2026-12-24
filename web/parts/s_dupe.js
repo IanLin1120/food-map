@@ -45,7 +45,7 @@ function placeDupeSheet(onDone) { const G = placeDupes(); if (!G.length) { toast
   const sh = sheet({title: '🧹 合併重複的收藏', full: true, foot: '<button class="btn" data-a="skip">先跳過這組</button><button class="btn pri" data-a="ok">合併</button>', onClose() { refreshAll(); onDone && onDone(); }});
   let keep = null;
   const draw = () => { const L = G[gi]; if (!L) { sh.close(); toast('✅ 已整理完重複的收藏'); return; } if (!keep || !L.includes(keep)) keep = L.slice().sort((a, b) => plScore(b) - plScore(a))[0];
-    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">第 ${gi + 1}／${G.length} 組：這幾筆名字一樣。選一筆<b>留下</b>（位置、地址以它為準），其他筆的菜單、菜單圖片、備註會補進來，日常和分帳的紀錄也會改到留下的那筆。</div>
+    sh.body.innerHTML = `<div class="small muted" style="margin:-.2rem 0 .7rem">第 ${gi + 1}／${G.length} 組同名：選一筆<b>留下</b>，其他的菜單和紀錄併進去。</div>
       ${L.map(p => { const tw = posTown(p.lat, p.lon), at = addrTown(p.addr), bad = tw && at && (tw.c !== at.c || tw.t !== at.t);
         return `<button class="dpR card ${p === keep ? 'on' : ''}" data-id="${p.id}"><span class="dpCk">${p === keep ? '✓' : ''}</span><span class="grow"><b>${esc(p.name)}</b><small>${esc(p.addr || '（沒有地址）')}</small>
           <small>${tw ? '📍 地圖位置在 ' + esc(tw.c + tw.t) : ''}${bad ? ' <em class="dpBad">⚠️ 和地址不一樣</em>' : ''}</small><small>${(p.menu || []).length ? '📋 ' + p.menu.length + ' 個品項・' : ''}${imgCount(p) ? '🖼️ ' + imgCount(p) + ' 張菜單・' : ''}${plRefs(p) ? '📒 ' + plRefs(p) + ' 筆紀錄・' : ''}${p.phone ? '📞 ' + esc(p.phone) : ''}</small></span></button>`; }).join('')}`; };
@@ -73,7 +73,7 @@ function fixZuoBei() { if (DB.scfg.fixZB) return; let n = 0;
 const RESCUE = {t: 0};
 const rescueOn = () => { const on = Date.now() - RESCUE.t < 15 * 60e3; RESCUE.t = 0; return on; };
 function rescueStart() {
-  const sh = sheet({title: '🔎 從備份找回收藏', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">選一份以前的備份，會列出「備份裡有、現在不見的收藏」和「分類被改掉的店家」，你勾選要補回來的。<b>不會取代或刪除現在的任何資料</b>。</div>
+  const sh = sheet({title: '🔎 從備份找回收藏', html: `<div class="small muted" style="margin:-.2rem 0 .8rem;line-height:1.6">從舊備份勾選要補回的收藏，<b>不會刪改現有資料</b>。</div>
     <div class="actList"><button data-k="g">☁️ Google 雲端硬碟</button><button data-k="p">☁️ pCloud</button><button data-k="l">📂 手機裡的備份檔</button></div>`});
   sh.body.onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; buzz(10); sh.close(); RESCUE.t = Date.now(); const k = b.dataset.k;
     if (k === 'g') GDR.act('down'); else if (k === 'p') cloudDown('p'); else importBackup(); };

@@ -45,7 +45,7 @@ function shareSplitEdit(m, ids) {
   const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">${esc(shareNames(ids))} 一起吃的品項共 <b>${money(st)}</b></div>
     <div class="seg two" style="margin-bottom:.8rem"><button data-md="e" class="${mode === 'e' ? 'on' : ''}">平均分攤</button><button data-md="c" class="${mode === 'c' ? 'on' : ''}">自訂金額</button></div>
     ${mode === 'c' ? `<div class="ssL">${ids.map((id, i) => `<label class="ssR"><span class="ssI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><input type="number" inputmode="decimal" data-id="${id}" value="${v[id]}"></label>`).join('')}</div>
-      <div class="small muted" style="margin-top:.5rem">改了某個人的金額，最後一位會自動補上剩下的。之後品項有增減，會照這個比例重新分。</div>` : `<div class="ssL">${ids.map(id => `<div class="ssR"><span class="ssI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span>${money(st / ids.length)}</span></div>`).join('')}</div>`}`; tot(); };
+      <div class="small muted" style="margin-top:.5rem">改一人金額，最後一位自動補齊。</div>` : `<div class="ssL">${ids.map(id => `<div class="ssR"><span class="ssI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span>${money(st / ids.length)}</span></div>`).join('')}</div>`}`; tot(); };
   draw();
   sh.body.addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; buzz(8); mode = b.dataset.md; if (mode === 'c' && !w0) ids.forEach(id => { v[id] = Math.round(st / ids.length * 100) / 100; }); draw(); });
   sh.body.addEventListener('input', e => { const i = e.target.closest('input[data-id]'); if (!i) return; v[i.dataset.id] = numP(i.value); const last = ids[ids.length - 1];
@@ -192,7 +192,7 @@ function billOnly(b, inc) { if (!inc) return b; const S = new Set(inc), r2 = n =
 function mealWhoPick(m, cur) { const ids = allIds(m); if (ids.length < 2) return Promise.resolve(ids);
   return new Promise(res => { let done = false; const sel = new Set(cur && cur.length ? cur.filter(id => ids.includes(id)) : ids), per = perNet(m);
     const sh = sheet({title: '📒 要把哪些人記進帳？', foot: '<div class="grow ordTot" id="mwT"></div><button class="btn pri" data-a="ok" style="flex:0 0 auto">下一步</button>', onClose() { if (!done) res(null); }});
-    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">取消勾選的人不會記進這筆帳（他自己點的不算，一起吃的也只算有勾選的人那幾份）。</div>
+    const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.6rem">沒勾的人不記進這筆帳。</div>
       <div class="mwL">${ids.map(id => `<button class="mwR ${sel.has(id) ? 'on' : ''}" data-id="${id}"><span class="ihCk ${sel.has(id) ? 'on' : ''}"></span><span class="mwI">${esc(mWho(id).icon)}</span><b class="grow">${esc(mWho(id).name)}</b><span class="mwA">${money(per[id] || 0)}</span></button>`).join('')}</div>
       <div class="row" style="gap:.45rem;margin-top:.6rem"><button class="btn sm" data-a="all">全選</button></div>`;
       let t = ids.filter(id => sel.has(id)).reduce((s, id) => s + (per[id] || 0), 0); try { const b0 = mealBillObj(m), b1 = b0 && billOnly(b0, sel.size < ids.length ? ids.filter(id => sel.has(id)) : null); if (b1) t = billCalc(b1).computed; } catch (e) {}   /* 和記進帳的金額一樣（不會差 1 分錢） */ $('#mwT', sh.foot).innerHTML = sel.size ? `${sel.size} 人・<b>${money(t)}</b>` : '<span style="color:var(--danger)">至少選 1 個人</span>'; };
@@ -212,7 +212,8 @@ async function mealToAcc(m, k) {
   const b = billOnly(mealBillObj(m), part ? inc : null);
   const x = billToAccRec(b, k), old = mealAccRec(m), T = mType(m.type); x.src = part ? {meal: m.id, inc} : {meal: m.id}; x.bill = b; x.note = x.note.replace(/\n🛒 (購物|消費)方式：.*\n\n?/, '\n');
   let pc = ''; (DB.acc.cats.out || []).forEach(p => (p.subs || []).forEach(c => { if (!pc && c.n === T.name) pc = c.id; })); if (!pc) { const py = DB.acc.payees.find(y => y.n === x.payee); if (py && py.cat) pc = py.cat; } if (pc) x.cat = pc;
-  if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（按「取消」只打開那筆記帳）', '用點餐內容更新');
+  if (old && old.pool) { accEdit(old); return; }   /* 合資消費的金額是我自己填的，不能用點餐內容蓋掉 */
+  if (old) { buzz(15); const up = await ask('這一餐已經記過帳了。要用目前的點餐內容更新那筆記帳嗎？\n（取消＝只打開）', '用點餐內容更新');
     if (!up) { accEdit(old); return; }
     const r = JSON.parse(JSON.stringify(old)); Object.assign(r, {amt: x.amt, split: x.split, items: x.items, note: x.note, bill: b, src: x.src}); const sv = await accEdit(r); if (sv) renderMeal(); return; }
   buzz(20); const r = await accEdit(null, x); if (r) { toast('✅ 已記成一筆帳，每個人分到的金額也帶進去了', 2500); renderMeal(); }
@@ -256,8 +257,8 @@ function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id 
   const days = () => { const L = []; Object.keys(DB.days || {}).sort().reverse().forEach(k => (DB.days[k] || []).forEach(m => { if (m.place === p.id && (m.items || []).length) L.push({k, m}); })); return L; };
   const draw = () => { const top = sh.body.scrollTop, D = days(), S = rvStats(p), nR = Object.values(p.rv || {}).filter(r => r.s || r.t).length;
     sh.body.innerHTML = `<div class="rvTabs seg two"><button data-tab="day" class="${tab === 'day' ? 'on' : ''}">📅 依日期評論</button><button data-tab="sum" class="${tab === 'sum' ? 'on' : ''}">📊 每道菜評分</button></div>` + (tab === 'sum'
-      ? (S.length ? `<div class="small muted rvTip">每道菜的平均星星和大家寫過的評論，點餐前可以參考。</div>` + S.map(o => `<div class="rvSum card"><div class="rvSumH"><b class="grow">${esc(o.n)}</b>${o.c ? `${rvStars(o.avg)}<em>${o.avg.toFixed(1)}</em>` : '<em class="muted">沒有星星</em>'}</div><div class="rvSumM">${o.c} 次評分・最近 ${esc((o.last || '').slice(5).replace('-', '/'))}</div>${o.t.slice(-3).reverse().map(c => `<div class="rvQ">「${esc(c.t)}」<small>${esc((c.d || '').slice(5).replace('-', '/'))}</small></div>`).join('')}</div>`).join('') : '<div class="empty mealEmpty"><span class="big">⭐</span>還沒有評論<br><span class="small">切到「依日期評論」幫吃過的餐點打星星</span></div>')
-      : (D.length ? `<div class="small muted rvTip">從日常點餐帶出那天點了什麼，點一下星星評分、在下面寫評論。${nR ? `已評 ${nR} 道` : ''}</div>` + D.map(({k, m}, di) => { const T = mType(m.type), its = m.items, done = its.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, isO = open == null ? di === 0 : open === m.id;
+      ? (S.length ? `<div class="small muted rvTip">每道菜的平均星星和評論。</div>` + S.map(o => `<div class="rvSum card"><div class="rvSumH"><b class="grow">${esc(o.n)}</b>${o.c ? `${rvStars(o.avg)}<em>${o.avg.toFixed(1)}</em>` : '<em class="muted">沒有星星</em>'}</div><div class="rvSumM">${o.c} 次評分・最近 ${esc((o.last || '').slice(5).replace('-', '/'))}</div>${o.t.slice(-3).reverse().map(c => `<div class="rvQ">「${esc(c.t)}」<small>${esc((c.d || '').slice(5).replace('-', '/'))}</small></div>`).join('')}</div>`).join('') : '<div class="empty mealEmpty"><span class="big">⭐</span>還沒有評論<br><span class="small">切到「依日期評論」幫吃過的餐點打星星</span></div>')
+      : (D.length ? `<div class="small muted rvTip">點星星評分、寫評論。${nR ? `已評 ${nR} 道` : ''}</div>` + D.map(({k, m}, di) => { const T = mType(m.type), its = m.items, done = its.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, isO = open == null ? di === 0 : open === m.id;
           return `<div class="rvDay card ${isO ? 'on' : ''}"><button class="rvDayH" data-day="${m.id}"><span class="rvDate"><b>${+k.slice(5, 7)}/${+k.slice(8, 10)}</b><small>${'日一二三四五六'[ymdDate(k).getDay()]}</small></span><span class="grow"><b>${esc(T.icon + ' ' + T.name)}</b><small>${its.length} 道・已評 ${done} 道</small></span></button>
             ${isO ? `<div class="rvItems">${rvGroups(m).map(g => { const gk = m.id + '|' + g.k, on = gOpen.has(gk) || rvGroups(m).length === 1, nd = g.xs.filter(x => { const r = (p.rv || {})[rvKey(m, x)]; return r && (r.s || r.t); }).length, ss = g.xs.map(x => ((p.rv || {})[rvKey(m, x)] || {}).s).filter(Boolean), av = ss.length ? ss.reduce((a, b) => a + b, 0) / ss.length : 0;
               return `<div class="rvG ${on ? 'on' : ''}"><button class="rvGH" data-g="${gk}"><span class="rvGI">${g.icons}</span><span class="grow"><b>${g.label}</b><small>${g.xs.length} 道・已評 ${nd} 道</small></span>${av ? `${rvStars(av, 'sm')}` : ''}</button>
@@ -265,7 +266,7 @@ function openReviews(pid, opt) { opt = opt || {}; const p = FP().find(x => x.id 
                   return `<div class="rvIt" data-k="${rvKey(m, x)}" data-m="${m.id}" data-x="${x.id}"><div class="rvItH"><b class="grow">${esc(x.n)}${xTags(x)}</b></div>
                     <div class="rvStarBtn">${[1, 2, 3, 4, 5].map(i => `<button data-star="${i}" class="${(r.s || 0) >= i ? 'on' : ''}" aria-label="${i} 顆星">★</button>`).join('')}<span class="rvSV">${r.s ? r.s + ' / 5' : '還沒評分'}</span></div>
                     <textarea class="rvTx" rows="2" placeholder="寫下這道菜的評論，例如 份量、口味、會不會再點">${esc(r.t || '')}</textarea></div>`; }).join('')}</div>` : ''}</div>`; }).join('')}</div>` : ''}</div>`; }).join('')
-        : '<div class="empty mealEmpty"><span class="big">🍽️</span>這間店還沒有點餐紀錄<br><span class="small">在日常「記一餐」選這間店、點好餐點，這裡就會帶出那天吃了什麼</span></div>'));
+        : '<div class="empty mealEmpty"><span class="big">🍽️</span>這間店還沒有點餐紀錄<br><span class="small">在「記一餐」點過這間店，這裡才有紀錄</span></div>'));
     sh.body.scrollTop = top; };
   const upd = (it, f) => { const m = Object.values(DB.days || {}).flat().find(y => y.id === it.dataset.m), x = m && m.items.find(y => y.id === it.dataset.x); if (!x) return; const k = it.dataset.k, k2 = Object.keys(DB.days).find(d => (DB.days[d] || []).includes(m));
     p.rv = p.rv || {}; const r = p.rv[k] = Object.assign(p.rv[k] || {}, {n: x.n, d: k2, who: isShare(x) ? x.share.slice() : [x.who]}); f(r); if (!r.s && !r.t) delete p.rv[k]; save(); };
@@ -419,8 +420,8 @@ function topRuleEdit(o) {
     const draw = () => { sh.body.innerHTML = `<div class="small muted" style="margin-bottom:.7rem">${esc(R0.P ? R0.P.name : '')}・每杯飲料的加料規則</div>
       <div class="lbl">每杯最多加幾份</div><div class="seg">${[[0, '不限'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5']].map(([v, t]) => `<button data-mx="${v}" class="${max === v ? 'on' : ''}">${t}</button>`).join('')}</div>
       <div class="lbl">前幾份免費</div><div class="seg">${[[0, '都要錢'], [1, '1 份'], [2, '2 份'], [3, '3 份']].map(([v, t]) => `<button data-fr="${v}" class="${free === v ? 'on' : ''}">${t}</button>`).join('')}</div>
-      ${free ? `<div class="lbl">哪些加料可以免費</div><div class="whoRow">${T.map(g => `<button data-fc="${esc(g.label)}" class="${fc.has(g.label) ? 'on' : ''}">${esc(g.label)}</button>`).join('')}</div><div class="small muted" style="margin-top:.4rem">例如「珍珠免費加，第二份 +10」：前 1 份免費、只勾珍珠那一類；超過的照各自價格加</div>` : ''}
-      ${D.length ? `<div class="lbl">哪些飲料可以加料</div><div class="small muted" style="margin:-.1rem 0 .5rem">點系列名稱整組開關，點品項單獨開關；預設已經有配料的（珍珠、Q凍…）不能加</div>${cats.map(c => { const L = D.filter(x => (x.rc || '') === c), n = L.filter(okOf).length;
+      ${free ? `<div class="lbl">哪些加料可以免費</div><div class="whoRow">${T.map(g => `<button data-fc="${esc(g.label)}" class="${fc.has(g.label) ? 'on' : ''}">${esc(g.label)}</button>`).join('')}</div><div class="small muted" style="margin-top:.4rem">例：「珍珠免費加」→ 免費 1 份、只勾珍珠類</div>` : ''}
+      ${D.length ? `<div class="lbl">哪些飲料可以加料</div><div class="small muted" style="margin:-.1rem 0 .5rem">點系列整組開關；本來就有配料的不能加</div>${cats.map(c => { const L = D.filter(x => (x.rc || '') === c), n = L.filter(okOf).length;
         return `<div class="tpCat"><button class="tpCH ${n ? (n === L.length ? 'on' : 'part') : ''}" data-tc="${esc(c)}"><b>${esc(c || '其他')}</b><small>${n}／${L.length} 可加</small></button><div class="whoRow">${L.map(x => `<button data-ti="${esc((x.rc || '') + '|' + x.n)}" class="${okOf(x) ? 'on' : ''}">${esc(x.n)}</button>`).join('')}</div></div>`; }).join('')}` : ''}`; };
     draw();
     sh.body.onclick = e => { const b = e.target.closest('button'); if (!b) return; buzz(8); if (b.dataset.mx != null) max = +b.dataset.mx; else if (b.dataset.fr != null) free = +b.dataset.fr; else if (b.dataset.fc != null) { const k = b.dataset.fc; fc.has(k) ? fc.delete(k) : fc.add(k); }
@@ -571,7 +572,7 @@ function openMealSettings(after) {
     const days = Object.keys(DB.days).length;
     sh.body.innerHTML = ['types', 'people'].map(k => `<div class="msSec"><div class="msH"><b class="grow">${MK[k].title}</b><button class="btn sm" data-a="add" data-k="${k}">＋ 新增</button></div><div class="small muted" style="margin:-.2rem 0 .5rem">按住 ☰ 拖曳調整順序</div>
         <div class="msL" data-k="${k}">${DB.mcfg[k].map(t => `<div class="msR" data-id="${t.id}"><span class="grip"></span><span class="msI">${esc(t.icon)}</span><b class="grow">${esc(t.name)}</b><button class="btn sm" data-a="edit">✎ 編輯</button></div>`).join('') || '<div class="empty" style="padding:.8rem">還沒有' + MK[k].title + '</div>'}</div></div>`).join('')
-      + (DB.acc ? `<div class="msSec"><div class="msH"><b class="grow">🔗 同一個人，不同綽號</b></div><div class="small muted" style="margin:-.2rem 0 .5rem">例如這裡叫「阿明」、記帳叫「明哥」：從分帳匯入記帳時會自動對到同一個人</div>
+      + (DB.acc ? `<div class="msSec"><div class="msH"><b class="grow">🔗 同一個人，不同綽號</b></div><div class="small muted" style="margin:-.2rem 0 .5rem">同一人兩邊名字不同時，在這裡對起來</div>
         ${(() => { const L = Object.keys(accSame()).filter(k => mealWho(k)); return L.length ? `<div class="sameL">${L.map(k => { const a = mealWho(k), m = aWho(k); return `<div class="sameR"><span>${esc(a.icon)} ${esc(a.name)}<small>日常</small></span><b>＝</b><span>${esc(m.icon)} ${esc(m.name)}<small>記帳</small></span><button class="ic" data-a="mUnlink" data-k="${esc(k)}" aria-label="取消">✕</button></div>`; }).join('')}</div>` : ''; })()}
         <button class="btn block" data-a="mLink">🔗 設定同一個人</button></div>` : '')
       + `<div class="msSec"><div class="msH"><b class="grow">自訂品項</b></div><div class="small muted" style="margin:-.2rem 0 .5rem">點餐時自己輸入的品項，會依店家記住</div>${Object.keys(cus).map(k => `<div class="msG">🏪 ${esc(k)}</div>${cus[k].map(c => `<div class="msR" data-cid="${c.id}"><b class="grow">${esc(c.n)}</b><span class="muted">${money(c.p)}</span><button class="btn sm" data-a="cEdit">✎</button><button class="ic" data-a="cDel" style="color:var(--danger)" aria-label="刪除">🗑</button></div>`).join('')}`).join('') || '<div class="empty" style="padding:.8rem">還沒有自訂品項</div>'}</div>
@@ -590,7 +591,7 @@ function openMealSettings(after) {
     else if (a === 'wipeDays') { if (!await ask('確定要清除「所有日期」的點餐紀錄嗎？這個動作無法復原。', '全部清除', true)) return; DB.days = {}; saveDays(); draw(); } });
 }
 /* 日常點餐的人：⚙️ 新增・編輯 */
-function mealPeopleManage() { return listManage({title: '👥 點餐的人・新增・編輯', items: () => DB.mcfg.people, icon: u => esc(u.icon), name: u => u.name, tip: '點一個可以改名字、換圖示或刪除；按住 ☰ 拖曳排序。這份名單只用在日常點餐。',
+function mealPeopleManage() { return listManage({title: '👥 點餐的人・新增・編輯', items: () => DB.mcfg.people, icon: u => esc(u.icon), name: u => u.name, tip: '點名字可改或刪；拖 ☰ 排序。只用在點餐。',
   onEdit: u => new Promise(r => editMealCfg('people', u, () => r())), onAdd: () => new Promise(r => editMealCfg('people', null, () => r())), onSort: (f, t) => { moveItem(DB.mcfg.people, f, t); saveMcfg(); }, addLabel: '＋ 新增人名'}); }
 function editMealCfg(k, it, done) {
   const K = MK[k], L = DB.mcfg[k], isNew = !it, d = it ? Object.assign({}, it) : {id: '', name: '', icon: K.def};

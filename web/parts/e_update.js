@@ -69,7 +69,7 @@ var Upd = {
     const self = this;
     if (!this.native()) { openUrl(url); toast('已用瀏覽器開始下載，完成後點通知安裝（直接覆蓋安裝，資料會保留）', 4500); return; }
     if (!NB.canInstall()) { this.pend = {url, v};
-      this.dialog('需要允許安裝', '第一次在 App 內更新，需要允許「日日帳本」安裝應用程式。按「前往設定」打開「允許來自這個來源的應用程式」，回到 App 後會自動繼續下載安裝。',
+      this.dialog('需要允許安裝', '第一次要允許安裝：按「前往設定」打開開關，回來自動繼續。',
         [['前往設定', () => NB.askInstall()], ['改用瀏覽器下載', () => { self.pend = null; openUrl(url); }], ['取消', () => { self.pend = null; }]]); return; }
     /* 已經在下載同一個版本：只把進度視窗叫回來，不要再開一個下載（以前會好幾個下載同時跑，進度條跳來跳去又變慢） */
     if (this.instAt && Date.now() - this.instAt < 15 * 60e3) { this.dialog('⬇ 更新到 v' + esc(this.instV || v || ''), '<div id="apkTx" class="small muted">' + esc(this.lastTx || '下載中…') + '</div><div class="prog" style="margin-top:8px"><i id="apkBar" style="width:' + Math.round((this.lastP || 0) * 100) + '%"></i></div>', [['在背景繼續', null]]); return; }
@@ -90,11 +90,11 @@ var Upd = {
       if (d.pct >= 0 && this.lastP && d.pct < this.lastP && Date.now() - this.instAt > 3000) return;
       set(d.pct >= 0 ? '下載中 ' + Math.round(d.pct * 100) + '%' + (m && +m[2] > 0 ? '・' + mb(+m[1]) + ' / ' + mb(+m[2]) + ' MB' : '') : '下載中…', d.pct >= 0 ? d.pct : null); }
     else if (d.state === 'installing') set('下載完成，準備安裝…', 1);
-    else if (d.state === 'confirm') set('請在系統視窗按「更新」；安裝完成後重新開啟 App 就是新版本（收藏、菜單、食譜與設定都保留）', 1);
+    else if (d.state === 'confirm') set('在系統視窗按「更新」，資料都會保留。', 1);
     else if (d.state === 'done') { this.instAt = 0; this.lastP = 0; set('✓ 安裝完成', 1); toast('✓ 已更新完成'); }
     else if (d.state === 'error') { this.instAt = 0; this.lastP = 0; const u = this.instUrl; this.dialog('更新沒有完成', esc(d.msg || '未知錯誤') + '<br><br>可以改用瀏覽器下載 APK，再點通知安裝（直接覆蓋舊版）。', [['改用瀏覽器下載', () => { if (u) openUrl(u); }], ['關閉', null]]); }
   },
-  restore() { this.dialog('還原為 APK 內建版本？', '會刪除線上下載的新版介面，改回這支 APK 內建的版本。收藏、菜單、食譜與設定不受影響。', [['還原', () => { try { localStorage.removeItem('fm.ota'); } catch (e) {} location.replace(location.pathname + '#builtin'); location.reload(); }], ['取消', null]]); },
+  restore() { this.dialog('還原為 APK 內建版本？', '改回 APK 內建介面，資料不受影響。', [['還原', () => { try { localStorage.removeItem('fm.ota'); } catch (e) {} location.replace(location.pathname + '#builtin'); location.reload(); }], ['取消', null]]); },
   /* 分享 App：選「連結」或「QR Code」。QR Code 可以給對方直接掃，也可以存成精美圖片分享 */
   share() { const url = GH.pages + 'download.html', txt = '日日帳本 App 下載：' + url;
     const sh = sheet({title: '📤 分享這個 App'}); sh.body.innerHTML = `<div class="shareCh"><button class="card" data-s="link"><i>🔗</i><b>分享連結</b><small>傳到 LINE、訊息、Email</small></button><button class="card" data-s="qr"><i>🔳</i><b>QR Code</b><small>給對方掃描，或分享成圖片</small></button></div><div class="small muted" style="margin-top:.6rem">網址固定不變，打開永遠是最新版 APK</div>`;

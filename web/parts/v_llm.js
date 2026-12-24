@@ -28,7 +28,7 @@ const gb = n => (n / 1073741824).toFixed(n >= 1073741824 * 10 ? 0 : 1) + ' GB';
 function llmCard() {
   if (!LLM.can()) return `<div class="setR col"><div class="t"><small>離線 AI 只能在 Android App 裡使用（網頁版不支援）。</small></div></div>`;
   const I = LLM.info(), run = I.dlSt === 'run' || I.dlSt === 'paused', pct = I.total > 0 ? Math.floor(I.got / I.total * 100) : 0, lowRam = I.ram && I.ram < 7.5e9;
-  return `<div class="setR col"><div class="t"><b>📱 Gemma 4（Google 開源模型，約 2.6 GB，不用訓練）</b><small>下載一次，之後沒有網路也能辨識收據、帳單、菜單。會先用手機內建的文字辨識把字讀出來，再交給 AI 整理。速度比雲端慢（一張收據約 20 秒～1 分鐘），準確度仍比 Gemini、Claude 差，適合當備案。${lowRam ? '<br>⚠️ 這支手機記憶體不到 8 GB，可能跑不動。' : ''}</small></div>
+  return `<div class="setR col"><div class="t"><b>📱 Gemma 4（Google 開源模型，約 2.6 GB，不用訓練）</b><small>下載一次即可離線辨識；較慢、較不準，適合備用。${lowRam ? '<br>⚠️ 這支手機記憶體不到 8 GB，可能跑不動。' : ''}</small></div>
       ${I.have ? `<div class="llmSt ok">✅ 已下載（${gb(I.size)}）${I.loaded ? '・已載入' : ''}</div>`
         : run ? `<div class="llmSt"><div class="llmBar"><i style="width:${pct}%"></i></div><span>${I.dlSt === 'paused' ? '⏸ 暫停（等待網路）' : '下載中'} ${pct}%・${gb(I.got || 0)} / ${I.total > 0 ? gb(I.total) : '約 2.6 GB'}</span></div>`
         : I.dlSt === 'fail' ? '<div class="llmSt bad">❌ 下載失敗，請再試一次</div>' : '<div class="llmSt">還沒有下載</div>'}
@@ -42,7 +42,7 @@ function llmRefresh() { const box = $('#llmBox'); if (!box) { clearInterval(llmT
 async function llmClick(a) {
   if (a === 'llmRef') { llmRefresh(); return; }
   if (a === 'llmGet') { const I = LLM.info(); if (I.free && I.free < 3.2e9) { await alertBox(`手機剩餘空間 ${gb(I.free)}，不夠放模型（需要約 3 GB），請先清出空間。`); return; }
-    if (!await ask('下載離線 AI 模型（約 2.6 GB）？\n建議連 Wi-Fi。下載會在背景進行，通知列看得到進度，可以先做別的事。', '下載')) return;
+    if (!await ask('下載離線 AI 模型（約 2.6 GB）？\n建議連 Wi-Fi；背景下載，通知列看進度。', '下載')) return;
     const r = NB.llmDownload(LLM_URL); if (r !== 'ok') { toast('❌ 無法開始下載：' + r, 5000); return; } toast('⬇️ 開始下載，通知列可以看進度'); llmRefresh(); return; }
   if (a === 'llmCancel') { if (!await ask('取消下載？已下載的部分會刪除。', '取消下載', true)) return; NB.llmCancel(); llmRefresh(); return; }
   if (a === 'llmDel') { if (!await ask('刪除離線 AI 模型？（可以再下載，約 2.6 GB）', '刪除', true)) return; NB.llmDelete(); if (S.rcEng === 'local') { S.rcEng = ''; saveS(); } llmRefresh(); toast('已刪除'); return; }

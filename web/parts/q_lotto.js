@@ -56,7 +56,7 @@ function lotPage() {
       <div class="ltList">${ks.map(k => { const D = lotDB()[k], I = lotInvs(k), drawn = lotDraw(k) <= now, W = D ? I.map(v => lotPrize(v.no, D)).filter(Boolean) : [], amt = W.reduce((a, w) => a + w.amt, 0);
         const st = !drawn ? `<span class="woPill">⏳ ${lotDraw(k).getMonth() + 1}/25 開獎</span>` : !D ? '<span class="woPill due">未下載號碼</span>' : W.length ? `<span class="woPill ltW">🎉 中 ${W.length} 張</span>` : '<span class="woPill end">沒有中獎</span>';
         return `<button class="ltP card ${W.length ? 'win' : ''}" data-k="${k}"><div class="woRT"><b>${lotLabel(k)}</b><small>${drawn ? lotMD(lotDraw(k)) + ' 開獎' : '還沒開獎'}・${I.length} 張發票</small></div><div class="ltPR">${st}${W.length ? `<b>${money(amt)}</b>` : ''}</div><i>›</i></button>`; }).join('')}</div>
-      <div class="small muted rmNote">中獎號碼來自財政部稅務入口網。雲端發票專屬獎由財政部直接對獎、通知載具，這裡不包含。</div>`;
+      <div class="small muted rmNote">號碼來自財政部；雲端發票專屬獎不含。</div>`;
     const qi = $('#ltQi', sh.body); qi.oninput = () => { quick = qi.value.replace(/\D/g, ''); const pos = qi.selectionStart; draw(); const q2 = $('#ltQi', sh.body); q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }; };
   draw();
   const upd = async quiet => { const ks = lotKeys().filter(k => lotDraw(k) <= new Date() && (!lotDB()[k] || !quiet)).slice(0, quiet ? 3 : 6); if (!ks.length) return; if (!quiet) busy('下載開獎號碼…'); let ok = 0, er = '';
