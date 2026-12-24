@@ -99,7 +99,7 @@ function renderMeal() { fixAllOptSize();
 function updMealSub() { const sel = ymdDate(Meal.sel), ms = DB.days[Meal.sel] || [], ls = dayLists(Meal.sel), left = ls.reduce((t, l) => t + (l.items || []).length, 0);
   $('#mealSub').textContent = `${sel.getMonth() + 1}月${sel.getDate()}日（${MWD[sel.getDay()]}）${ms.length ? ' · ' + ms.length + ' 餐' : ''}${ls.length ? ` · 🛒 ${left ? '待買 ' + left : '已買齊'}` : ''}`; }
 function mealCard(m) {
-  const T = mType(m.type), P = FP().find(x => x.id === m.place), groups = ownIds(m), shs = shareSets(m), per = perOf(m), sha = shareOf(m), any = (m.items || []).length;
+  const T = mType(m.type), P = FP().find(x => x.id === m.place), groups = ownIds(m), shs = shareSets(m), per = perOf(m), sha = shareOf(m), any = (m.items || []).length, W = webOf(m), waiting = !any && W && webOpen(W);
   const tbl = xs => `<table class="mlT"><tr><th class="n">品項</th><th>單價</th><th>數量</th><th>小計</th></tr>${xs.map(x => `<tr data-i="${x.id}"><td class="n" data-a="editItem">${esc(x.n)}${xTags(x)}</td><td class="r">${money(x.p)}</td><td class="qc"><span class="q"><button data-a="qm">−</button><b>${x.q}</b><button data-a="qp">＋</button></span></td><td class="r b">${money(xAmt(x))}</td></tr>`).join('')}</table>`;
   return `<div class="meal card" data-m="${m.id}">
     <div class="mlH"><div class="grow"><b>${esc(T.name)}</b><div class="mlS" data-a="store">${m.place || m.pname ? '🏪 ' + esc(P ? P.name : m.pname || '') : '<span class="muted">未選店家</span>'}</div>${m.at ? `<div class="mlW" data-a="mWhen">🕒 ${esc(whenTxt(m.at))} 點餐</div>` : ''}</div>${m.place || m.pname ? `<button class="ic mlTel ${mealPhone(m) ? '' : 'none'}" data-a="tel" aria-label="打電話">📞</button>` : ''}<button class="btn sm pri" data-a="order">＋ 點餐</button><button class="ic" data-a="mMore" aria-label="更多">⋯</button></div>
@@ -107,7 +107,7 @@ function mealCard(m) {
       return `<div class="mlP"><div class="mlPH"><span>${esc(u.icon)}</span><b class="grow">${esc(u.name)}</b><span class="mlPT">${money(per[id])}${sha[id] ? `<small>含一起吃 ${money(sha[id])}</small>` : ''}</span></div>${tbl(xs)}</div>`; }).join('')
       + shs.map(g => { const st = g.xs.reduce((a, x) => a + xAmt(x), 0);
         return `<div class="mlP share"><div class="mlPH"><span>👥</span><b class="grow">一起吃・${esc(shareNames(g.ids))}</b><button class="mlPT mlShB" data-a="shSplit" data-k="${g.key}">${money(st)}<small>${shCustom(m, g.ids) ? '自訂 ✎' : '每人 ' + money(st / g.ids.length) + ' ✎'}</small></button></div>${tbl(g.xs)}${shCustom(m, g.ids) ? `<div class="mlShN">${esc(shSplitTxt(m, g.ids, st))}</div>` : ''}${g.ids.filter(id => !groups.includes(id)).length ? `<div class="mlShN">${g.ids.filter(id => !groups.includes(id)).map(id => `${esc(mWho(id).name)} 這餐 ${money(per[id])}`).join('・')}</div>` : ''}</div>`; }).join('')
-      : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
+      : waiting ? `<div class="mlNone mlWait" data-a="webP">📡 線上點餐中，按這裡看大家送出了沒</div>` : `<div class="mlNone">還沒有點餐，按「＋ 點餐」選誰要吃什麼</div>`}
     ${any ? `${mealAdj(m) ? mealAdjHtml(m) : ''}<div class="mlF"><span class="grow">${esc(T.name)}${mealAdj(m) ? '應付' : '合計'} · ${m.items.reduce((s, x) => s + (x.q || 0), 0)} 份</span><b>${money(mealNet(m))}</b></div><div class="mlBtns"><button class="mlAccB sub" data-a="mDisc">🏷️ 折扣・費用</button><button class="mlAccB ${mealAccRec(m) ? 'done' : ''}" data-a="mAcc">${mealAccRec(m) ? (mealAccRec(m).pool ? '✓ 已記合資' : '✓ 已記帳') : '📒 記成一筆帳'}</button></div>` : ''}</div>`;
 }
 const curMeal = id => (DB.days[Meal.sel] || []).find(m => m.id === id);
@@ -134,6 +134,7 @@ function initMeal() {
     else if (!m) return;
     else if (a === 'order') openOrder(m);
     else if (a === 'mWhen') mealWhenEdit(m);
+    else if (a === 'webP') { const r = webOf(m); if (r) { buzz(12); webOrderPanel(r); } }
     else if (a === 'store') { const st = await pickStore(m.place); if (st === undefined) return; m.place = st ? st.id || '' : ''; m.pname = st ? st.name : ''; mealChanged(); }
     else if (a === 'mMore') mealMore(m);
     else if (a === 'mAcc') mealToAcc(m, Meal.sel);
@@ -493,7 +494,7 @@ function openOrder(m, opt = {}) {
   let who = m.lastWho && keyIds(m.lastWho).every(id => DB.mcfg.people.some(u => u.id === id)) ? m.lastWho : (DB.mcfg.people[0] || {}).id, q = '', cat = '', rg = P ? P.rgSel : '';
   const sh = sheet({title: `${T.icon} ${T.name}${P || m.pname ? ' · ' + (P ? P.name : m.pname) : ''}`, full: true, foot: '<div class="grow ordTot" id="oTot"></div><button class="btn pri" data-a="done" style="flex:0 0 auto">完成</button>', onClose() {
     /* 新增後沒點任何東西就返回：不要留下空的一餐 */
-    if (opt.dropEmpty && !(m.items || []).length && !(m.imgs || []).length) { Object.keys(DB.days).forEach(k => { const i = (DB.days[k] || []).indexOf(m); if (i >= 0) DB.days[k].splice(i, 1); if (DB.days[k] && !DB.days[k].length) delete DB.days[k]; }); mealChanged(); }
+    const W = webOf(m); if (opt.dropEmpty && !(m.items || []).length && !(m.imgs || []).length && !(W && webOpen(W))) { Object.keys(DB.days).forEach(k => { const i = (DB.days[k] || []).indexOf(m); if (i >= 0) DB.days[k].splice(i, 1); if (DB.days[k] && !DB.days[k].length) delete DB.days[k]; }); mealChanged(); }
     renderMeal(); }});
   if (P && P.menuSrc && P.menuSrc.kind === 'chain' && Date.now() - (P.chainChk || 0) > 7 * 864e5) setTimeout(() => chainCheck(P, true), 1500);
   let LIST = [];

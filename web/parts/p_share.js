@@ -132,10 +132,13 @@ function webList() { DB.mcfg.webs = DB.mcfg.webs || []; if (!webMig) { webMig = 
     Object.keys(DB.days).forEach(d => (DB.days[d] || []).forEach(m => { if (m.web && m.web.t) { const P = FP().find(x => x.id === m.place); const r = Object.assign({id: 'w' + uid(), date: d, mid: m.id, place: m.place || '', pname: P ? P.name : m.pname || '', type: m.type}, m.web); DB.mcfg.webs.unshift(r); m.webId = r.id; delete m.web; ch = 1; } }));
     /* 舊版把「建立時間」和「點餐時間」都存在 at，建立時間把點餐時間蓋掉了 → 建立時間改放 made */
     DB.mcfg.webs.forEach(r => { if (r.made == null) { r.made = r.at || Date.now(); if (r.at && Math.abs(r.at - r.made) < 1) r.at = 0; ch = 1; } });
+    if (!DB.mcfg.webAtFix) { DB.mcfg.webAtFix = 1; ch = 1; DB.mcfg.webs.forEach(r => { const m = r.imp && webMeal(r); if (m) webTime(r, m); }); }
     if (ch) { saveDays(); saveMcfg(); } }
   return DB.mcfg.webs; }
 const webOf = m => m && m.webId ? webList().find(r => r.id === m.webId) || null : null;
 const webMeal = r => (DB.days[r.date] || []).find(m => m.id === r.mid) || null;
+/* 把線上點餐設定的點餐時間帶到那一餐（只在那一餐還沒有時間、而且是同一天時） */
+const webTime = (r, m) => { if (!r.at || m.at || ymd(new Date(r.at)) !== r.date) return false; m.at = r.at; m.t = hm2(new Date(r.at)); return true; };
 const webSt = r => r.end ? 'end' : Date.now() < r.dl ? 'live' : 'due';
 const webOpen = r => !r.end && (Date.now() < r.dl || !r.imp);   /* 進行中：還沒截止，或截止了還沒匯入 */
 const webTot = o => o.items.reduce((a, x) => a + (+x.p || 0) * (+x.q || 1), 0);
@@ -227,17 +230,18 @@ function webOrderPanel(r, onDone) { let es = null, live = false, err = '';
   sh.body.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a, link = webLink(r);
     if (a === 'share') shShareTxt(`📡 ${mType(r.type).name}線上點餐${r.at ? `（${whenTxt(r.at)} 點餐）` : ''}（${rmWhen(new Date(r.dl))} 截止）\n選自己的名字點餐、送出就好，之後還能用同一個連結修改：\n${link}`, link);
     else if (a === 'at') { const v = await whenPick(r.at || null); if (!v) return; const nat = v === 'now' ? 0 : v.getTime(); if (nat && nat < r.dl && !r.end) { if (!await ask('點餐時間比截止時間還早，大家可能來不及送出。\n還是要改嗎？', '改')) return; }
-      busy('更新點餐時間…'); try { await shPublish(r.t, 'upd', {at: nat}, shB64u.dec(r.k)); r.at = nat; const mm = webMeal(r); if (mm) { mealSetAt(mm, nat ? new Date(nat) : 'now'); r.date = mealDateOf(mm) || r.date; renderMeal(); } saveMcfg(); busy(false); toast('🕒 點餐時間：' + (nat ? whenTxt(nat) : '現在')); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } }
+      busy('更新點餐時間…'); try { await shPublish(r.t, 'upd', {at: nat}, shB64u.dec(r.k)); r.at = nat; const mm = webMeal(r); if (mm) { mealSetAt(mm, nat ? new Date(nat) : 'now'); r.date = mealDateOf(mm) || r.date; renderMeal(); } else if (nat) r.date = ymd(new Date(nat)); saveMcfg(); busy(false); toast('🕒 點餐時間：' + (nat ? whenTxt(nat) : '現在')); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } }
     else if (a === 'copy') { copyText(link); toast('已複製連結'); } else if (a === 'pull') pull();
     else if (a === 'dl') { const d0 = new Date(Math.max(r.dl, Date.now() + 30 * 6e4)), v = await timePick(`${String(d0.getHours()).padStart(2, '0')}:${String(d0.getMinutes()).padStart(2, '0')}`); if (!v) return; const [H, M] = v.split(':'), nd = new Date(d0); nd.setHours(+H, +M, 0, 0); if (nd <= new Date()) nd.setDate(nd.getDate() + 1);
       busy('更新截止時間…'); try { await shPublish(r.t, 'upd', {dl: nd.getTime()}, shB64u.dec(r.k)); r.dl = nd.getTime(); saveMcfg(); busy(false); toast('✅ 截止時間改成 ' + rmWhen(nd)); draw(); } catch (er) { busy(false); toast('❌ ' + er.message); } } };
   sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(12); const a = b.dataset.a;
     if (a === 'end') { if (!await ask('結束這次線上點餐？\n連結會失效，已收到的仍保留。', '結束', true)) return; try { await shPublish(r.t, 'upd', {dl: Date.now() - 1, closed: 1}, shB64u.dec(r.k)); } catch (er) {} r.end = Date.now(); saveMcfg(); sh.close(); toast('已結束，紀錄移到「過往紀錄」'); return; }
-    if (a === 'del') { if (!await ask('刪除這筆線上點餐紀錄？\n（已經匯入這一餐的品項不會被刪掉）', '刪除', true)) return; DB.mcfg.webs = webList().filter(x => x !== r); const m = webMeal(r); if (m && m.webId === r.id) { delete m.webId; saveDays(); } saveMcfg(); sh.close(); return; }
+    if (a === 'del') { if (!await ask('刪除這筆線上點餐紀錄？\n（已經匯入這一餐的品項不會被刪掉）', '刪除', true)) return; DB.mcfg.webs = webList().filter(x => x !== r); const m = webMeal(r); if (m && m.webId === r.id) { delete m.webId; if (!(m.items || []).length && !(m.imgs || []).length) { const L = DB.days[r.date]; L.splice(L.indexOf(m), 1); if (!L.length) delete DB.days[r.date]; } saveDays(); } saveMcfg(); sh.close(); return; }
     const ids = Object.keys(r.orders).filter(id => r.ppl.includes(id)); if (!ids.length) { toast('還沒有人送出'); return; }
     let m = webMeal(r);
     if (!await ask(`把 ${ids.map(id => mWho(id).name).join('、')} 點的餐匯入${m ? '這一餐' : ` ${webDay(r)} 的${mType(r.type).name}（原本那一餐已經刪掉，會重新建立）`}？\n（這幾個人原本在這一餐點的會被換成線上送出的內容）`, '匯入')) return;
-    if (!m) { m = {id: 'm' + uid(), type: r.type, place: r.place || '', pname: r.pname || '', items: [], webId: r.id}; (DB.days[r.date] = DB.days[r.date] || []).push(m); r.mid = m.id; }
+    if (!m) { m = {id: 'm' + uid(), type: r.type, place: r.place || '', pname: r.pname || '', items: [], webId: r.id}; if (r.at) r.date = ymd(new Date(r.at)); (DB.days[r.date] = DB.days[r.date] || []).push(m); r.mid = m.id; }
+    webTime(r, m);
     ids.forEach(id => { m.items = m.items.filter(x => x.who !== id); r.orders[id].items.forEach(x => { const it = {id: 'i' + uid(), n: x.n, s: x.s || '', p: +x.p || 0, q: Math.max(1, +x.q || 1), who: id}; if (x.o) it.o = x.o; fixOptSize(it); m.items.push(it); }); });
     r.imp = Date.now(); saveDays(); saveMcfg(); toast(`✅ 已匯入 ${ids.length} 個人的餐點`); draw(); }; }
 
