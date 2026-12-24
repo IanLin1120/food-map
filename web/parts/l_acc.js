@@ -910,11 +910,21 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
     const loadImgs = () => $$('img[data-img]', sh.body).forEach(async im => { im.src = await imgURL(im.dataset.img); });
     /* ---- 合資消費畫面 ---- */
     const poolBanks = () => DB.acc.accts.filter(x => x.kind === 'cash' || x.kind === 'bank' || x.kind === 'stored');
+    /* 其他人只剩一個沒填金額時，自動把剩下的帶給他；autoMem 裡的是自動帶的（別處一改就重算）。skip = 正在打字的那格，不幫他填 */
+    const autoMem = new Set(); let poolTouched = false;   /* 打開舊紀錄時不自動改，動過金額或人才帶入 */
+    const poolFill = skip => { if (!isPool(r)) return; const M = r.pool.mem || [], T = r2(+r.pool.total || 0), A = calc();
+      M.forEach(m => { if (autoMem.has(m.p)) m.amt = ''; }); autoMem.clear();
+      const empty = M.filter(m => m.amt === '' || m.amt == null), rest = r2(T - A - M.reduce((s, m) => s + (+m.amt || 0), 0));
+      if (T > 0 && A > 0 && empty.length === 1 && empty[0].p !== skip && rest > 0.005) { empty[0].amt = rest; autoMem.add(empty[0].p); }
+      $$('[data-pamt]', sh.body).forEach(i => { const m = M.find(x => x.p === i.dataset.pamt); if (!m) return; if (i.dataset.pamt !== skip) i.value = +m.amt ? m.amt : ''; i.classList.toggle('auto', autoMem.has(m.p)); }); };
     const poolInfo = () => { if (!isPool(r)) return; const A = calc(), T = +r.pool.total > 0 ? r2(+r.pool.total) : 0, mem = r.pool.mem || [], ms = r2(mem.reduce((s, m) => s + (+m.amt || 0), 0)), rest = r2(T - A);
       const i1 = $('#acPinfo', sh.body); if (i1) i1.innerHTML = !T ? '' : rest < -0.005 ? `<div class="blWarn">⚠️ 你出的比總金額多 ${money(-rest)}</div>` : `<div class="poolSum"><span>其他人出 <b>${money(rest)}</b></span><span>你出 <b>${T ? Math.round(A / T * 100) : 0}%</b></span></div>`;
-      const i2 = $('#acMinfo', sh.body); if (i2) { const left = r2(rest - ms); i2.innerHTML = !mem.length || !ms ? '' : !T ? `<small class="muted">已填金額合計 ${money(ms)}</small>` : Math.abs(left) < 0.01 ? '<small class="good">✓ 其他人出的金額都分好了</small>' : left > 0 ? `<small class="muted">還有 ${money(left)} 沒有分配（不影響記帳）</small>` : `<small class="bad">⚠️ 其他人的金額加起來多了 ${money(-left)}</small>`; }
+      const i2 = $('#acMinfo', sh.body); if (i2) { const left = r2(rest - ms); const au = mem.find(m => autoMem.has(m.p));
+        i2.innerHTML = au ? `<small class="good">✓ 剩下的 ${money(au.amt)} 自動帶給 ${esc(aWho(au.p).name)}</small>` : !mem.length || !ms ? '' : !T ? `<small class="muted">已填金額合計 ${money(ms)}</small>` : Math.abs(left) < 0.01 ? '<small class="good">✓ 其他人出的金額都分好了</small>' : left > 0 ? `<small class="muted">還有 ${money(left)} 沒有分配（不影響記帳）</small>` : `<small class="bad">⚠️ 其他人的金額加起來多了 ${money(-left)}</small>`; }
       const i3 = $('#acAdvT', sh.body); if (i3) i3.textContent = T && rest > 0.005 ? `大家的 ${money(rest)} 收進哪個帳戶` : '大家給的錢收進哪個帳戶';
-      const i4 = $('[data-a="poolEven"]', sh.body); if (i4) { i4.hidden = !(T && rest > 0.005 && mem.length); i4.textContent = `平均分其他人的 ${money(Math.max(0, rest))}`; } };
+      const i4 = $('[data-a="poolEven"]', sh.body); if (i4) { i4.hidden = !(T && A > 0 && rest > 0.005 && mem.length); i4.textContent = `扣掉我的，剩 ${money(Math.max(0, rest))} 平均分`; } };
+    /* 點餐名單裡、記帳名單還沒有的人，也要能點選 */
+    const poolExtra = () => [...new Set((r.items || []).flatMap(x => x.ppl || []).concat((r.pool.mem || []).map(m => m.p)).map(accPid))].filter(id => id && id !== me && id !== '_' && !accPeople().some(u => u.id === id)).map(id => Object.assign({}, aWho(id), {id}));
     const drawPool = () => { const A = calc(), P = r.pool, mine = P.mode === 'me', T = +P.total > 0 ? r2(+P.total) : 0, mem = P.mem || (P.mem = []), top = sh.body.scrollTop;
       sh.body.innerHTML = `<div class="poolSeg"><button data-pm="other" class="${mine ? '' : 'on'}"><b>🧾 別人結帳</b><small>我只拿出我的部分</small></button><button data-pm="me" class="${mine ? 'on' : ''}"><b>🙋 我去結帳</b><small>我先付整筆，再收錢</small></button></div>
         ${amtBox(A, '我出 NT$')}
@@ -926,7 +936,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         <div class="lbl">${mine ? '用哪個帳戶結帳' : '我的錢從哪個帳戶出'}</div>${acctPickerHtml(r.acct, 'acct', r.fund)}
         ${mine ? `<div class="lbl" id="acAdvT"></div><div class="acAccts">${poolBanks().map(x => `<button data-into="${x.id}" class="${x.id === P.into ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('') || '<span class="small muted">先到「資產」新增現金或銀行帳戶</span>'}</div>` : ''}
         <div class="acSplit poolMem card"><div class="acSH"><b>👥 一起合資的人</b><small>選填，不算欠款</small></div>
-          <div class="whoRow pplGrid">${accPeople().filter(x => x.id !== me).map(u => `<button data-pmem="${u.id}" class="${mem.some(m => m.p === u.id) ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}<button data-a="pplMng" class="mng">新增・編輯</button></div>
+          <div class="whoRow pplGrid">${accPeople().filter(x => x.id !== me).concat(poolExtra()).map(u => `<button data-pmem="${u.id}" class="${mem.some(m => m.p === u.id) ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}<button data-a="pplMng" class="mng">新增・編輯</button></div>
           ${mem.length ? `<div class="acShares">${mem.map(m => `<div class="acShR"><span>${esc(aWho(m.p).icon)} ${esc(aWho(m.p).name)}</span><input data-pamt="${m.p}" value="${+m.amt ? m.amt : ''}" inputmode="decimal" placeholder="金額（選填）"></div>`).join('')}</div><div id="acMinfo"></div><button class="btn sm block" data-a="poolEven" hidden></button>` : ''}
           <small class="muted poolTip">還沒拿到對方的錢？請改用「記一筆」的分帳。</small></div>
         ${noteSec()}
@@ -934,7 +944,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
         ${imgSec()}
         ${itemSec()}
         <button class="btn block poolOff" data-a="poolOff">↩ 改回一般支出</button>`;
-      sh.body.scrollTop = top; poolInfo(); loadImgs(); };
+      if (poolTouched || autoMem.size) poolFill(); sh.body.scrollTop = top; poolInfo(); loadImgs(); };
     const shares = () => { const A = calc(); if (!who.length) return []; if (mode === 'custom') return who.map(p => ({p, amt: r2(+custom[p] || 0)}));
       const base = Math.floor(A / who.length * 100) / 100; let rest = r2(A - base * who.length); return who.map(p => { let v = base; if (rest > 0.001) { v = r2(v + 0.01); rest = r2(rest - 0.01); } return {p, amt: v}; }); };
     const draw = () => { if (isPool(r)) return drawPool(); const A = calc(), sp = shares(), sumSp = r2(sp.reduce((s, x) => s + x.amt, 0)), payer = r.payer || me, top = sh.body.scrollTop, tr = r.type === 'tr';
@@ -975,7 +985,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
     if (isNew && !TPL && r.payee) setTimeout(prAuto, 350);
     const keep = () => { const n = $('#acNote', sh.body), f = $('#acFee', sh.body), tn2 = $('#acTn', sh.body); if (n) r.note = noteNorm(n.value.replace(/\s+$/, '')); if (f) r.fee = r2(numP(f.value)); if (tn2) r.name = tn2.value.trim(); try { carSecKeep(r, sh.body); } catch (e) {}
       if (r.pool) { const pt = $('#acPt', sh.body); if (pt) r.pool.total = pt.value.trim() === '' ? 0 : r2(numP(pt.value)); $$('[data-pamt]', sh.body).forEach(i => { const m = (r.pool.mem || []).find(x => x.p === i.dataset.pamt); if (m) m.amt = i.value.trim() === '' ? '' : r2(numP(i.value)); }); } };
-    sh.body.addEventListener('input', e => { const c = e.target.dataset.cu; if (c) custom[c] = e.target.value.replace(/[^\d.]/g, ''); if (r.pool && (e.target.id === 'acPt' || e.target.dataset.pamt)) { keep(); poolInfo(); } });
+    sh.body.addEventListener('input', e => { const c = e.target.dataset.cu; if (c) custom[c] = e.target.value.replace(/[^\d.]/g, ''); if (r.pool && (e.target.id === 'acPt' || e.target.dataset.pamt)) { const who0 = e.target.dataset.pamt; if (who0) autoMem.delete(who0); poolTouched = true; keep(); poolFill(who0); poolInfo(); } });
     sh.body.addEventListener('change', e => { if (e.target.dataset.cu) { keep(); draw(); } });
     sh.body.addEventListener('click', async e => { const im = e.target.closest('img[data-img]'); if (im) { Viewer.open(r.imgs.map((id, i) => ({id, label: `圖片 ${i + 1}/${r.imgs.length}`})), +im.dataset.i, r.payee || '記帳圖片'); return; }
       const t = e.target.closest('button'); if (!t) return; buzz(8); keep(); const d = t.dataset;
@@ -983,7 +993,7 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.k) { const k = d.k, op = {'+': '+', '−': '-', '×': '×', '÷': '÷'}[k];
         if (k === 'AC') expr = ''; else if (k === '⌫') expr = expr.slice(0, -1); else if (k === '=') { const v = calc(); expr = v ? String(v) : ''; }
         else if (op) { if (expr && /[+\-×÷]$/.test(expr)) expr = expr.slice(0, -1) + op; else if (expr) expr += op; else if (op === '-') expr = ''; }
-        else if (k === '.') { if (!/\./.test(expr.split(/[+\-×÷]/).pop() || '')) expr += (expr && !/[+\-×÷]$/.test(expr) ? '' : '0') + '.'; } else if (expr.replace(/[^\d]/g, '').length < 12) expr = (expr === '0' ? '' : expr) + k; draw(); return; }
+        else if (k === '.') { if (!/\./.test(expr.split(/[+\-×÷]/).pop() || '')) expr += (expr && !/[+\-×÷]$/.test(expr) ? '' : '0') + '.'; } else if (expr.replace(/[^\d]/g, '').length < 12) expr = (expr === '0' ? '' : expr) + k; if (r.pool) poolTouched = true; draw(); return; }
       if (d.via) { r.via = r.via === d.via ? '' : d.via; draw(); return; }
       if (d.sacct) { const [k, id] = d.sacct.split(':'); r[k] = id; draw(); return; }
       if (d.pp) { const db = DB.acc.recs.find(x => x.id === r.id); if (!db) return; await partPay(r.id, d.pp); if (db.part) r.part = JSON.parse(JSON.stringify(db.part)); else delete r.part; draw(); return; }
@@ -1008,9 +1018,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.mode) { mode = d.mode; if (mode === 'custom') shares().forEach(s => { if (custom[s.p] == null || custom[s.p] === '') custom[s.p] = s.amt; }); draw(); return; }
       if (d.pm) { r.pool.mode = d.pm; if (d.pm === 'me' && !accAcct(r.pool.into)) r.pool.into = (poolBanks().find(x => x.kind === 'cash') || poolBanks()[0] || {}).id || ''; draw(); return; }
       if (d.into) { r.pool.into = d.into; draw(); return; }
-      if (d.pmem) { const M = r.pool.mem || (r.pool.mem = []), i = M.findIndex(x => x.p === d.pmem); if (i >= 0) M.splice(i, 1); else M.push({p: d.pmem, amt: ''}); const O = sortIds(M.map(x => x.p)); M.sort((x, y) => O.indexOf(x.p) - O.indexOf(y.p)); draw(); return; }
+      if (d.pmem) { const M = r.pool.mem || (r.pool.mem = []), i = M.findIndex(x => x.p === d.pmem); if (i >= 0) M.splice(i, 1); else M.push({p: d.pmem, amt: ''}); const O = sortIds(M.map(x => x.p)); M.sort((x, y) => O.indexOf(x.p) - O.indexOf(y.p)); autoMem.delete(d.pmem); poolTouched = true; draw(); return; }
       const a = d.a;
-      if (a === 'poolEven') { const M = r.pool.mem || [], rest = r2((+r.pool.total || 0) - calc()); if (!M.length || !(rest > 0)) return; const unit = Number.isInteger(rest) ? 1 : 0.01, n = Math.round(rest / unit), base = Math.floor(n / M.length); M.forEach((m, i) => { m.amt = r2((base + (i < n - base * M.length ? 1 : 0)) * unit); }); draw(); return; }
+      if (a === 'poolEven') { const M = r.pool.mem || [], rest = r2((+r.pool.total || 0) - calc()); if (!M.length || !(rest > 0)) return; const unit = Number.isInteger(rest) ? 1 : 0.01, n = Math.round(rest / unit), base = Math.floor(n / M.length); M.forEach((m, i) => { m.amt = r2((base + (i < n - base * M.length ? 1 : 0)) * unit); }); autoMem.clear(); draw(); return; }
       if (a === 'poolOn') { if (Object.keys(r.settled || {}).length || Object.keys(r.part || {}).some(p => partSum(r, p))) { await alertBox('這筆已經有還款或結清紀錄，不能改成合資消費'); return; }
         const sp0 = shares(), py0 = r.payer || me, A0 = calc(), others = sp0.filter(x => x.p !== me);
         if (others.length && !await ask('改成合資會拿掉分帳欠款，只記我出的部分，確定嗎？', '改成合資')) return;

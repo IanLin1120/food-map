@@ -1642,6 +1642,7 @@ table.ckT td.s{text-align:center}table.ckT th.s{text-align:center}
 .accHd .pgTools.one{display:grid;grid-template-columns:1fr}.accHd .pgTools.one .btn{justify-content:center}
 .accHd .pgTools.four .btn{font-size:.84rem;white-space:nowrap;padding-left:.2rem;padding-right:.2rem;justify-content:center}
 .optCards{display:flex;flex-direction:column;gap:.6rem}
+.mlKind{margin:-.1rem 0 .7rem;line-height:1.5;text-align:center}.mlKind b{color:var(--text)}
 .optCard{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.85rem .9rem;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
 .optCard:active{transform:scale(.98)}.optCard .ocI{font-size:1.7rem;flex:none;width:2.6rem;text-align:center}.optCard .ocT{flex:1;min-width:0}.optCard b{display:block;font-size:1.02rem}.optCard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.45;margin-top:.15rem}
 /* 地點地圖：高一點、六顆按鈕左右對稱、可以滿版 */
@@ -2202,6 +2203,7 @@ body.amFullOn #accMList{display:none}
 .poolSum span{display:block;text-align:center;padding:.45rem .3rem;border-radius:6px;background:var(--surface-3);border:1px solid var(--border-soft);font-size:.84rem;color:var(--text-2)}
 .poolSum b{font-weight:800;color:var(--text)}
 .poolMem .acShR input{width:8.5rem}
+.poolMem .acShR input.auto{background:var(--surface-3);font-weight:800}
 .poolMem .btn[data-a="poolEven"]{width:100%;margin-top:.5rem}
 .poolMem .btn[data-a="poolEven"][hidden]{display:none}
 .poolMem #acMinfo small{display:block;margin-top:.4rem;text-align:center}
