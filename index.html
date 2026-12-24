@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.5.0'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.5.1'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -4722,7 +4722,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.5.0';
+const APP_VERSION = '4.5.1';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9148,7 +9148,7 @@ const GUIDE = {
     {t: '⑮ 借款', h: () => GS('ln_a') + gCap('記一筆最上面選 <b>借款</b>（在遺失左邊）', '<b>💸 借給別人</b>：選借給誰、錢從哪個帳戶借出去', '<b>🙏 跟別人借</b>：選跟誰借、借來的錢放進哪個帳戶', '借款不算支出、收入，只會讓帳戶的錢增減')},
     {t: '⑯ 借款一起還', h: () => GS('ln_b') + gCap('借款會列在記帳列表，下面寫誰欠誰、還欠多少', '一樣列在 <b>🤝 對帳</b>的未結清，可以和分帳的欠款<b>一起結清</b>', '分次還可以按 <b>💵 部分還款</b>', '結清後到「對帳還款歷史」看得到')},
     {t: '⑰ 改或刪除還過錢的帳', h: () => `<div class="gScene">帳已經<b>結清</b>或<b>先還過一部分</b>，才發現要改</div>` + gCap('<b>金額改大</b>：會問差額要不要記成<b>未結清</b>', '<b>金額改小</b>：提醒你多的錢自行退還，結清紀錄不動', '改到<b>欠款方向相反</b>，或比先還的少：不給存，先到對帳紀錄改回未結清或刪掉部分還款', '<b>刪除結清的還款</b>：那次的帳全部改回未結清', '<b>刪除帳單</b>：還過的金額會一起從還款扣掉', '<b>結清的還款金額</b>不能直接改') + gNote('目的是讓帳戶餘額和欠款永遠對得起來')},
-    {t: '⑱ 小提醒', h: () => `<div class="gFaq"><div><b>合併同一個人</b><span>兩個名字的紀錄有還款方向相反時，會先擋下來並列出是哪幾筆。</span></div><div><b>改行動支付的扣款帳戶</b><span>只影響之後的帳；以前的紀錄照原本的帳戶。已有紀錄的帳戶不能改成（或改掉）行動支付。</span></div><div><b>備註的括號</b><span>備註裡的括號都會用英文字型 ( )，看起來比較緊湊；油品也會寫成 92、95、98。</span></div><div><b>代還款要按「儲存」嗎？</b><span>要。代還款和還原都是在編輯畫面裡改，按「儲存」才會生效。</span></div><div><b>部分還款要按「儲存」嗎？</b><span>不用。按「記下這次還款」就馬上記好，也會自動記一筆轉帳，帳戶餘額跟著變。</span></div><div><b>還款記錯了？</b><span>在部分還款畫面的還款紀錄按「刪除」，那筆轉帳會一起刪掉。</span></div><div><b>改了分帳的人或金額？</b><span>如果代還款裡的人已經不在分帳名單，儲存時那筆代還款會自動拿掉。</span></div></div>`}]},
+    {t: '⑱ 小提醒', h: () => `<div class="gFaq"><div><b>合併同一個人</b><span>兩個名字的紀錄分別結清過、或還款方向相反時，會先擋下來並列出是哪幾筆。</span></div><div><b>改行動支付的扣款帳戶</b><span>只影響之後的帳；以前的紀錄照原本的帳戶。已有紀錄的帳戶不能改成（或改掉）行動支付。</span></div><div><b>備註的括號</b><span>備註裡的括號都會用英文字型 ( )，看起來比較緊湊；油品也會寫成 92、95、98。</span></div><div><b>代還款要按「儲存」嗎？</b><span>要。代還款和還原都是在編輯畫面裡改，按「儲存」才會生效。</span></div><div><b>部分還款要按「儲存」嗎？</b><span>不用。按「記下這次還款」就馬上記好，也會自動記一筆轉帳，帳戶餘額跟著變。</span></div><div><b>還款記錯了？</b><span>在部分還款畫面的還款紀錄按「刪除」，那筆轉帳會一起刪掉。</span></div><div><b>改了分帳的人或金額？</b><span>如果代還款裡的人已經不在分帳名單，儲存時那筆代還款會自動拿掉。</span></div></div>`}]},
   car: {title: '🚗 車輛管理 說明', steps: [
     {t: '① 新增車輛', h: () => `<div class="gScene">🛵 小明有一台機車「小綿羊」(ABC-1234)，想記里程、油耗、保養和花費</div>` + GS('v_set') + gCap('設定 → <b>車輛</b> → <b>進入車輛 ›</b>', '第一次進來選 <b>新增機車</b> 或 <b>新增汽車</b>', '填名稱、車牌、<b>目前里程</b>，選圖示和常加的油', '可以新增好幾台，最上面切換')},
     {t: '② 儀表板・目前里程', h: () => GS('v_dash') + gCap('圓圈是<b>平均油耗</b>（公里/公升）', '右邊是<b>目前里程</b>，按 <b>✎</b> 更新', '<b>加油、保養前先更新里程</b>，記帳時會自動帶入', '保險、保養、驗車：點一下設定日期，會倒數還有幾天（快到期變橘色、過期變紅色）')},
@@ -10291,6 +10291,12 @@ function accHealth() { const I = [], has = id => !!accAcct(id), me = accMe();
     Object.keys(r.part || {}).forEach(p => { if (partSum(r, p) > Math.abs(accOwe0(r, p)) + 0.5) I.push({r, t, m: `${aWho(p).name} 的部分還款比原本欠的還多`}); });
     if (isPool(r)) { if (+r.pool.total > 0 && (+r.amt || 0) > +r.pool.total + 0.005) I.push({r, t, m: `合資：我出的 ${money(r.amt)} 比總金額 ${money(r.pool.total)} 還多`});
       if (poolAdv(r) && !has(r.pool.into)) I.push({r, t, m: `合資：大家給的 ${money(poolAdv(r))} 沒有選收進哪個帳戶`}); } });
+  /* 舊版留下的結清帳差：還款那筆不見了，或結清後金額被改過 */
+  (DB.acc.settles || []).forEach(st => { const L = st.recs.map(id => DB.acc.recs.find(x => x.id === id)).filter(Boolean); if (!L.length) return;
+    const tr = DB.acc.recs.find(x => x.settle === st.id), sum = r2(L.reduce((a, x) => a + stAmt(st, x), 0)), who = `${st.d.slice(5).replace('-', '/')} 和 ${aWho(st.p).name} 的結清`, add = m => I.push({r: tr || L[0], t: logRecTxt(tr || L[0]), m});
+    if (Math.abs(st.amt) >= .005 && !tr) add(`${who}：還款 ${money(Math.abs(st.amt))} 那筆不見了，帳戶沒算到。請到「📜 對帳紀錄」整批還原後重新結清`);
+    else if (Math.abs(sum - st.amt) > .5) add(`${who}：結清 ${money(Math.abs(st.amt))}，但紀錄現在是 ${money(Math.abs(sum))}（結清後改過金額）。請到「📜 對帳紀錄」整批還原後重新結清`);
+    else if (tr && Math.abs((+tr.amt || 0) - Math.abs(st.amt)) > .5) add(`${who}：結清 ${money(Math.abs(st.amt))}，還款那筆是 ${money(tr.amt)}`); });
   return I; }
 /* 看異動紀錄（可以只看某個帳戶）；刪掉的紀錄可以復原 */
 function accLogView(acctId) { const sh = sheet({title: acctId ? '📜 異動紀錄・' + (accAcct(acctId) || {}).n : '📜 異動紀錄', full: true}); let q = '';
@@ -10355,10 +10361,11 @@ function accLink(alias, main) { if (!alias || !main || alias === main) return []
   const bak = JSON.stringify(DB.acc), left = (r, p) => (r.settled || {})[p] ? 0 : accOwe(r, p), total = () => DB.acc.accts.reduce((t, a) => t + acctBal(a), 0);
   const want = new Map(DB.acc.recs.map(r => [r.id, r2(left(r, alias) + left(r, main))])), bal = total();
   accLinkDo(alias, main);
-  const bad = DB.acc.recs.filter(r => want.has(r.id) && (Math.abs(left(r, main) - want.get(r.id)) > .011 || partSum(r, main) > Math.abs(accOwe0(r, main)) + .011));
+  const lost = new Set(); DB.acc.settles.forEach(st => { if (st.p === main) st.recs.forEach(id => { const x = DB.acc.recs.find(y => y.id === id); if (x && (x.settled || {})[main] !== st.id) lost.add(id); }); });   /* 兩邊分別結清過同一筆 */
+  const bad = DB.acc.recs.filter(r => want.has(r.id) && (lost.has(r.id) || Math.abs(left(r, main) - want.get(r.id)) > .011 || partSum(r, main) > Math.abs(accOwe0(r, main)) + .011));
   if (!bad.length && Math.abs(total() - bal) <= .011) return [];
   const L = bad.map(logRecTxt); Object.keys(DB.acc).forEach(k => delete DB.acc[k]); Object.assign(DB.acc, JSON.parse(bak)); accSnap(); saveAcc(); return L.length ? L : ['帳戶餘額']; }
-const accLinkFail = L => alertBox(`這兩個名字有些紀錄的還款和欠款方向相反，合併後金額會對不起來：\n${L.slice(0, 4).join('\n')}${L.length > 4 ? `\n…共 ${L.length} 筆` : ''}\n\n請先刪掉那幾筆的部分還款，或到「📜 對帳紀錄」改回未結清，再合併。`);
+const accLinkFail = L => alertBox(`這兩個名字有些紀錄分別結清過、或還款方向相反，合併後金額會對不起來：\n${L.slice(0, 4).join('\n')}${L.length > 4 ? `\n…共 ${L.length} 筆` : ''}\n\n請先到「📜 對帳紀錄」把那幾筆改回未結清（或刪掉部分還款），再合併。`);
 function accLinkDo(alias, main) { const A = DB.acc, f = id => id === alias ? main : id, u = accSameName(alias);
   (A.sameN = A.sameN || {})[alias] = u ? u.name : alias; (A.sameI = A.sameI || {})[alias] = u ? u.icon : '👤'; accSame()[alias] = main; Object.keys(accSame()).forEach(k => { if (accSame()[k] === alias) accSame()[k] = main; });
   /* 先把舊結清「當時的金額」記下來，合併後才不會被重新算過 */
