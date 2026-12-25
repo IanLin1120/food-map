@@ -4,7 +4,7 @@
 <script>/* 線上更新開機程式：手機上若已下載比 APK 內建更新的介面版本，就改用新版（存在 IndexedDB）。
    新版連續兩次沒有正常開啟 → 自動退回 APK 內建版本。網址加上 #builtin 也會強制使用內建版本。 */
 (function () {
-  var B = '4.6.1'; if (!window.__OTA) window.APP_BUILTIN = B;
+  var B = '4.7.0'; if (!window.__OTA) window.APP_BUILTIN = B;
   if (window.__OTA || location.hash.indexOf('builtin') >= 0) return;
   var v = null; try { v = JSON.parse(localStorage.getItem('fm.ota') || 'null'); } catch (e) {}
   function gt(a, b) { a = String(a).split('.').map(Number); b = String(b).split('.').map(Number); for (var i = 0; i < Math.max(a.length, b.length); i++) { var p = a[i] || 0, q = b[i] || 0; if (p !== q) return p > q; } return false; }
@@ -568,6 +568,12 @@ table.piv td.dup{color:var(--danger);font-size:.8rem;line-height:1.25}
 .q b{min-width:1.4rem;text-align:center;font-variant-numeric:tabular-nums}
 .szT{display:inline-block;font-size:.7rem;font-weight:800;padding:0 .3rem;border-radius:4px;background:color-mix(in srgb,var(--accent) 15%,var(--surface));color:var(--accent-2);vertical-align:1px}
 .mlNone{padding:.8rem;font-size:.84rem;color:var(--muted);text-align:center}
+.plBtn{margin:0 0 .8rem}.plTwo,.plDue,.plQuick,.plFoot>div{display:grid;gap:.5rem}.plTwo{grid-template-columns:1fr 1fr}.plTwo input{width:100%;min-width:0}
+.plDue{grid-template-columns:1fr 1fr 3rem;margin-bottom:.5rem}.plDue input{min-width:0;width:100%;text-align:center}.plQuick{grid-template-columns:repeat(4,1fr);margin-bottom:.4rem}.plQuick .btn{padding-left:.2rem;padding-right:.2rem}
+.plRest{padding:.7rem;text-align:center;margin:.5rem 0 .8rem}.plCard{padding:.7rem;margin-bottom:.7rem}
+.plRow{display:flex;align-items:center;gap:.6rem;width:100%;padding:.65rem .75rem;margin:.4rem 0 0;text-align:left;color:var(--text);font:inherit;border-radius:8px}.plRow .grow{flex:1;min-width:0;overflow-wrap:anywhere}.plRow small{display:block;color:var(--muted)}.plRow i{font-style:normal;color:var(--muted)}.plRow.late small,.plRow.late>.grow{color:#b5432f}.plR{text-align:right}
+.plSum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:.8rem .4rem}.plSum small{display:block;color:var(--muted)}.plState{text-align:center;font-weight:800;margin-top:.6rem}
+.plFoot{width:100%;display:grid;gap:.5rem}.plFoot>div{grid-auto-flow:column;grid-auto-columns:1fr}
 .mlNone.mlWait{color:var(--text);font-weight:700;line-height:1.5}
 .mlF{display:flex;align-items:center;padding:.55rem .8rem;margin-top:.3rem;background:var(--surface-2);font-size:.86rem;color:var(--text-2)}
 .mlF b{font-size:1.05rem;color:var(--accent)}
@@ -4725,7 +4731,7 @@ var qrcode = function() {
 /* ============================================================
    日日帳本 — 核心：工具、資料儲存、主題、面板、拖曳排序、圖片
    ============================================================ */
-const APP_VERSION = '4.6.1';
+const APP_VERSION = '4.7.0';
 const APP_VER = APP_VERSION;
 /* 線上更新來源（GitHub Pages）：IanLin1120/food-map */
 const GH = {repo: 'https://github.com/IanLin1120/food-map', pages: 'https://ianlin1120.github.io/food-map/'};
@@ -9085,7 +9091,7 @@ function openShopSettings() {
 const APP_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="54 54 324 324"><defs> <linearGradient id="gicv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0844B"/><stop offset=".55" stop-color="#C2633A"/><stop offset="1" stop-color="#9A4226"/></linearGradient> <linearGradient id="gisp" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7E321C"/><stop offset="1" stop-color="#9C4527"/></linearGradient> <linearGradient id="gipl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EC"/><stop offset="1" stop-color="#F2E2C2"/></linearGradient> <linearGradient id="gicn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D27A"/><stop offset="1" stop-color="#DB9A33"/></linearGradient> <radialGradient id="gigl" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient> <filter id="gish" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#5A2410" flood-opacity=".35"/></filter></defs><rect width="432" height="432" fill="url(#gicv)"/> <g opacity=".10" stroke="#FFF3DC" stroke-width="10" fill="none"><path d="M-10 120 L442 70"/><path d="M-10 350 L442 380"/><path d="M330 -10 L360 442"/></g> <rect x="0" y="0" width="112" height="432" fill="url(#gisp)"/><rect x="112" y="0" width="7" height="432" fill="#6E2A16" opacity=".45"/> <g stroke="#F4D9B6" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 14" opacity=".75"><path d="M96 -6 V440"/></g> <path d="M286 0 h44 v150 l-22 -20 l-22 20z" fill="#7C8B4E"/><path d="M286 0 h44 v8 h-44z" fill="#5F6C39"/> <rect width="432" height="432" fill="url(#gigl)"/><g filter="url(#gish)"><circle cx="222" cy="210" r="102" fill="url(#gipl)"/><circle cx="222" cy="210" r="84" fill="none" stroke="#E4CDA4" stroke-width="4"/> <g fill="#A3482A"><path d="M178 150 h9 v46 h7 v-46 h9 v46 h7 v-46 h9 v55 a21 21 0 0 1 -16 20 v66 a8 8 0 0 1 -16 0 v-66 a21 21 0 0 1 -16 -20z"/> <ellipse cx="262" cy="182" rx="21" ry="31"/><rect x="254" y="206" width="16" height="85" rx="8"/></g></g> <g filter="url(#gish)"><circle cx="296" cy="290" r="40" fill="url(#gicn)" stroke="#FFF1CF" stroke-width="6"/><circle cx="296" cy="290" r="28" fill="none" stroke="#B5741C" stroke-width="3" opacity=".55"/> <text x="296" y="305" text-anchor="middle" font-family="DejaVu Sans, Arial" font-weight="700" font-size="40" fill="#8A5310">$</text></g></svg>';
 /* ---------- 示意圖：真實畫面截圖（虛構資料）＋手指點擊動畫 ----------
    截圖放在 guide.json（APK 內建一份，GitHub 上也有一份），第一次打開說明時讀進來並存在手機裡 */
-const GUIDE_V = 'bb97b3ae7d', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[85.2,60.2]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,65.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.7]},{"i":"w_live_1","t":[79.8,53.5]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}],"w_rec":[{"i":"w_rec_0","t":[61.7,25]},{"i":"w_rec_1","t":[50,45.4]}],"m_img":[{"i":"m_img_0","t":[19,34]},{"i":"m_img_1","t":[50,95.4]}],"iv_pick":[{"i":"iv_pick_0","t":[27,86]}],"iv_lot":[{"i":"iv_lot_0","t":null},{"i":"iv_lot_1","t":null}],"iv_lotp":[{"i":"iv_lotp_0","t":null},{"i":"iv_lotp_1","t":null}],"iv_man":[{"i":"iv_man_0","t":null}],"iv_card":[{"i":"iv_card_0","t":null}],"iv_paper":[{"i":"iv_paper_0","t":[73,21.3]}],"ch_a":[{"i":"ch_0","t":[50,23]}],"ch_b":[{"i":"ch_1","t":null}],"ch_c":[{"i":"ch_2","t":[73,95]}],"ln_a":[{"i":"ln_0","t":null}],"ln_b":[{"i":"ln_1","t":null},{"i":"ln_2","t":null}],"po_new":[{"i":"po_new_0","t":[50,92.2]},{"i":"po_ed_0","t":null}],"po_ed":[{"i":"po_ed_0","t":null},{"i":"po_ed_1","t":null}],"po_me":[{"i":"po_ed_0","t":[73,22.6]},{"i":"po_me_0","t":null},{"i":"po_me_1","t":null}],"po_list":[{"i":"po_list_0","t":[50,43.1]},{"i":"po_list_1","t":null}],"po_stat":[{"i":"po_stat_0","t":null},{"i":"po_stat_1","t":null}],"po_on":[{"i":"po_on_0","t":[50,53.5]},{"i":"po_on_1","t":null}],"po_meal":[{"i":"po_meal_0","t":[72.6,60.2]},{"i":"po_meal_1","t":[50,92.2]},{"i":"po_meal_2","t":null}]};
+const GUIDE_V = 'a29003432a', GUIDE_META = {"a_home":[{"i":"a_home_0","t":[26.7,10.4]},{"i":"a_home_1","t":null}],"a_new":[{"i":"a_new_0","t":[61.5,55.5]},{"i":"a_new_1","t":[15.5,31]}],"a_up":[{"i":"a_up_0","t":[50,92.2]},{"i":"a_up_1","t":null}],"a_split":[{"i":"a_split_0","t":null}],"a_cards":[{"i":"a_cards_0","t":null}],"a_tpl":[{"i":"a_tpl_0","t":[84.8,34.4]},{"i":"a_tpl_1","t":null}],"a_owe":[{"i":"a_owe_0","t":[50,68.5]},{"i":"a_owe_1","t":null}],"a_daily":[{"i":"a_daily_0","t":[73.3,10.4]},{"i":"a_daily_1","t":[50,80.5]},{"i":"a_daily_2","t":null}],"a_order":[{"i":"a_order_0","t":[87.8,53.2]}],"a_list":[{"i":"a_list_0","t":[11.5,93.6]},{"i":"a_list_1","t":[73.2,95.2]},{"i":"a_list_2","t":[50,68.6]}],"a_mexp":[{"i":"a_mexp_0","t":[85.2,60.2]},{"i":"a_mexp_1","t":null}],"a_stat":[{"i":"a_stat_0","t":[50,25.4]},{"i":"a_stat_1","t":null}],"m_home":[{"i":"m_home_0","t":[86.2,76.9]},{"i":"m_home_1","t":[9.1,89.2]},{"i":"m_home_2","t":null}],"m_search":[{"i":"m_search_0","t":[50,20.4]}],"m_place":[{"i":"m_place_0","t":[46.9,48.7]},{"i":"m_place_1","t":[50,99.7]},{"i":"m_place_2","t":null}],"m_menu":[{"i":"m_menu_0","t":[73.1,58]},{"i":"m_menu_1","t":null}],"m_cats":[{"i":"m_cats_0","t":[82.4,5.4]},{"i":"m_cats_1","t":null}],"m_cat2":[{"i":"m_cat2_0","t":[41,44.3]}],"i_asset":[{"i":"i_asset_0","t":null}],"i_home":[{"i":"i_home_0","t":[50,30.6]},{"i":"i_home_1","t":null}],"i_scan":[{"i":"i_scan_0","t":[19,10.2]},{"i":"i_scan_1","t":null}],"i_cal":[{"i":"i_cal_0","t":null}],"i_acc":[{"i":"i_acc_0","t":[60.1,95.2]}],"i_qr":[{"i":"i_qr_0","t":[50,53.4]},{"i":"i_qr_1","t":null}],"s_top":[{"i":"s_top_0","t":null}],"s_lock":[{"i":"s_lock_0","t":null}],"s_bk":[{"i":"s_bk_0","t":null}],"s_keys":[{"i":"s_keys_0","t":null}],"s_rec":[{"i":"s_rec_0","t":[50,69.2]},{"i":"s_rec_1","t":[31.3,12.2]},{"i":"s_rec_2","t":null}],"a_macc":[{"i":"a_macc_0","t":[50,60.2]},{"i":"a_macc_1","t":null}],"o_split":[{"i":"o_split_0","t":[50,82.1]},{"i":"o_split_1","t":[50,95.4]},{"i":"o_split_2","t":null}],"o_part":[{"i":"o_part_0","t":[50,66.5]},{"i":"o_part_1","t":[50,95.4]},{"i":"o_part_2","t":null}],"o_after":[{"i":"o_after_0","t":null}],"o_settle":[{"i":"o_settle_0","t":[37.4,59.4]},{"i":"o_settle_1","t":null}],"o_undo":[{"i":"o_undo_0","t":[81.1,74.9]},{"i":"o_undo_1","t":null}],"c_sub":[{"i":"c_sub_0","t":[84.5,53.5]},{"i":"c_sub_1","t":null}],"c_par":[{"i":"c_par_0","t":[82.3,53.1]},{"i":"c_par_1","t":null}],"c_acct":[{"i":"c_acct_0","t":[50,53.6]},{"i":"c_acct_1","t":null}],"c_asset":[{"i":"c_asset_0","t":[82,50.7]},{"i":"c_asset_1","t":null}],"c_kind":[{"i":"c_kind_0","t":[50,72.8]},{"i":"c_kind_1","t":null}],"c_map":[{"i":"c_map_0","t":[85.4,12.4]},{"i":"c_map_1","t":null}],"c_rec":[{"i":"c_rec_0","t":[18.5,53.5]},{"i":"c_rec_1","t":null}],"r_open":[{"i":"r_open_0","t":[50,53.5]},{"i":"r_open_1","t":null}],"r_mon":[{"i":"r_mon_0","t":[55.7,58.5]}],"r_after":[{"i":"r_after_0","t":[15.6,73.2]}],"r_auto":[{"i":"r_auto_0","t":[50,60.3]}],"r_done":[{"i":"r_done_0","t":null},{"i":"r_done_1","t":null}],"c_move":[{"i":"c_move_0","t":[61.8,38]},{"i":"c_move_1","t":[50,37.4]},{"i":"c_move_2","t":null}],"c_move2":[{"i":"c_move2_0","t":[50,83.8]}],"h_done":[{"i":"h_done_0","t":[52.6,43.4]}],"h_pend":[{"i":"h_pend_0","t":[50,35.6]},{"i":"h_pend_1","t":null}],"m_addr":[{"i":"m_addr_0","t":[50,34.5]},{"i":"m_addr_1","t":[81.2,43.6]},{"i":"m_addr_2","t":[50,95.4]}],"m_addr2":[{"i":"m_addr2_0","t":null}],"r_wk":[{"i":"r_wk_0","t":[61.5,18.9]},{"i":"r_wk_1","t":[50,62.6]}],"o_sv":[{"i":"o_sv_0","t":[50,45]},{"i":"o_sv_1","t":null}],"o_sv2":[{"i":"o_sv2_0","t":null}],"o_lock":[{"i":"o_lock_0","t":[50,45]},{"i":"o_lock_1","t":null}],"o_pv":[{"i":"o_pv_0","t":[50,44.9]},{"i":"o_pv_1","t":[50,40.8]}],"o_prm":[{"i":"o_prm_0","t":[84.5,47.4]},{"i":"o_prm_1","t":[26.9,48.2]},{"i":"o_prm_2","t":null}],"o_pamt":[{"i":"o_pamt_0","t":[54.1,26.3]},{"i":"o_pamt_1","t":null}],"v_set":[{"i":"v_set_0","t":[50,50.7]},{"i":"v_set_1","t":[26.9,50.3]},{"i":"v_set_2","t":null}],"v_dash":[{"i":"v_dash_0","t":[66,34.1]},{"i":"v_dash_1","t":null}],"v_parts":[{"i":"v_parts_0","t":[50,21]},{"i":"v_parts_1","t":null}],"v_rec":[{"i":"v_rec_0","t":[38.5,20.2]}],"v_stat":[{"i":"v_stat_0","t":null},{"i":"v_stat_1","t":null}],"v_acc":[{"i":"v_acc_0","t":[45.3,53.6]}],"v_item":[{"i":"v_item_0","t":[85.6,20.8]},{"i":"v_item_1","t":[19.4,35]},{"i":"v_item_2","t":null}],"v_list":[{"i":"v_list_0","t":null}],"w_open":[{"i":"w_open_0","t":[26.9,21.4]}],"w_set":[{"i":"w_set_0","t":[38.5,62.3]},{"i":"w_set_1","t":[50,95.4]}],"w_panel":[{"i":"w_panel_0","t":[29.1,65.1]}],"g_who":[{"i":"g_who_0","t":[19,30.6]}],"g_menu":[{"i":"g_menu_0","t":[88.1,50]},{"i":"g_menu_1","t":[80.3,95.3]}],"g_opt":[{"i":"g_opt_0","t":[86.6,95.2]}],"g_cart":[{"i":"g_cart_0","t":[62.2,95.2]}],"g_sent":[{"i":"g_sent_0","t":[19,30.6]}],"w_live":[{"i":"w_live_0","t":[50,47.7]},{"i":"w_live_1","t":[79.8,53.5]}],"w_imp":[{"i":"w_imp_0","t":[73.2,95.4]},{"i":"w_imp_1","t":null}],"m_open":[{"i":"m_open_0","t":[73.1,20.2]}],"m_share":[{"i":"m_share_0","t":[50,47.4]},{"i":"m_share_1","t":[26.8,95.4]}],"m_view":[{"i":"m_view_0","t":null}],"w_rec":[{"i":"w_rec_0","t":[61.7,25]},{"i":"w_rec_1","t":[50,45.4]}],"m_img":[{"i":"m_img_0","t":[19,34]},{"i":"m_img_1","t":[50,95.4]}],"iv_pick":[{"i":"iv_pick_0","t":[27,86]}],"iv_lot":[{"i":"iv_lot_0","t":null},{"i":"iv_lot_1","t":null}],"iv_lotp":[{"i":"iv_lotp_0","t":null},{"i":"iv_lotp_1","t":null}],"iv_man":[{"i":"iv_man_0","t":null}],"iv_card":[{"i":"iv_card_0","t":null}],"iv_paper":[{"i":"iv_paper_0","t":[73,21.3]}],"ch_a":[{"i":"ch_0","t":[50,23]}],"ch_b":[{"i":"ch_1","t":null}],"ch_c":[{"i":"ch_2","t":[73,95]}],"ln_a":[{"i":"ln_0","t":null}],"ln_b":[{"i":"ln_1","t":null},{"i":"ln_2","t":null}],"po_new":[{"i":"po_new_0","t":[50,92.2]},{"i":"po_ed_0","t":null}],"po_ed":[{"i":"po_ed_0","t":null},{"i":"po_ed_1","t":null}],"po_me":[{"i":"po_ed_0","t":[73,22.6]},{"i":"po_me_0","t":null},{"i":"po_me_1","t":null}],"po_list":[{"i":"po_list_0","t":[50,43.1]},{"i":"po_list_1","t":null}],"po_stat":[{"i":"po_stat_0","t":null},{"i":"po_stat_1","t":null}],"po_on":[{"i":"po_on_0","t":[50,53.5]},{"i":"po_on_1","t":null}],"po_meal":[{"i":"po_meal_0","t":[72.6,60.2]},{"i":"po_meal_1","t":[50,92.2]},{"i":"po_meal_2","t":null}],"a_plan":[{"i":"plan_0","t":[50,53.5]},{"i":"plan_1","t":null},{"i":"plan_2","t":[50,63.1]},{"i":"plan_3","t":[50,88.6]}]};
 const GImg = {d: null, p: null,
   async load() { if (this.d) return this.d; if (this.p) return this.p;
     this.p = (async () => { let old = null; try { old = await IDB.get('kv', 'guideImg'); } catch (e) {} if (old && old.v === GUIDE_V) return (this.d = old.img);
@@ -9127,6 +9133,7 @@ const GUIDE = {
   acc: {title: '📒 記帳・日常・分析 使用說明', steps: [
     {t: '歡迎使用日日帳本', h: () => gHeroH('記帳・日常・地圖・發票，一本搞定', [['🗺️', '地圖', '收藏地點、菜單'], ['🏛️', '資產', '每個帳戶剩多少'], ['📒', '記帳', '記帳、日常、分析'], ['🎫', '發票', '條碼、掃描'], ['⚙️', '設定', '上鎖、備份'], ['🤝', '分帳', '誰欠誰、對帳']]) + gCap('下方五個分頁：地圖、資產、<b>記帳</b>、發票、設定', '記帳頁上方可以切換 <b>記帳／日常／分析</b>')},
     {t: '① 記一筆', h: () => GS('a_home', 'a_new') + gCap('按 <b>＋ 記一筆</b> → 選「記一筆」', '計算機輸入金額，可以 + − × ÷', '選類別、付款帳戶就能儲存', '大家湊錢買、你只出一部分：選 <b>👛 合資消費</b>（另有說明）')},
+    {t: '💳 分次付款（訂金）', h: () => GS('a_plan') + gCap('記一筆輸入<b>總金額</b> → 按 <b>💳 分次付款</b>', '填這次付的訂金；下次哪天付、付多少<b>可排可不排</b>（分 2／3／4 期）', '記帳頁的<b>待付款</b>卡片點進去按 <b>💵 付款</b>，每次的日期時間都會記下', '可選<b>跟別人分</b>：每次付款照比例分，別人只欠已付的部分') + gNote('每次付款是一筆支出，哪個月付就算哪個月。有排日期的，當天早上 9 點通知。<br>付錯了點那一次修改或刪除，尚欠會自動加回。<br>取消訂單按<b>停止</b>；有退款另記一筆收入。')},
     {t: '② 上傳明細，自動分帳', h: () => GS('a_up') + gCap('<b>＋ 記一筆 → 上傳明細</b>：拍收據或外送截圖', 'AI 讀出每個品項，點人名選是誰的', '沒有 Gemini 金鑰、或 Gemini 失敗時，可以改用 <b>🤖 Claude App</b> 辨識：按「傳到 Claude App」→ 在 Claude 送出 → 複製回覆 → 回來自動貼上', '<b>📱 離線 AI</b>：到「設定 → 離線 AI」下載模型（約 2.6 GB，不用訓練）後，沒有網路也能在手機上辨識：先用手機內建的文字辨識讀出字，再交給 AI 整理（比較慢、準確度仍比雲端低，記得核對）；Gemini 失敗時可以選離線 AI 或 Claude', '按「完成」就變成一筆記帳，欠款自動算好')},
     {t: '③ 誰付的錢、誰要分', h: () => GS('a_split') + gCap('<b>誰付的錢</b>選一個人', '<b>誰要分</b>點選，平均分或自己填金額', '別人先付的不會扣你的帳戶')},
     {t: '④ 每一筆一眼看懂', h: () => GS('a_cards') + gCap('時間旁邊的小框＝實際收支的帳戶', '分帳兩行：誰墊款、我的消費、誰欠誰', '<b>未還款</b> 紅／橘，<b>已還款</b> 綠')},
@@ -10356,7 +10363,7 @@ const Quick = {async check() { if (!(IS_APP && NB.quickTake)) return; const a = 
   while (sheets.length) sheets[sheets.length - 1].close();
   /* 有上鎖：先解鎖才能記帳 */
   if (!S.inAcc) { if (!await enterAcc('Acc')) return; } else { if (!await AccLock.need()) return; showTab('Acc'); } buzz(15);
-  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('settle:')) { const p = a.slice(7); if (accPeople().some(u => u.id === p)) accSettle(p); } else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
+  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('plan:')) planView(a.slice(5)); else if (a.startsWith('settle:')) { const p = a.slice(7); if (accPeople().some(u => u.id === p)) accSettle(p); } else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
 const mkCats = L => L.map(([n, i, subs], k) => ({id: 'p' + k + uid(), n, i, subs: subs.map(([sn, si, opt], j) => Object.assign({id: 'c' + k + j + uid(), n: sn, i: si}, opt ? {opt: 1} : {}))}));
 async function loadAcc() {
   const v = await IDB.get('kv', 'acc').catch(() => null);
@@ -10405,6 +10412,7 @@ function accLinkDo(alias, main) { const A = DB.acc, f = id => id === alias ? mai
     if (r.pool && r.pool.mem) r.pool.mem = fixSplit(r.pool.mem);
     if (r.settled && r.settled[alias] != null) { if (r.settled[main] == null) r.settled[main] = r.settled[alias]; delete r.settled[alias]; } (r.items || []).forEach(x => { if (x.ppl) x.ppl = [...new Set(x.ppl.map(f))]; }); });
   A.settles.forEach(t => { if (t.p) t.p = f(t.p); }); A.tpls.forEach(t => { tplNoTime(t); if (t.payer) t.payer = f(t.payer); if (t.lp) t.lp = f(t.lp); if (t.split) t.split = fixSplit(t.split); if (t.pool && t.pool.mem) t.pool.mem = fixSplit(t.pool.mem); });
+  (A.plans || []).forEach(p => { if (p.ppl) p.ppl = fixSplit(p.ppl); });
   if (A.payRm && A.payRm[alias]) { if (!A.payRm[main]) A.payRm[main] = A.payRm[alias]; delete A.payRm[alias]; }
   if (A.me === alias) A.me = main; A.people = accPeople().filter(x => x.id !== alias); saveAcc(); }
 function accUnlink(alias) { delete accSame()[alias]; saveAcc(); }
@@ -10642,6 +10650,7 @@ function renderAcc() { if (window.__rep && window.__rep.length) { const L0 = win
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
     <button class="acTplBtn card" data-a="prules"><span class="acTplI">💳</span><span class="grow"><b>付款方式設定</b><small>${(DB.acc.prules || []).length ? `${new Set(DB.acc.prules.map(x => x.payee)).size} 間店・${DB.acc.prules.length} 種付款方式` : '選商家就自動帶入付款方式'}</small></span><span class="acDGo">打開 ›</span></button>
     <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in" data-a="inBk"><small>收入 ⓘ</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
+    ${planCardHtml()}
     ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
     ${Acc.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(Acc.day)}</span><button class="btn sm" data-a="allDays">看整個月</button></div>` : ''}
@@ -10653,7 +10662,7 @@ const acctTxt = id => (accAcct(id) || {}).n || '';
 function accCard(r) {
   const c = accCat(r), me = accMe(), sp = (r.split || []).filter(s => s.p !== me), payer = r.payer || me;
   /* 第二行：時間＋實際收支的帳戶（文字標籤，名稱很長會自動換行，不會被切掉） */
-  const meta = (acc, extra) => `<span class="acMeta">${r.t ? `<span>${esc(r.t)}</span>` : ''}${[].concat(acc || []).filter(Boolean).map(x => `<span class="acA">${esc(x)}</span>`).join('')}${extra || ''}</span>`;
+  const meta = (acc, extra) => `<span class="acMeta">${r.t ? `<span>${esc(r.t)}</span>` : ''}${r.ins ? '<span class="acA">💳 分次</span>' : ''}${[].concat(acc || []).filter(Boolean).map(x => `<span class="acA">${esc(x)}</span>`).join('')}${extra || ''}</span>`;
   /* 行動支付（例如「轉帳」）另外顯示實際扣款的帳戶（例如上海商銀） */
   const tags = (id, fund) => { const a = accAcct(id); if (!a) return []; const F = a.kind === 'pay' ? (fund || a.fund || '') : ''; return F && F !== id && acctTxt(F) ? [a.n, acctTxt(F)] : [a.n]; };
   if (r.type === 'loan') { const bw = r.dir === 'borrow', nm = esc(aWho(r.lp).name), ok = (r.settled || {})[r.lp], rem = Math.abs(accOwe(r, r.lp)), pd = partSum(r, r.lp);
@@ -10722,7 +10731,7 @@ function rmItems(t, now = new Date()) { const P = rmPlan(t, now), name = t.name 
   if (P.chk && P.chk > now) out.push({id: t.id + '_chk', at: P.chk.getTime(), open: 'tplr:' + t.id, title: `❓ 今天有繳費或消費嗎？`, text: `「${name}」今天還沒記帳。有付款的話點這裡記一筆，確認金額後儲存。`});
   return out; }
 let rmLast = '';
-function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)).concat(payRmItems()), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
+function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)).concat(payRmItems(), planRmItems()), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
   if (j === rmLast) return; rmLast = j; try { NB.remindSet(JSON.stringify(L)); } catch (e) {} }
 function remindEdit(t) { return new Promise(res => {
   const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00', wk: '', pre: {on: true, hm: '08:00'}, chk: {on: true, hm: '22:30'}}, JSON.parse(JSON.stringify(t.rm || {})));
@@ -10765,7 +10774,7 @@ function remindEdit(t) { return new Promise(res => {
 /* 常用紀錄不記時間：明細上的時間在真的記帳時才帶入當下時間 */
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 /* 常用紀錄只帶「內容」：還款、結清、發票號碼、附件、里程這些是那一次的事，不能跟著複製到新的一筆 */
-const TPL_ONCE = ['settled', 'part', 'partOf', 'settle', 'xfer', 'inv', 'src', 'imgs', 'files', 'items', 'auto'];
+const TPL_ONCE = ['settled', 'part', 'partOf', 'settle', 'xfer', 'inv', 'src', 'imgs', 'files', 'items', 'auto', 'ins'];
 function tplNoTime(t) { TPL_ONCE.forEach(k => delete t[k]); if (t.car) { delete t.car.odo; delete t.car.L; delete t.car.Lm; } if (t.bill) delete t.bill.time; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)\s+\d{1,2}:\d{2}[ \t]*$/m, '$1'); return t; }
 function tplWithTime(t, hm) { if (t.bill) t.bill.time = hm; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)(\s+\d{1,2}:\d{2})?[ \t]*$/m, `$1 ${hm}`); return t; }
 async function useTpl(t) {
@@ -10785,7 +10794,9 @@ function initAcc() {
   $('#accToday').onclick = () => { buzz(10); const d = new Date(); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = ymd(d); renderAcc(); };
   $('#accSettle').onclick = () => { buzz(10); accPickSettle(); };
   $('#accTr').onclick = () => { buzz(10); accEdit(null, {type: 'tr'}); };
-  $('#accBody').addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d],[data-r],[data-settle],[data-tpl]'); if (!t) return; buzz(8);
+  $('#accBody').addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d],[data-r],[data-settle],[data-tpl],[data-plan]'); if (!t) return; buzz(8);
+    if (t.dataset.plan) { planView(t.dataset.plan); return; }
+    if (t.dataset.a === 'planAll') { planList(); return; }
     if (t.dataset.d) { Acc.day = Acc.day === t.dataset.d ? null : t.dataset.d; renderAcc(); return; }
     if (t.dataset.r) { const r = DB.acc.recs.find(x => x.id === t.dataset.r); if (r) accEdit(r); return; }
     if (t.dataset.settle) { accSettle(t.dataset.settle); return; }
@@ -11130,11 +11141,13 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (poolTouched || autoMem.size) poolFill(); sh.body.scrollTop = top; poolInfo(); loadImgs(); };
     const shares = () => { const A = calc(); if (!who.length) return []; if (mode === 'custom') return who.map(p => ({p, amt: r2(+custom[p] || 0)}));
       const base = Math.floor(A / who.length * 100) / 100; let rest = r2(A - base * who.length); return who.map(p => { let v = base; if (rest > 0.001) { v = r2(v + 0.01); rest = r2(rest - 0.01); } return {p, amt: v}; }); };
+    const planBtn = () => TPL || r.type !== 'out' || (r.payer && r.payer !== me) || (r.src && r.src.meal) || r.settle || r.xfer || Object.keys(r.settled || {}).length || Object.keys(r.part || {}).length ? '' : r.ins && planOf(r.ins) ? '<button class="btn block plBtn" data-a="planOpen">💳 分次付款的其中一次・看明細</button>' : '<button class="btn block plBtn" data-a="plan">💳 分次付款（訂金）</button>';
     const draw = () => { if (isPool(r)) return drawPool(); const A = calc(), sp = shares(), sumSp = r2(sp.reduce((s, x) => s + x.amt, 0)), payer = r.payer || me, top = sh.body.scrollTop, tr = r.type === 'tr';
       sh.body.innerHTML = `<div class="acType five"><button data-ty="out" class="${r.type === 'out' ? 'on' : ''}">支出</button><button data-ty="in" class="${r.type === 'in' ? 'on' : ''}">收入</button><button data-ty="tr" class="${tr ? 'on' : ''}">轉帳</button><button data-ty="loan" class="${r.type === 'loan' ? 'on' : ''}">借款</button><button data-ty="loss" class="${r.type === 'loss' ? 'on' : ''}">遺失</button></div>
         ${amtBox(A, 'NT$')}
         ${TPL ? '<div class="small muted" style="margin:-.5rem 0 .8rem">常用紀錄的金額可以留 0（例如每期不一樣的電費），點常用紀錄時會打開「記一筆」讓你輸入金額再儲存。</div>' : ''}
         ${tplRows()}${dateRow()}
+        ${planBtn()}
         ${tr && r.settle ? (() => { const inn = !r.acct, k = inn ? 'to' : 'acct'; return `<div class="lbl">${inn ? '從哪裡轉進來' : '轉給對方'}</div><div class="acExt">🌐 外部（對方的帳戶／支付）</div><div class="lbl">付款方式</div><div class="acAccts">${settleVia().map(v => `<button data-via="${esc(v)}" class="${v === r.via ? 'on' : ''}">${esc(v)}</button>`).join('')}<button data-a="viaMng" class="add">⚙️ 編輯</button></div><div class="lbl">${inn ? '收進我的哪個帳戶' : '從我的哪個帳戶付'}</div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-sacct="${k}:${x.id}" class="${x.id === r[k] ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}</div>`; })() : tr ? `<div class="lbl">從哪個帳戶轉出</div>${acctPickerHtml(r.acct, 'acct', r.fund)}<div class="lbl">轉入哪個帳戶</div>${acctPickerHtml(r.to, 'to', r.fund2)}<div class="field" style="margin-top:.6rem"><label>手續費（沒有就留空）</label><input id="acFee" value="${+r.fee ? r.fee : ''}" inputmode="decimal" placeholder="0"></div>`
         : r.type === 'loan' ? (() => { const bw = r.dir === 'borrow', u = r.lp ? aWho(r.lp) : null, rem = r0 && r.lp && r0.type === 'loan' ? Math.abs(accOwe(r0, r.lp)) : A, pd = r0 && r.lp ? partSum(r, r.lp) : 0;
             return `<div class="dkSeg lnDir"><button data-ldir="lend" class="${bw ? '' : 'on'}">💸 借給別人</button><button data-ldir="borrow" class="${bw ? 'on' : ''}">🙏 跟別人借</button></div>
@@ -11198,6 +11211,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.rmimg != null) { if (!await ask('從這筆記帳移除這張圖片？', '移除', true)) return; const id = r.imgs.splice(+d.rmimg, 1)[0]; if (!r0 || !(r0.imgs || []).includes(id)) imgDel(id); draw(); return; }
       if (d.payer) { r.payer = d.payer; if (!who.includes(d.payer) && who.length) who.push(d.payer); draw(); return; }
       if (d.who) { const i = who.indexOf(d.who); if (i >= 0) who.splice(i, 1); else who.push(d.who); who = sortIds(who); draw(); return; }
+      if (d.a === 'planOpen') { planView(r.ins); return; }
+      if (d.a === 'plan') { const A = build(); if (!(A > 0)) { await alertBox('先輸入這筆的總金額，再按分次付款'); draw(); return; }
+        if (await planNew({r: Object.assign({}, r), total: A, isNew})) { saved = true; sh.close(); res(null); } return; }
       if (d.mode) { mode = d.mode; if (mode === 'custom') shares().forEach(s => { if (custom[s.p] == null || custom[s.p] === '') custom[s.p] = s.amt; }); draw(); return; }
       if (d.pm) { r.pool.mode = d.pm; if (d.pm === 'me' && !accAcct(r.pool.into)) r.pool.into = (poolBanks().find(x => x.kind === 'cash') || poolBanks()[0] || {}).id || ''; draw(); return; }
       if (d.into) { r.pool.into = d.into; draw(); return; }
@@ -14136,6 +14152,149 @@ GDR.boot = async () => { const s = await IDB.get('kv', 'gd').catch(() => null); 
   if (S.gd) { delete S.gd; saveS(); }   /* 舊版（網頁登入）留下的設定 */
   if (GDR.native() && GDR.st.acct) { try { if (!GDR.info().acct) GDR.st.acct = ''; } catch (e) {} } GDR.draw();
   setTimeout(GDR.auto, 15e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(GDR.auto, 4000); }); };
+
+/* ---------- 💳 分次付款（訂金） ----------
+   DB.acc.plans = [{id, name, total, ppl:[{p,amt}]（整筆各自要出多少，空＝不分攤）, due:[{d, cum}]（到那天累計要付到多少）, closed, rec:{cat,payee}, items, made}]
+   每次付款就是一筆一般支出（r.ins = 計畫 id），哪個月付就算哪個月；已付、尚欠都由紀錄加總，刪掉某次付款會自動加回尚欠 */
+const PLAN_HM = '09:00';
+const plans = () => DB.acc.plans || (DB.acc.plans = []);
+const planOf = id => plans().find(p => p.id === id);
+const planRecs = P => DB.acc.recs.filter(r => r.ins === P.id && r.type === 'out').sort((a, b) => (a.d + (a.t || '')).localeCompare(b.d + (b.t || '')));
+const planPaid = P => r2(planRecs(P).reduce((s, r) => s + (+r.amt || 0), 0));
+const planLeft = P => r2(P.total - planPaid(P));
+const planActive = P => !P.closed && planLeft(P) > 0.004;
+/* 還沒付到的期數：[{d, amt}] */
+function planDues(P) { const paid = planPaid(P); let prev = paid; return (P.due || []).slice().sort((a, b) => a.d.localeCompare(b.d)).filter(x => x.cum > paid + 0.004).map(x => { const amt = r2(Math.min(x.cum, P.total) - prev); prev = Math.min(x.cum, P.total); return {d: x.d, amt}; }).filter(x => x.amt > 0.004); }
+const planMD = d => { const x = ymdDate(d); return (x.getFullYear() === new Date().getFullYear() ? '' : x.getFullYear() + '/') + `${x.getMonth() + 1}/${x.getDate()}`; };
+/* 這次付的錢，照整筆的比例分給大家；累計起來剛好等於各自該出的，零頭算我的 */
+function planSplit(P, amt) { const me = accMe(), L = (P.ppl || []).filter(x => +x.amt > 0); if (!L.length || (L.length === 1 && L[0].p === me)) return [];
+  const rs = planRecs(P), cum = Math.min(P.total, r2(planPaid(P) + amt)), had = p => r2(rs.reduce((s, r) => s + (((r.split || []).find(x => x.p === p) || {}).amt || (!(r.split || []).length && p === me ? +r.amt : 0)), 0));
+  const ord = L.slice().sort((a, b) => (a.p === me) - (b.p === me)); let rest = amt;
+  return ord.map((x, i) => { const v = i === ord.length - 1 ? r2(rest) : r2(Math.max(0, Math.min(rest, Math.round(x.amt * cum / P.total) - had(x.p)))); rest = r2(rest - v); return {p: x.p, amt: v}; }).filter(x => x.amt > 0); }
+function planRec(P, amt, o) { const n = planRecs(P).length + 1;
+  const r = Object.assign({id: 'r' + uid(), type: 'out', imgs: [], items: [], note: ''}, o.base || {}, {d: o.d, t: o.t, amt, acct: o.acct, payee: (o.base || P.rec).payee || '', cat: (o.base || P.rec).cat || '', payer: accMe(), split: planSplit(P, amt), ins: P.id});
+  if (!o.base) r.note = `${P.name}・分次付款第 ${n} 次`;
+  if (o.fund) r.fund = o.fund; else delete r.fund; paySnap(r); return r; }
+function planDone() { saveAcc(); if (curTab === 'Acc') renderAcc(); else if (curTab === 'AccA') renderAccAsset(); }
+const planAccts = (cur, fund) => { const a = accAcct(cur);
+  return `<div class="acAccts">${DB.acc.accts.map(x => `<button data-pa="${x.id}" class="${x.id === cur ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}</div>${a && a.kind === 'pay' ? `<div class="acFund"><small>實際從哪裡扣款</small><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'card' || x.kind === 'stored').map(x => `<button data-pf="${x.id}" class="${x.id === (fund || a.fund) ? 'on' : ''}">${aIco(x)}<span class="acN">${esc(x.n)}</span></button>`).join('')}</div></div>` : ''}`; };
+const planWhen = o => `<div class="acRow2"><button class="btn" data-a="pd">📅 ${o.d.replace(/-/g, '/')}（${MWD[ymdDate(o.d).getDay()]}）</button><button class="btn" data-a="pt">🕒 ${o.t}</button></div>`;
+/* 期數表：[{d, amt}]，日期不設定就整個留空 */
+const planDueRows = L => `${L.map((x, i) => `<div class="plDue"><button class="btn" data-dd="${i}">📅 ${planMD(x.d)}</button><input data-da="${i}" inputmode="decimal" value="${x.amt || ''}" placeholder="金額"><button class="btn" data-dx="${i}" aria-label="移除">✕</button></div>`).join('')}
+  <div class="plQuick"><button class="btn" data-dn="2">分 2 期</button><button class="btn" data-dn="3">分 3 期</button><button class="btn" data-dn="4">分 4 期</button><button class="btn" data-a="dadd">＋ 一期</button></div>`;
+function planAddMonth(k, n) { const d = ymdDate(k), day = d.getDate(), x = new Date(d.getFullYear(), d.getMonth() + n, 1); x.setDate(Math.min(day, new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate())); return ymd(x); }
+function planDivide(rest, n, from) { const b = Math.floor(rest / n); return Array.from({length: n}, (_, i) => ({d: planAddMonth(from, i + 1), amt: i ? b : r2(rest - b * (n - 1))})); }
+async function planDueClick(d, L, rest, from, buzzed) {
+  if (d.dn) { if (!(rest > 0)) { toast('已經沒有要分期的金額'); return true; } L.splice(0, L.length, ...planDivide(rest, +d.dn, from)); return true; }
+  if (d.a === 'dadd') { const left = r2(rest - L.reduce((s, x) => s + (+x.amt || 0), 0)); L.push({d: planAddMonth(L.length ? L[L.length - 1].d : from, 1), amt: Math.max(0, left)}); return true; }
+  if (d.dx != null) { L.splice(+d.dx, 1); return true; }
+  if (d.dd != null) { const v = await datePick(L[+d.dd].d); if (v) L[+d.dd].d = v; return true; }
+  return false; }
+const planDueSave = (L, paid) => { let c = paid; return L.filter(x => +x.amt > 0).sort((a, b) => a.d.localeCompare(b.d)).map(x => ({d: x.d, cum: c = r2(c + +x.amt)})); };
+const planDueNote = (L, rest) => { const s = r2(L.reduce((t, x) => t + (+x.amt || 0), 0)), left = r2(rest - s); return !L.length ? '<small class="muted">不排日期也可以，之後隨時按「付款」</small>' : left > 0.004 ? `<small class="muted">還有 ${money(left)} 沒排日期</small>` : left < -0.004 ? `<small class="bad">⚠️ 排的金額比尚欠多 ${money(-left)}</small>` : '<small class="good">✓ 尚欠的金額都排好了（到期早上 9 點通知）</small>'; };
+
+/* 新增：從「記一筆」帶進來（o.r 是編輯中的那筆，o.total 是總金額） */
+function planNew(o) { return new Promise(res => {
+  const me = accMe(), now = new Date(), r = o.r, total = o.total;
+  const S0 = {name: r.payee || ((r.items || [])[0] || {}).n || accCat(r).n || '分次付款', total: String(total), dep: '', d: r.d, t: r.t || hm2(now), acct: r.acct, fund: r.fund || '', split: (r.split || []).length > 0, who: new Set((r.split || []).map(x => x.p)), custom: {}, due: []};
+  if ((r.split || []).length && Math.max(...r.split.map(x => x.amt)) - Math.min(...r.split.map(x => x.amt)) > 1) r.split.forEach(x => S0.custom[x.p] = x.amt); if (!S0.who.size) S0.who.add(me);
+  const T = () => r2(numP(S0.total)), D = () => r2(numP(S0.dep)), rest = () => r2(T() - D());
+  const shares = () => { const L = pOrder([...S0.who]), t = T(), fixed = L.filter(p => S0.custom[p] != null && S0.custom[p] !== ''), auto = L.filter(p => !fixed.includes(p)), left = r2(t - fixed.reduce((s, p) => s + numP(S0.custom[p]), 0)), base = auto.length ? Math.floor(Math.max(0, left) / auto.length) : 0;
+    return L.map(p => ({p, amt: fixed.includes(p) ? r2(numP(S0.custom[p])) : p === auto[auto.length - 1] ? r2(Math.max(0, left) - base * (auto.length - 1)) : base})); };
+  let done = false;
+  const sh = sheet({title: '💳 分次付款（訂金）', full: true, foot: '<button class="btn pri block" data-a="ok">✓ 儲存</button>', onClose() { if (!done) res(false); }});
+  const info = () => { const i = $('#plRest', sh.body); if (i) i.innerHTML = `尚欠 <b>${money(Math.max(0, rest()))}</b>`; const n = $('#plDN', sh.body); if (n) n.innerHTML = planDueNote(S0.due, rest());
+    if (S0.split) { const sp = shares(), sum = r2(sp.reduce((s, x) => s + x.amt, 0)); sp.forEach(x => { const e = sh.body.querySelector(`[data-sh="${x.p}"]`); if (e && e !== document.activeElement) e.placeholder = x.amt; }); const w = $('#plSW', sh.body); if (w) w.innerHTML = Math.abs(sum - T()) > 0.004 ? `<div class="blWarn">⚠️ 分攤合計 ${money(sum)}，和總金額 ${money(T())} 不一樣</div>` : ''; } };
+  const draw = () => { const top = sh.body.scrollTop;
+    sh.body.innerHTML = `<div class="field"><label>名稱</label><input id="plName" value="${esc(S0.name)}"></div>
+      <div class="plTwo"><div class="field"><label>總金額</label><input id="plTotal" inputmode="decimal" value="${S0.total}"></div><div class="field"><label>這次付（訂金）</label><input id="plDep" inputmode="decimal" value="${S0.dep}" placeholder="0"></div></div>
+      <div class="plRest card" id="plRest"></div>
+      <div class="lbl">這次付款時間</div>${planWhen(S0)}
+      <div class="lbl">付款帳戶</div>${planAccts(S0.acct, S0.fund)}
+      <div class="lbl">下次付款（可以不設定）</div>${planDueRows(S0.due)}<div id="plDN"></div>
+      <div class="lbl">要跟別人分嗎</div><div class="dkSeg"><button data-sp="0" class="${S0.split ? '' : 'on'}">我自己付</button><button data-sp="1" class="${S0.split ? 'on' : ''}">跟別人分</button></div>
+      ${S0.split ? `<div class="whoRow pplGrid">${accPeople().map(u => `<button data-w="${u.id}" class="${S0.who.has(u.id) ? 'on' : ''}">${esc(u.icon)} ${esc(u.name)}</button>`).join('')}<button data-a="ppl" class="mng">新增・編輯</button></div>
+        <div class="acShares">${pOrder([...S0.who]).map(p => `<div class="acShR"><span>${esc(aWho(p).icon)} ${esc(aWho(p).name)}</span><input data-sh="${p}" inputmode="decimal" value="${S0.custom[p] != null ? S0.custom[p] : ''}"></div>`).join('')}</div><div id="plSW"></div>
+        <small class="muted">填的是整筆各自要出多少（空白＝平均）。每次付款照比例分，別人只欠已經付出去的部分。</small>` : ''}`;
+    sh.body.scrollTop = top; info(); };
+  draw();
+  sh.body.addEventListener('input', e => { const t = e.target; if (t.id === 'plName') S0.name = t.value; else if (t.id === 'plTotal') S0.total = t.value; else if (t.id === 'plDep') S0.dep = t.value; else if (t.dataset.da != null) S0.due[+t.dataset.da].amt = numP(t.value); else if (t.dataset.sh) S0.custom[t.dataset.sh] = t.value; info(); });
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset;
+    if (await planDueClick(d, S0.due, rest(), S0.d)) { draw(); return; }
+    if (d.pa) { S0.acct = d.pa; S0.fund = ''; } else if (d.pf) S0.fund = d.pf; else if (d.sp != null) S0.split = d.sp === '1';
+    else if (d.w) { S0.who.has(d.w) ? S0.who.delete(d.w) : S0.who.add(d.w); delete S0.custom[d.w]; }
+    else if (d.a === 'ppl') await mealPeopleManage(); else if (d.a === 'pd') { const v = await datePick(S0.d); if (v) S0.d = v; } else if (d.a === 'pt') { const v = await timePick(S0.t); if (v) S0.t = v; } else return;
+    draw(); });
+  sh.foot.onclick = async e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(10);
+    if (!(T() > 0)) return alertBox('請輸入總金額'); if (D() < 0 || D() > T()) return alertBox('這次付的金額要在 0 到總金額之間');
+    if (D() > 0 && !accAcct(S0.acct)) return alertBox('請選付款帳戶');
+    if (r2(S0.due.reduce((s, x) => s + (+x.amt || 0), 0)) > rest() + 0.004) return alertBox('排好的期數金額比尚欠的多，請調整');
+    const sp = S0.split ? shares() : []; if (S0.split && Math.abs(r2(sp.reduce((s, x) => s + x.amt, 0)) - T()) > 0.004) return alertBox('分攤的金額加起來要等於總金額');
+    const P = {id: 'pl' + uid(), name: (S0.name.trim() || '分次付款').slice(0, 30), total: T(), ppl: sp, due: planDueSave(S0.due, D()), rec: {cat: r.cat || '', payee: r.payee || ''}, items: (r.items || []).map(x => ({n: x.n, amt: x.amt})), made: Date.now()};
+    plans().push(P);
+    if (D() > 0) { const base = JSON.parse(JSON.stringify(r)); ['items', 'bill', 'pool', 'src', 'settled', 'part', 'fund'].forEach(k => delete base[k]); base.items = []; base.note = `${P.name}・分次付款第 1 次${r.note ? '\n' + r.note : ''}`;
+      const x = planRec(P, D(), {base, d: S0.d, t: S0.t, acct: S0.acct, fund: S0.fund}); const i = DB.acc.recs.findIndex(y => y.id === x.id); if (i >= 0) DB.acc.recs[i] = x; else DB.acc.recs.push(x); }
+    else if (!o.isNew) DB.acc.recs = DB.acc.recs.filter(y => y.id !== r.id);
+    done = true; sh.close(); planDone(); toast(`✅ 已記下，尚欠 ${money(planLeft(P))}`, 2800); res(true); };
+}); }
+
+function planPay(id) { const P = planOf(id); if (!P) return; const left = planLeft(P); if (!(left > 0.004)) { toast('已經付清了'); return; }
+  const next = planDues(P)[0], last = planRecs(P).slice(-1)[0], now = new Date();
+  const S0 = {amt: String(next ? next.amt : left), d: ymd(now), t: hm2(now), acct: (last && last.acct) || (DB.acc.accts[0] || {}).id, fund: (last && last.fund) || ''};
+  const sh = sheet({title: `付款・${P.name}`, full: true, foot: '<button class="btn pri block" data-a="ok">✓ 記下這次付款</button>'});
+  const info = () => { const a = numP(S0.amt), i = $('#plRest', sh.body); if (i) i.innerHTML = a > left + 0.004 ? `<span class="bad">⚠️ 比尚欠 ${money(left)} 還多</span>` : `尚欠 ${money(left)} → 付完剩 <b>${money(left - a)}</b>`; };
+  const draw = () => { const top = sh.body.scrollTop; sh.body.innerHTML = `<div class="field"><label>這次付多少</label><input id="plAmt" inputmode="decimal" value="${S0.amt}"></div><button class="btn block" data-a="all">全部付清 ${money(left)}</button><div class="plRest card" id="plRest"></div>
+      <div class="lbl">付款時間</div>${planWhen(S0)}<div class="lbl">付款帳戶</div>${planAccts(S0.acct, S0.fund)}`; sh.body.scrollTop = top; info(); };
+  draw();
+  sh.body.addEventListener('input', e => { if (e.target.id === 'plAmt') { S0.amt = e.target.value; info(); } });
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); const d = b.dataset;
+    if (d.pa) { S0.acct = d.pa; S0.fund = ''; } else if (d.pf) S0.fund = d.pf; else if (d.a === 'all') S0.amt = String(left); else if (d.a === 'pd') { const v = await datePick(S0.d); if (v) S0.d = v; } else if (d.a === 'pt') { const v = await timePick(S0.t); if (v) S0.t = v; } else return; draw(); });
+  let busy_ = false;
+  sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]') || busy_) return; buzz(10); const a = r2(numP(S0.amt));
+    if (!(a > 0)) return alertBox('請輸入這次付的金額'); if (a > planLeft(P) + 0.004) return alertBox(`最多只能付 ${money(planLeft(P))}。總價有變的話，先到付款明細改總金額。`); if (!accAcct(S0.acct)) return alertBox('請選付款帳戶');
+    busy_ = true; DB.acc.recs.push(planRec(P, a, S0)); sh.close(); planDone(); toast(planLeft(P) > 0.004 ? `✅ 已付款，尚欠 ${money(planLeft(P))}` : '🎉 已付清', 2800); };
+}
+
+function planEdit(id, after) { const P = planOf(id); if (!P) return; const paid = planPaid(P), S0 = {name: P.name, total: String(P.total), due: planDues(P)};
+  const rest = () => r2(numP(S0.total) - paid);
+  const sh = sheet({title: '✎ 改總金額・期數', full: true, foot: '<button class="btn pri block" data-a="ok">✓ 儲存</button>'});
+  const info = () => { const n = $('#plDN', sh.body); if (n) n.innerHTML = planDueNote(S0.due, rest()); const i = $('#plRest', sh.body); if (i) i.innerHTML = `已付 ${money(paid)}・尚欠 <b>${money(Math.max(0, rest()))}</b>`; };
+  const draw = () => { const top = sh.body.scrollTop; sh.body.innerHTML = `<div class="field"><label>名稱</label><input id="plName" value="${esc(S0.name)}"></div><div class="field"><label>總金額</label><input id="plTotal" inputmode="decimal" value="${S0.total}"></div><div class="plRest card" id="plRest"></div><div class="lbl">下次付款（可以不設定）</div>${planDueRows(S0.due)}<div id="plDN"></div>`; sh.body.scrollTop = top; info(); };
+  draw();
+  sh.body.addEventListener('input', e => { const t = e.target; if (t.id === 'plName') S0.name = t.value; else if (t.id === 'plTotal') S0.total = t.value; else if (t.dataset.da != null) S0.due[+t.dataset.da].amt = numP(t.value); info(); });
+  sh.body.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; buzz(8); if (await planDueClick(b.dataset, S0.due, rest(), ymd(new Date()))) draw(); });
+  sh.foot.onclick = e => { if (!e.target.closest('[data-a="ok"]')) return; buzz(10); const T = r2(numP(S0.total));
+    if (!(T > 0) || T < paid - 0.004) return alertBox(`總金額不能比已經付的 ${money(paid)} 少`); if (r2(S0.due.reduce((s, x) => s + (+x.amt || 0), 0)) > T - paid + 0.004) return alertBox('排好的期數金額比尚欠的多，請調整');
+    if (T !== P.total && (P.ppl || []).length) { let rs = T; P.ppl = P.ppl.map((x, i, A) => { const v = i === A.length - 1 ? r2(rs) : Math.round(x.amt * T / P.total); rs = r2(rs - v); return {p: x.p, amt: v}; }); }
+    P.name = (S0.name.trim() || P.name).slice(0, 30); P.total = T; P.due = planDueSave(S0.due, paid); sh.close(); planDone(); if (after) after(); toast('✅ 已儲存'); };
+}
+
+function planView(id) { const P = planOf(id); if (!P) { toast('找不到這筆分次付款'); return; }
+  const sh = sheet({title: `💳 ${P.name}`, full: true, foot: '<div class="plFoot"></div>'});
+  const draw = () => { if (!planOf(id)) return; const paid = planPaid(P), left = planLeft(P), R = planRecs(P), D = P.closed ? [] : planDues(P), today = ymd(new Date());
+    sh.body.innerHTML = `<div class="plSum card"><div><small>總金額</small><b>${money(P.total)}</b></div><div><small>已付</small><b>${money(paid)}</b></div><div><small>尚欠</small><b class="${left > 0.004 ? 'neg' : 'pos'}">${money(Math.max(0, left))}</b></div></div>
+      ${left <= 0.004 ? '<div class="plState">✓ 已付清</div>' : P.closed ? '<div class="plState">⏸ 已停止，不再付款</div>' : ''}
+      ${D.length ? `<div class="lbl">接下來要付</div>${D.map(x => `<div class="plRow card ${x.d < today ? 'late' : ''}"><span class="grow">📅 ${planMD(x.d)}${x.d < today ? '・逾期' : x.d === today ? '・今天' : ''}</span><b>${money(x.amt)}</b></div>`).join('')}` : ''}
+      <div class="lbl">付款紀錄</div>${R.length ? R.map((r, i) => `<button class="plRow card" data-r="${r.id}"><span class="grow"><b>第 ${i + 1} 次</b><small>${r.d.replace(/-/g, '/')} ${r.t || ''}・${esc(acctTxt(r.acct))}</small></span><b>${money(r.amt)}</b><i>›</i></button>`).join('') : '<div class="small muted">還沒有付款</div>'}
+      ${(P.ppl || []).length ? `<div class="lbl">整筆分攤</div>${P.ppl.map(x => `<div class="plRow card"><span class="grow">${esc(aWho(x.p).icon)} ${esc(aWho(x.p).name)}</span><b>${money(x.amt)}</b></div>`).join('')}` : ''}
+      ${(P.items || []).length ? `<div class="lbl">品項</div>${P.items.map(x => `<div class="plRow card"><span class="grow">${esc(x.n)}</span><b>${money(x.amt)}</b></div>`).join('')}` : ''}`;
+    $('.plFoot', sh.foot).innerHTML = `${left > 0.004 && !P.closed ? '<button class="btn pri" data-a="pay">💵 付款</button>' : ''}<div><button class="btn" data-a="edit">✎ 修改</button>${left > 0.004 ? `<button class="btn" data-a="stop">${P.closed ? '▶ 恢復' : '⏸ 停止'}</button>` : ''}<button class="btn danger" data-a="del">🗑 刪除</button></div>`; };
+  draw();
+  sh.body.onclick = async e => { const b = e.target.closest('[data-r]'); if (!b) return; buzz(8); const r = DB.acc.recs.find(x => x.id === b.dataset.r); if (r) { await accEdit(r); draw(); } };
+  sh.foot.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; buzz(10); const a = b.dataset.a;
+    if (a === 'pay') { sh.close(); planPay(id); } else if (a === 'edit') planEdit(id, draw);
+    else if (a === 'stop') { if (!P.closed && !await ask('停止這筆分次付款？（例如取消訂單）\n已付的紀錄會保留；有退款的話，另外記一筆收入。', '停止')) return; P.closed = !P.closed; planDone(); draw(); }
+    else if (a === 'del') { if (!await ask('刪除這個分次付款？\n已經記的付款會保留在帳本裡，只是不再追蹤尚欠。', '刪除', true)) return; DB.acc.recs.forEach(r => { if (r.ins === id) delete r.ins; }); DB.acc.plans = plans().filter(x => x !== P); sh.close(); planDone(); toast('已刪除'); } };
+}
+function planList() { const sh = sheet({title: '💳 分次付款', full: true});
+  const L = plans().slice().sort((a, b) => planActive(b) - planActive(a) || b.made - a.made);
+  sh.body.innerHTML = L.map(planRowHtml).join('') || '<div class="empty">還沒有分次付款</div>';
+  sh.body.onclick = e => { const b = e.target.closest('[data-plan]'); if (!b) return; buzz(8); sh.close(); planView(b.dataset.plan); }; }
+function planRowHtml(P) { const left = planLeft(P), n = !P.closed && planDues(P)[0], today = ymd(new Date());
+  return `<button class="plRow card ${n && n.d < today ? 'late' : ''}" data-plan="${P.id}"><span class="grow"><b>${esc(P.name)}</b><small>${left <= 0.004 ? '✓ 已付清' : P.closed ? '⏸ 已停止' : n ? `${n.d < today ? '逾期・' : '下次 '}${planMD(n.d)}　${money(n.amt)}` : '未排日期'}</small></span><span class="plR"><small>${left > 0.004 ? '尚欠' : '總金額'}</small><b>${money(left > 0.004 ? left : P.total)}</b></span><i>›</i></button>`; }
+function planCardHtml() { if (!plans().length) return ''; const L = plans().filter(planActive).sort((a, b) => ((planDues(a)[0] || {}).d || '9').localeCompare((planDues(b)[0] || {}).d || '9'));
+  return `<div class="plCard card"><div class="acDH"><b>💳 待付款</b><button class="btn sm" data-a="planAll">全部</button></div>${L.map(planRowHtml).join('') || '<div class="small muted">目前沒有要付的款項</div>'}</div>`; }
+function planRmItems(now = Date.now()) { return (DB.acc.plans || []).filter(planActive).flatMap(P => planDues(P).map((x, i) => ({id: `plan_${P.id}_${i}`, at: new Date(`${x.d}T${PLAN_HM}:00`).getTime(), open: 'plan:' + P.id, title: `💳 今天要付款：${P.name}`, text: `這期 ${money(x.amt)}，尚欠 ${money(planLeft(P))}。點這裡打開付款明細。`})).filter(x => x.at > now)); }
 
 /* ---------- 啟動 ---------- */
 (async function main() {
