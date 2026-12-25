@@ -173,7 +173,7 @@ const Quick = {async check() { if (!(IS_APP && NB.quickTake)) return; const a = 
   while (sheets.length) sheets[sheets.length - 1].close();
   /* 有上鎖：先解鎖才能記帳 */
   if (!S.inAcc) { if (!await enterAcc('Acc')) return; } else { if (!await AccLock.need()) return; showTab('Acc'); } buzz(15);
-  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('settle:')) { const p = a.slice(7); if (accPeople().some(u => u.id === p)) accSettle(p); } else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
+  setTimeout(() => { if (a === 'in') accEdit(null, {type: 'in'}); else if (a === 'tr') accEdit(null, {type: 'tr'}); else if (a === 'tpl') tplList(); else if (a === 'out') accEdit(null); else if (a.startsWith('plan:')) planView(a.slice(5)); else if (a.startsWith('settle:')) { const p = a.slice(7); if (accPeople().some(u => u.id === p)) accSettle(p); } else if (a.startsWith('tpln:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) toast(`📌 今天記得：${tp.name}`, 3500); } else if (a.startsWith('tplr:')) { const tp = DB.acc.tpls.find(x => x.id === a.slice(5)); if (tp) useTpl(tp); else tplList(); } }, 250); }};
 const mkCats = L => L.map(([n, i, subs], k) => ({id: 'p' + k + uid(), n, i, subs: subs.map(([sn, si, opt], j) => Object.assign({id: 'c' + k + j + uid(), n: sn, i: si}, opt ? {opt: 1} : {}))}));
 async function loadAcc() {
   const v = await IDB.get('kv', 'acc').catch(() => null);
@@ -222,6 +222,7 @@ function accLinkDo(alias, main) { const A = DB.acc, f = id => id === alias ? mai
     if (r.pool && r.pool.mem) r.pool.mem = fixSplit(r.pool.mem);
     if (r.settled && r.settled[alias] != null) { if (r.settled[main] == null) r.settled[main] = r.settled[alias]; delete r.settled[alias]; } (r.items || []).forEach(x => { if (x.ppl) x.ppl = [...new Set(x.ppl.map(f))]; }); });
   A.settles.forEach(t => { if (t.p) t.p = f(t.p); }); A.tpls.forEach(t => { tplNoTime(t); if (t.payer) t.payer = f(t.payer); if (t.lp) t.lp = f(t.lp); if (t.split) t.split = fixSplit(t.split); if (t.pool && t.pool.mem) t.pool.mem = fixSplit(t.pool.mem); });
+  (A.plans || []).forEach(p => { if (p.ppl) p.ppl = fixSplit(p.ppl); });
   if (A.payRm && A.payRm[alias]) { if (!A.payRm[main]) A.payRm[main] = A.payRm[alias]; delete A.payRm[alias]; }
   if (A.me === alias) A.me = main; A.people = accPeople().filter(x => x.id !== alias); saveAcc(); }
 function accUnlink(alias) { delete accSame()[alias]; saveAcc(); }
@@ -459,6 +460,7 @@ function renderAcc() { if (window.__rep && window.__rep.length) { const L0 = win
   box.innerHTML = `<button class="acTplBtn card" data-a="tpls"><span class="acTplI">⭐</span><span class="grow"><b>常用紀錄</b><small>${DB.acc.tpls.length ? `${DB.acc.tpls.length} 個常用紀錄` : '每月房租、手機費…點一下就記好'}</small></span><span class="acDGo">打開 ›</span></button>
     <button class="acTplBtn card" data-a="prules"><span class="acTplI">💳</span><span class="grow"><b>付款方式設定</b><small>${(DB.acc.prules || []).length ? `${new Set(DB.acc.prules.map(x => x.payee)).size} 間店・${DB.acc.prules.length} 種付款方式` : '選商家就自動帶入付款方式'}</small></span><span class="acDGo">打開 ›</span></button>
     <div class="acSum card"><div class="acT out" data-a="outBk"><small>我的支出 ⓘ</small><b>${money(out)}</b></div><div class="acT in" data-a="inBk"><small>收入 ⓘ</small><b>${money(inc)}</b></div><div class="acT bal"><small>結餘</small><b>${money(inc - out - lossM)}</b></div></div>${lossM ? `<div class="acLoss card">💸 這個月遺失 <b>${money(lossM)}</b><small>（另外統計，已算進結餘）</small></div>` : ''}
+    ${planCardHtml()}
     ${dIds.length ? `<div class="acDebt card"><div class="acDH"><b>🤝 未結清</b><span class="row" style="gap:.35rem"><button class="btn sm" data-a="settleHist">📚 歷史</button><button class="btn sm" data-a="settleLog">對帳紀錄</button></span></div>${dIds.map(p => { const u = aWho(p), v = debts[p]; return `<button class="acDR" data-settle="${p}"><span class="acDI">${esc(u.icon)}</span><span class="grow"><b>${esc(u.name)}</b><small>${v > 0 ? '欠我' : '我欠他'}</small></span><span class="acDV ${v > 0 ? 'pos' : 'neg'}">${money(Math.abs(v))}</span><span class="acDGo">對帳 ›</span></button>`; }).join('')}</div>` : ''}
     <div class="cal card">${calHead(Y, Mo)}<div class="calWd">${MWD.map((w, i) => `<span class="${i === 0 || i === 6 ? 'we' : ''}">${w}</span>`).join('')}</div><div class="calG acCal">${cells}</div></div>
     ${Acc.day ? `<div class="invDayBar"><span class="grow">📅 只看 ${dayLabel(Acc.day)}</span><button class="btn sm" data-a="allDays">看整個月</button></div>` : ''}
@@ -470,7 +472,7 @@ const acctTxt = id => (accAcct(id) || {}).n || '';
 function accCard(r) {
   const c = accCat(r), me = accMe(), sp = (r.split || []).filter(s => s.p !== me), payer = r.payer || me;
   /* 第二行：時間＋實際收支的帳戶（文字標籤，名稱很長會自動換行，不會被切掉） */
-  const meta = (acc, extra) => `<span class="acMeta">${r.t ? `<span>${esc(r.t)}</span>` : ''}${[].concat(acc || []).filter(Boolean).map(x => `<span class="acA">${esc(x)}</span>`).join('')}${extra || ''}</span>`;
+  const meta = (acc, extra) => `<span class="acMeta">${r.t ? `<span>${esc(r.t)}</span>` : ''}${r.ins ? '<span class="acA">💳 分次</span>' : ''}${[].concat(acc || []).filter(Boolean).map(x => `<span class="acA">${esc(x)}</span>`).join('')}${extra || ''}</span>`;
   /* 行動支付（例如「轉帳」）另外顯示實際扣款的帳戶（例如上海商銀） */
   const tags = (id, fund) => { const a = accAcct(id); if (!a) return []; const F = a.kind === 'pay' ? (fund || a.fund || '') : ''; return F && F !== id && acctTxt(F) ? [a.n, acctTxt(F)] : [a.n]; };
   if (r.type === 'loan') { const bw = r.dir === 'borrow', nm = esc(aWho(r.lp).name), ok = (r.settled || {})[r.lp], rem = Math.abs(accOwe(r, r.lp)), pd = partSum(r, r.lp);
@@ -539,7 +541,7 @@ function rmItems(t, now = new Date()) { const P = rmPlan(t, now), name = t.name 
   if (P.chk && P.chk > now) out.push({id: t.id + '_chk', at: P.chk.getTime(), open: 'tplr:' + t.id, title: `❓ 今天有繳費或消費嗎？`, text: `「${name}」今天還沒記帳。有付款的話點這裡記一筆，確認金額後儲存。`});
   return out; }
 let rmLast = '';
-function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)).concat(payRmItems()), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
+function remindSync() { if (!(IS_APP && NB.remindSet) || !DB.acc) return; const L = (DB.acc.tpls || []).filter(t => t.rm && t.rm.on).flatMap(t => rmItems(t)).concat(payRmItems(), planRmItems()), j = JSON.stringify(L.map(x => [x.id, x.at, x.title, x.text]));
   if (j === rmLast) return; rmLast = j; try { NB.remindSet(JSON.stringify(L)); } catch (e) {} }
 function remindEdit(t) { return new Promise(res => {
   const m = Object.assign({on: true, k: 'after', d: new Date().getDate(), n: 1, u: 'm', hm: '09:00', wk: '', pre: {on: true, hm: '08:00'}, chk: {on: true, hm: '22:30'}}, JSON.parse(JSON.stringify(t.rm || {})));
@@ -582,7 +584,7 @@ function remindEdit(t) { return new Promise(res => {
 /* 常用紀錄不記時間：明細上的時間在真的記帳時才帶入當下時間 */
 const nowHM = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 /* 常用紀錄只帶「內容」：還款、結清、發票號碼、附件、里程這些是那一次的事，不能跟著複製到新的一筆 */
-const TPL_ONCE = ['settled', 'part', 'partOf', 'settle', 'xfer', 'inv', 'src', 'imgs', 'files', 'items', 'auto'];
+const TPL_ONCE = ['settled', 'part', 'partOf', 'settle', 'xfer', 'inv', 'src', 'imgs', 'files', 'items', 'auto', 'ins'];
 function tplNoTime(t) { TPL_ONCE.forEach(k => delete t[k]); if (t.car) { delete t.car.odo; delete t.car.L; delete t.car.Lm; } if (t.bill) delete t.bill.time; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)\s+\d{1,2}:\d{2}[ \t]*$/m, '$1'); return t; }
 function tplWithTime(t, hm) { if (t.bill) t.bill.time = hm; if (t.note) t.note = t.note.replace(/^(🏪 [^\n]*?)(\s+\d{1,2}:\d{2})?[ \t]*$/m, `$1 ${hm}`); return t; }
 async function useTpl(t) {
@@ -602,7 +604,9 @@ function initAcc() {
   $('#accToday').onclick = () => { buzz(10); const d = new Date(); Acc.ym = [d.getFullYear(), d.getMonth()]; Acc.day = ymd(d); renderAcc(); };
   $('#accSettle').onclick = () => { buzz(10); accPickSettle(); };
   $('#accTr').onclick = () => { buzz(10); accEdit(null, {type: 'tr'}); };
-  $('#accBody').addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d],[data-r],[data-settle],[data-tpl]'); if (!t) return; buzz(8);
+  $('#accBody').addEventListener('click', async e => { const t = e.target.closest('[data-a],[data-d],[data-r],[data-settle],[data-tpl],[data-plan]'); if (!t) return; buzz(8);
+    if (t.dataset.plan) { planView(t.dataset.plan); return; }
+    if (t.dataset.a === 'planAll') { planList(); return; }
     if (t.dataset.d) { Acc.day = Acc.day === t.dataset.d ? null : t.dataset.d; renderAcc(); return; }
     if (t.dataset.r) { const r = DB.acc.recs.find(x => x.id === t.dataset.r); if (r) accEdit(r); return; }
     if (t.dataset.settle) { accSettle(t.dataset.settle); return; }
@@ -947,11 +951,13 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (poolTouched || autoMem.size) poolFill(); sh.body.scrollTop = top; poolInfo(); loadImgs(); };
     const shares = () => { const A = calc(); if (!who.length) return []; if (mode === 'custom') return who.map(p => ({p, amt: r2(+custom[p] || 0)}));
       const base = Math.floor(A / who.length * 100) / 100; let rest = r2(A - base * who.length); return who.map(p => { let v = base; if (rest > 0.001) { v = r2(v + 0.01); rest = r2(rest - 0.01); } return {p, amt: v}; }); };
+    const planBtn = () => TPL || r.type !== 'out' || (r.payer && r.payer !== me) || (r.src && r.src.meal) || r.settle || r.xfer || Object.keys(r.settled || {}).length || Object.keys(r.part || {}).length ? '' : r.ins && planOf(r.ins) ? '<button class="btn block plBtn" data-a="planOpen">💳 分次付款的其中一次・看明細</button>' : '<button class="btn block plBtn" data-a="plan">💳 分次付款（訂金）</button>';
     const draw = () => { if (isPool(r)) return drawPool(); const A = calc(), sp = shares(), sumSp = r2(sp.reduce((s, x) => s + x.amt, 0)), payer = r.payer || me, top = sh.body.scrollTop, tr = r.type === 'tr';
       sh.body.innerHTML = `<div class="acType five"><button data-ty="out" class="${r.type === 'out' ? 'on' : ''}">支出</button><button data-ty="in" class="${r.type === 'in' ? 'on' : ''}">收入</button><button data-ty="tr" class="${tr ? 'on' : ''}">轉帳</button><button data-ty="loan" class="${r.type === 'loan' ? 'on' : ''}">借款</button><button data-ty="loss" class="${r.type === 'loss' ? 'on' : ''}">遺失</button></div>
         ${amtBox(A, 'NT$')}
         ${TPL ? '<div class="small muted" style="margin:-.5rem 0 .8rem">常用紀錄的金額可以留 0（例如每期不一樣的電費），點常用紀錄時會打開「記一筆」讓你輸入金額再儲存。</div>' : ''}
         ${tplRows()}${dateRow()}
+        ${planBtn()}
         ${tr && r.settle ? (() => { const inn = !r.acct, k = inn ? 'to' : 'acct'; return `<div class="lbl">${inn ? '從哪裡轉進來' : '轉給對方'}</div><div class="acExt">🌐 外部（對方的帳戶／支付）</div><div class="lbl">付款方式</div><div class="acAccts">${settleVia().map(v => `<button data-via="${esc(v)}" class="${v === r.via ? 'on' : ''}">${esc(v)}</button>`).join('')}<button data-a="viaMng" class="add">⚙️ 編輯</button></div><div class="lbl">${inn ? '收進我的哪個帳戶' : '從我的哪個帳戶付'}</div><div class="acAccts">${DB.acc.accts.filter(x => x.kind === 'bank' || x.kind === 'cash').map(x => `<button data-sacct="${k}:${x.id}" class="${x.id === r[k] ? 'on' : ''}">${aIco(x)}<span class="acN ${[...x.n].length > 7 ? 'lg' : ''}">${esc(x.n)}</span></button>`).join('')}</div>`; })() : tr ? `<div class="lbl">從哪個帳戶轉出</div>${acctPickerHtml(r.acct, 'acct', r.fund)}<div class="lbl">轉入哪個帳戶</div>${acctPickerHtml(r.to, 'to', r.fund2)}<div class="field" style="margin-top:.6rem"><label>手續費（沒有就留空）</label><input id="acFee" value="${+r.fee ? r.fee : ''}" inputmode="decimal" placeholder="0"></div>`
         : r.type === 'loan' ? (() => { const bw = r.dir === 'borrow', u = r.lp ? aWho(r.lp) : null, rem = r0 && r.lp && r0.type === 'loan' ? Math.abs(accOwe(r0, r.lp)) : A, pd = r0 && r.lp ? partSum(r, r.lp) : 0;
             return `<div class="dkSeg lnDir"><button data-ldir="lend" class="${bw ? '' : 'on'}">💸 借給別人</button><button data-ldir="borrow" class="${bw ? 'on' : ''}">🙏 跟別人借</button></div>
@@ -1015,6 +1021,9 @@ function accEdit(r0, preset, opt = {}) { accMigVia();
       if (d.rmimg != null) { if (!await ask('從這筆記帳移除這張圖片？', '移除', true)) return; const id = r.imgs.splice(+d.rmimg, 1)[0]; if (!r0 || !(r0.imgs || []).includes(id)) imgDel(id); draw(); return; }
       if (d.payer) { r.payer = d.payer; if (!who.includes(d.payer) && who.length) who.push(d.payer); draw(); return; }
       if (d.who) { const i = who.indexOf(d.who); if (i >= 0) who.splice(i, 1); else who.push(d.who); who = sortIds(who); draw(); return; }
+      if (d.a === 'planOpen') { planView(r.ins); return; }
+      if (d.a === 'plan') { const A = build(); if (!(A > 0)) { await alertBox('先輸入這筆的總金額，再按分次付款'); draw(); return; }
+        if (await planNew({r: Object.assign({}, r), total: A, isNew})) { saved = true; sh.close(); res(null); } return; }
       if (d.mode) { mode = d.mode; if (mode === 'custom') shares().forEach(s => { if (custom[s.p] == null || custom[s.p] === '') custom[s.p] = s.amt; }); draw(); return; }
       if (d.pm) { r.pool.mode = d.pm; if (d.pm === 'me' && !accAcct(r.pool.into)) r.pool.into = (poolBanks().find(x => x.kind === 'cash') || poolBanks()[0] || {}).id || ''; draw(); return; }
       if (d.into) { r.pool.into = d.into; draw(); return; }
